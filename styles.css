@@ -841,6 +841,81 @@ html, body {
   z-index: 6;
 }
 
+/* Badges de Keywords (Efeitos Base) nas cartas */
+.bc-kw-strip {
+  position: absolute;
+  left: 3px;
+  top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 6;
+}
+
+.kw-badge {
+  font-family: var(--font-ui);
+  font-size: 9px;
+  padding: 1px 4px;
+  border: 1px solid var(--gold);
+  background: rgba(18, 10, 5, 0.92);
+  color: var(--gold-bright);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+}
+
+.kw-piercing { border-color: #ff9c42; color: #ffd09e; background: #4a220b; }
+.kw-deathtouch { border-color: #b45cff; color: #e8bfff; background: #36124d; }
+.kw-sturdy { border-color: #ffe270; color: #fff6b8; background: #4f3a0a; box-shadow: 0 0 8px rgba(255, 226, 112, 0.55); }
+.kw-sturdy.broken { opacity: 0.38; filter: grayscale(1); box-shadow: none; }
+.kw-reflect { border-color: #60c8ff; color: #bae6ff; background: #103752; }
+.kw-fury { border-color: #ff574d; color: #ffb5b0; background: #4f1210; }
+.kw-lifesteal { border-color: #f05ec2; color: #ffc2ed; background: #4a1238; }
+.kw-recruit { border-color: #4ef077; color: #bdf7cb; background: #124220; }
+.kw-direct { border-color: #a8b5ff; color: #dce3ff; background: #1d2452; }
+.kw-aura { border-color: #ffe285; color: #fff7c7; background: #4f380d; }
+.kw-immune { border-color: #5ef5be; color: #c4ffe9; background: #0e4232; }
+.kw-grave { border-color: #c084fc; color: #e9d5ff; background: #2e104d; }
+
+.zone-recruit-chip {
+  margin-top: 6px;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  padding: 3px 5px;
+  border: 1px solid #4ef077;
+  color: #bdf7cb;
+  background: rgba(14, 54, 26, 0.92);
+  box-shadow: 0 0 10px rgba(78, 240, 119, 0.45);
+}
+
+.inspector-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.inspector-eff-row {
+  background: rgba(20, 12, 6, 0.9);
+  border: 1px solid var(--gold-deep);
+  border-left: 3px solid var(--gold-bright);
+  padding: 5px 8px;
+  font-size: 16px;
+}
+
+.inspector-eff-row strong {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--gold-bright);
+  display: block;
+}
+
+.mini-kw-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
 .equip-mini-badge {
   width: 22px;
   height: 25px;

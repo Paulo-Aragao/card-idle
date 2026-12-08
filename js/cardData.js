@@ -3,6 +3,8 @@
  * sistema elemental, gerador de deck inicial, boosters e ondas de duelistas.
  */
 
+import { getCardEffects } from "./effectsData.js";
+
 export const ELEMENT_INFO = {
   Fire: { key: "Fire", label: "Fogo", icon: "🔥", css: "el-fire" },
   Wind: { key: "Wind", label: "Vento", icon: "🌪️", css: "el-wind" },
@@ -334,6 +336,7 @@ export async function loadCardDatabase() {
     const element = isMonster ? mapElement(sc.alignment, monsterType) : "Neutral";
 
     const spellProfile = isMonster ? null : classifySpellOrTrap(entry.tsc_id, ygo?.name || entry.tsc_name, rawCat);
+    const effects = isMonster ? getCardEffects(entry.tsc_id) : [];
 
     const card = {
       id: entry.tsc_id,
@@ -347,6 +350,7 @@ export async function loadCardDatabase() {
       isRitualSpell,
       isGameOnly: Boolean(entry.is_game_only),
       spellProfile,
+      effects,
       atk,
       def: rawDef,
       hp,
@@ -397,7 +401,20 @@ export function buildStarterDeck(cardList) {
     }
   };
 
-  // 24 monstros iniciais fracos (2 cópias de cada, variando elementos)
+  // 5 monstros iniciais com Keywords para testar imediatamente:
+  // Kuriboh (Sobrevida), Man-Eater Bug (Toque Mortífero), White Magical Hat (Perfurante 1),
+  // Mystic Lamp (Ataque Direto), Sangan (Recrutar Demônio)
+  const starterKeywordIds = ["058", "501", "114", "387", "048"];
+  for (const kid of starterKeywordIds) {
+    const kc = cardList.find((c) => c.id === kid);
+    if (kc) addCopies(kc, 1);
+  }
+
+  // Garante pelo menos 2 Demônios iniciais para o Recrutar do Sangan ter alvos
+  const weakFiends = weakMonsters.filter((c) => c.monsterType === "Fiend" && !counts.has(c.id));
+  for (const f of weakFiends.slice(0, 2)) addCopies(f, 2);
+
+  // Completa até 24 monstros variando elementos
   for (const el of elementsOrder) {
     const candidates = weakMonsters.filter((c) => c.element === el && !counts.has(c.id));
     for (const card of candidates.slice(0, 2)) {

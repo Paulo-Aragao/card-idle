@@ -22,6 +22,7 @@ import {
 } from "./storage.js";
 import { sound } from "./sound.js";
 import { ArenaVFX } from "./vfx.js";
+import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
 
 const DEX_PAGE_SIZE = 60;
 const DUELIST_AVATARS = ["🥊", "💖", "🔥", "🐛", "🦖", "🌊", "🪶", "📡", "⚙️", "👁️", "🐉", "👑", "☠️"];
@@ -815,10 +816,27 @@ export class GameUI {
       this.el.spellCutin.classList.add("hidden");
       this.hideClashCallout();
     } else if (event.type === "summon") {
-      sound.playSummon();
+      event.isRecruit ? sound.playReborn() : sound.playSummon();
       const slot = this.getZoneEl(event.side, event.lane);
       this.animateSummon(slot, event.side, event.card?.element || "Neutral");
+      if (event.isRecruit) {
+        this.spawnFloatPop(slot, "📣 RECRUTADO!", "float-buff");
+      }
       this.pulseDeckPile(event.side);
+    } else if (event.type === "keyword_proc") {
+      const slot = this.getZoneEl(event.side, event.lane);
+      if (event.keyword === "negate_traps") {
+        sound.playEquip();
+        if (slot) this.vfx.spawnEquipForge(slot);
+      } else if (event.keyword === "recruit") {
+        sound.playReborn();
+        if (slot) this.vfx.spawnMagicCircle(slot, false);
+      } else if (event.keyword === "fury") {
+        sound.playSynergy();
+      }
+      if (slot && event.popText) {
+        this.spawnFloatPop(slot, event.popText, event.popClass || "float-buff");
+      }
     } else if (event.type === "synergy") {
       sound.playSynergy();
     } else if (event.type === "spell_cast") {
@@ -902,6 +920,34 @@ export class GameUI {
       if (event.eDied || event.pDied || maxDmg >= 1400) {
         this.shakeBoard(event.eDied || event.pDied ? 9 : 5);
       }
+
+      // Feedback visual & sonoro das Keywords disparadas no combate
+      if (Array.isArray(event.kwPops)) {
+        event.kwPops.forEach((kp, idx) => {
+          setTimeout(() => {
+            const tSlot = this.getZoneEl(kp.targetSide, kp.lane);
+            if (kp.keyword === "sturdy") {
+              sound.playEquip();
+              if (tSlot) this.vfx.spawnEquipForge(tSlot);
+            } else if (kp.keyword === "piercing" || kp.keyword === "direct_strike") {
+              sound.playDirectAttack();
+              const aSlot = this.getZoneEl(kp.attackerSide, kp.lane);
+              const deckPile = kp.targetSide === "player" ? this.el.playerDeckPile : this.el.enemyDeckPile;
+              this.vfx.spawnAttack(aSlot, deckPile, kp.keyword === "piercing" ? "Fire" : "Wind", true);
+              this.pulseDeckPile(kp.targetSide);
+            } else if (kp.keyword === "deathtouch") {
+              sound.playTrap();
+              if (tSlot) this.vfx.spawnMagicCircle(tSlot, true);
+            } else if (kp.keyword === "lifesteal") {
+              sound.playHeal();
+            } else if (kp.keyword === "reflect") {
+              sound.playEquip();
+              if (tSlot) this.animateHit(tSlot);
+            }
+            if (tSlot) this.spawnFloatPop(tSlot, kp.popText, kp.popClass || "float-crit");
+          }, 90 + idx * 120);
+        });
+      }
     } else if (event.type === "match_win" || event.type === "match_lose") {
       this.hideClashCallout();
       if (event.won) {
@@ -982,6 +1028,7 @@ export class GameUI {
         lane,
         eMon,
         state.enemy.laneBuffs[lane],
+        state.enemy.pendingRecruit?.[lane] || null,
         eAdv,
         isCalcLane,
         isCalcLane ? (eAdv ? "winner" : pAdv ? "loser" : null) : null
@@ -992,6 +1039,7 @@ export class GameUI {
         lane,
         pMon,
         state.player.laneBuffs[lane],
+        state.player.pendingRecruit?.[lane] || null,
         pAdv,
         isCalcLane,
         isCalcLane ? (pAdv ? "winner" : eAdv ? "loser" : null) : null
@@ -1025,7 +1073,7 @@ export class GameUI {
     }
   }
 
-  renderZoneSlot(slotEl, side, lane, mon, queuedBuff, hasAdv, isActiveLane, elHighlight) {
+  renderZoneSlot(slotEl, side, lane, mon, queuedBuff, pendingRecruit, hasAdv, isActiveLane, elHighlight) {
     const floats = [...slotEl.querySelectorAll(".float-pop")];
     const key = `${side}-${lane}`;
 
@@ -1035,8 +1083,13 @@ export class GameUI {
       this.prevHpPct.delete(key);
       slotEl.classList.remove("has-monster");
       let chip = "";
-      if (queuedBuff > 0) chip = `<div class="zone-pending-chip">+${queuedBuff} ATK</div>`;
-      else if (queuedBuff < 0) chip = `<div class="zone-pending-chip debuff">${queuedBuff} ATK</div>`;
+      if (pendingRecruit) {
+        chip = `<div class="zone-recruit-chip" title="Entra no próximo turno!">📣 ${escapeHtml(pendingRecruit.name)}</div>`;
+      } else if (queuedBuff > 0) {
+        chip = `<div class="zone-pending-chip">+${queuedBuff} ATK</div>`;
+      } else if (queuedBuff < 0) {
+        chip = `<div class="zone-pending-chip debuff">${queuedBuff} ATK</div>`;
+      }
       slotEl.innerHTML = `<div class="zone-empty-label">ZONA<br/>VAZIA${chip}</div>`;
       for (const f of floats) slotEl.appendChild(f);
       return;
@@ -1065,6 +1118,17 @@ export class GameUI {
             .join("")}</div>`
         : "";
 
+    const kwHtml =
+      mon.card.effects && mon.card.effects.length > 0
+        ? `<div class="bc-kw-strip">${mon.card.effects
+            .map((eff) => {
+              const meta = KEYWORD_META[eff.type];
+              const brokenCls = eff.type === "sturdy" && stats.hp <= 1 ? "broken" : "";
+              return `<span class="kw-badge ${meta?.css || ""} ${brokenCls}" title="${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
+            })
+            .join("")}</div>`
+        : "";
+
     slotEl.classList.add("has-monster");
     slotEl.innerHTML = `
       <div class="battle-card side-${side} ${hasAdv ? "has-advantage" : ""} ${isWounded ? "is-wounded" : ""} ${mon.hasSynergy ? "has-synergy" : ""}" data-inspect-id="${mon.card.id}">
@@ -1072,6 +1136,7 @@ export class GameUI {
           <span class="el-tag ${elInfo.css} ${elCls}">${elInfo.icon} ${elInfo.label}</span>
           ${hasAdv ? `<span class="first-strike-badge">⚡1º</span>` : ""}
         </div>
+        ${kwHtml}
         ${equipsHtml}
         <div class="bc-art-frame">
           <img class="card-sprite" src="${mon.card.image}" alt="${escapeHtml(mon.card.name)}" />
@@ -1117,6 +1182,7 @@ export class GameUI {
     if (type === "turn_start" || type === "match_start") cls += " log-turn";
     else if (type === "combat" || type === "direct_attack" || type === "flank_attack") cls += " log-combat";
     else if (type === "spell_cast") cls += text.includes("🪤") ? " log-trap" : " log-spell";
+    else if (type === "keyword_proc") cls += " log-synergy";
     else if (type === "synergy") cls += " log-synergy";
     else if (type === "match_win") cls += " log-win";
     else if (type === "match_lose") cls += " log-lose";
@@ -1534,10 +1600,12 @@ export class GameUI {
       .map(([id, owned]) => ({ card: this.app.cardDb.byId.get(id), owned }))
       .filter(({ card }) => {
         if (!card) return false;
-        if (cat !== "all" && card.category !== cat) return false;
+        if (cat === "with_effects" && (!card.effects || card.effects.length === 0)) return false;
+        if (cat !== "all" && cat !== "with_effects" && card.category !== cat) return false;
         if (elFilter !== "all" && card.element !== elFilter) return false;
         if (q) {
-          const hay = `${card.id} ${card.name} ${card.monsterTypePt || ""} ${card.monsterType || ""}`.toLowerCase();
+          const kwText = (card.effects || []).map((e) => formatEffectTitle(e)).join(" ");
+          const hay = `${card.id} ${card.name} ${card.monsterTypePt || ""} ${card.monsterType || ""} ${kwText}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1564,6 +1632,10 @@ export class GameUI {
           ? `⚔${card.atk} ♥${card.hp}`
           : escapeHtml(card.spellProfile?.badge || card.category);
 
+        const kwBadges = (card.effects || [])
+          .map((e) => `<span class="kw-badge ${KEYWORD_META[e.type]?.css || ""}" title="${escapeHtml(formatEffectTitle(e))}">${escapeHtml(formatEffectBadge(e))}</span>`)
+          .join("");
+
         return `
         <div class="pool-card ${maxed ? "maxed" : ""}" data-add-id="${card.id}">
           <span class="pool-count-pill">x${owned}</span>
@@ -1571,6 +1643,7 @@ export class GameUI {
           <img class="card-sprite" src="${card.image}" alt="${escapeHtml(card.name)}" loading="lazy" />
           <div class="pool-card-name" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</div>
           <div class="pool-card-meta">${stats}</div>
+          ${kwBadges ? `<div class="mini-kw-row">${kwBadges}</div>` : ""}
           <span class="el-tag ${card.elementInfo.css}">${card.elementInfo.icon} ${card.isMonster ? escapeHtml(card.monsterTypePt) : card.category}</span>
         </div>
       `;
@@ -1608,10 +1681,12 @@ export class GameUI {
       if (ownedFilter === "owned" && !isOwned) return false;
       if (ownedFilter === "locked" && isOwned) return false;
       if (catFilter === "game_only" && !card.isGameOnly) return false;
-      if (catFilter !== "all" && catFilter !== "game_only" && card.category !== catFilter) return false;
+      if (catFilter === "with_effects" && (!card.effects || card.effects.length === 0)) return false;
+      if (catFilter !== "all" && catFilter !== "game_only" && catFilter !== "with_effects" && card.category !== catFilter) return false;
       if (elFilter !== "all" && card.element !== elFilter) return false;
       if (q) {
-        const hay = `${card.id} ${card.name} ${card.tscName} ${card.monsterTypePt || ""} ${card.monsterType || ""}`.toLowerCase();
+        const kwText = (card.effects || []).map((e) => formatEffectTitle(e)).join(" ");
+        const hay = `${card.id} ${card.name} ${card.tscName} ${card.monsterTypePt || ""} ${card.monsterType || ""} ${kwText}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1630,12 +1705,16 @@ export class GameUI {
       .map((card) => {
         const qty = ownedMap[card.id] || 0;
         const locked = qty === 0;
+        const kwBadges = !locked && card.effects?.length
+          ? `<div class="mini-kw-row">${card.effects.map((e) => `<span class="kw-badge ${KEYWORD_META[e.type]?.css || ""}">${escapeHtml(formatEffectBadge(e))}</span>`).join("")}</div>`
+          : "";
         return `
         <div class="dex-card ${locked ? "locked" : ""}" data-dex-id="${card.id}" ${locked ? "" : `title="${escapeHtml(card.name)}"`}>
           <span class="dex-num">#${card.id}</span>
           ${!locked ? `<span class="dex-owned-qty">x${qty}</span>` : ""}
           <img class="card-sprite" src="${card.image}" alt="${locked ? "Bloqueada" : escapeHtml(card.name)}" loading="lazy" />
           <div class="dex-name">${locked ? "???" : escapeHtml(card.name)}</div>
+          ${kwBadges}
         </div>
       `;
       })
@@ -1656,6 +1735,16 @@ export class GameUI {
     if (!card) return;
     const qty = this.app.save.collection[card.id] || 0;
 
+    const effectsBlock =
+      card.effects && card.effects.length > 0
+        ? `<div class="inspector-effects">${card.effects
+            .map(
+              (eff) =>
+                `<div class="inspector-eff-row"><strong>${escapeHtml(KEYWORD_META[eff.type]?.icon || "★")} ${escapeHtml(formatEffectTitle(eff))}</strong>${escapeHtml(formatEffectDesc(eff))}</div>`
+            )
+            .join("")}</div>`
+        : "";
+
     this.el.cardModalContent.innerHTML = `
       <div class="card-inspector">
         <div class="inspector-art">
@@ -1670,6 +1759,7 @@ export class GameUI {
             ${card.rawAlignment ? `<span class="el-tag el-neutral">TSC: ${escapeHtml(card.rawAlignment)}</span>` : ""}
             ${card.isGameOnly ? `<span class="el-tag el-fire">Exclusiva GBA</span>` : ""}
           </div>
+          ${effectsBlock}
           ${
             card.isMonster
               ? `<div class="inspector-stats">
