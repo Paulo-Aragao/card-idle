@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yu-Gi-Oh! Sacred Cards Idle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- LOADING SCREEN -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="gba-frame loading-box">
+      <div class="millennium-eye-emblem">👁</div>
+      <div class="pixel-title">SACRED CARDS IDLE</div>
+      <p id="loading-status">Invocando 900 cartas em pixel art...</p>
+    </div>
+  </div>
+
+  <!-- CAMADA GLOBAL PARA MOEDAS VOANDO -->
+  <div id="global-fx-layer" class="global-fx-layer" aria-hidden="true"></div>
+
+  <div class="game-cabinet">
+    <!-- BARRA SUPERIOR ESTILO CARTUCHO / ARCADE GBA -->
+    <header class="top-hud gba-frame">
+      <div class="brand-cluster">
+        <div class="millennium-crest" title="Yu-Gi-Oh! The Sacred Cards">◈</div>
+        <div class="brand-text">
+          <h1 class="pixel-title">SACRED CARDS IDLE</h1>
+          <span class="brand-sub">GBA Pixel Auto-Battler • 900 Cartas</span>
+        </div>
+      </div>
+
+      <div class="resource-bar">
+        <div class="res-chip res-dp" id="hud-dp-pill" title="Duel Points">
+          <span class="res-icon">🪙</span>
+          <div class="res-meta">
+            <span class="res-label">DP</span>
+            <span id="hud-dp-value" class="res-value">0</span>
+          </div>
+        </div>
+        <div class="res-chip res-dex" title="Coleção desbloqueada">
+          <span class="res-icon">📖</span>
+          <div class="res-meta">
+            <span class="res-label">DEX</span>
+            <span id="hud-dex-value" class="res-value">0/900</span>
+          </div>
+        </div>
+        <div class="res-chip res-stage" title="Fase atual">
+          <span class="res-icon">🏆</span>
+          <div class="res-meta">
+            <span class="res-label">FASE</span>
+            <span id="hud-stage-value" class="res-value">1</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-cluster">
+        <div class="speed-pills" role="group" aria-label="Velocidade">
+          <button class="gba-btn speed-btn active" data-speed="1">1x</button>
+          <button class="gba-btn speed-btn" data-speed="2">2x</button>
+          <button class="gba-btn speed-btn" data-speed="4">4x</button>
+          <button id="btn-pause" class="gba-btn" title="Pausar/Retomar">⏸</button>
+        </div>
+        <button id="btn-mute" class="gba-btn" title="Ligar/Desligar Som GBA">🔊</button>
+        <button id="btn-save-modal" class="gba-btn btn-gold" title="Exportar/Importar Save Base64">💾</button>
+        <button id="btn-reset-save" class="gba-btn btn-danger" title="Resetar Save">↺</button>
+      </div>
+    </header>
+
+    <!-- TELA DUPLA GBA: ARENA PRINCIPAL (ESQUERDA) + CONSOLE DE ABAS (DIREITA) -->
+    <main class="dual-stage">
+      <!-- ==================== TELA 1: ARENA DE DUELO (SEMPRE ATIVA) ==================== -->
+      <section class="arena-stage gba-frame" id="arena-stage" aria-label="Arena de Combate">
+        <!-- Cabeçalho do Duelista Oponente -->
+        <div class="arena-topbar">
+          <div class="opponent-banner">
+            <div class="duelist-avatar" id="arena-opponent-avatar">⚔️</div>
+            <div class="opponent-meta">
+              <div class="opponent-title-row">
+                <span class="wave-tag" id="arena-wave-badge">FASE 1</span>
+                <strong id="arena-opponent-name" class="opponent-name">Tristan Taylor</strong>
+              </div>
+              <div class="opponent-sub-row">
+                <span class="reward-pill" id="arena-reward-tag">🪙 +45 DP</span>
+                <span class="streak-pill hidden" id="arena-streak-pill">🔥 0 Vitórias</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="turn-pill">
+            <span id="arena-turn-label">T1</span>
+            <span id="arena-phase-badge" class="phase-chip">COMPRA</span>
+          </div>
+        </div>
+
+        <!-- Barra de Momentum (Força Relativa / Cartas Restantes) -->
+        <div class="momentum-wrap" title="Equilíbrio do Duelo (Você vs Oponente)">
+          <span class="mom-label mom-p">VOCÊ</span>
+          <div class="momentum-track">
+            <div id="momentum-player-fill" class="momentum-fill" style="width: 50%"></div>
+          </div>
+          <span class="mom-label mom-e">RIVAL</span>
+        </div>
+
+        <!-- SINERGIA INIMIGA -->
+        <div id="enemy-synergy-badge" class="synergy-ribbon enemy-synergy hidden"></div>
+
+        <!-- TABULEIRO DE DUELO COM PERSPECTIVA + CANVAS VFX 60FPS -->
+        <div class="duel-mat" id="battlefield">
+          <!-- Camada Canvas 2D de Partículas, Raios, Cortes e Explosões -->
+          <canvas id="arena-vfx-canvas" class="vfx-canvas"></canvas>
+
+          <!-- Linhas de Energia das 3 Colunas -->
+          <div class="mat-emblem" aria-hidden="true">◈</div>
+
+          <!-- LADO INIMIGO: Cemitério + 3 Zonas + Pilha 3D do Deck -->
+          <div class="board-half enemy-half">
+            <div class="pile-box gy-pile" id="enemy-gy-pile" title="Cemitério do Oponente">
+              <div class="pile-icon">⚰️</div>
+              <div class="pile-label">GY</div>
+              <div class="pile-num" id="enemy-gy-count">0</div>
+            </div>
+
+            <div class="zones-grid" id="enemy-zones">
+              <div class="card-zone" data-side="enemy" data-lane="0"></div>
+              <div class="card-zone" data-side="enemy" data-lane="1"></div>
+              <div class="card-zone" data-side="enemy" data-lane="2"></div>
+            </div>
+
+            <div class="pile-box deck-pile" id="enemy-deck-pile" title="Deck do Oponente">
+              <div class="deck-stack" id="enemy-deck-stack">
+                <div class="ygo-back-mini"><span>◈</span></div>
+              </div>
+              <div class="pile-label">DECK</div>
+              <div class="pile-num" id="enemy-deck-count">30</div>
+            </div>
+          </div>
+
+          <!-- LINHA CENTRAL DE CONFRONTO (VS + VANTAGEM ELEMENTAL POR COLUNA) -->
+          <div class="clash-strip" id="lane-dividers">
+            <div class="clash-spacer"></div>
+            <div class="clash-lanes">
+              <div class="clash-node" data-lane="0"><span class="vs-gem">VS</span></div>
+              <div class="clash-node" data-lane="1"><span class="vs-gem">VS</span></div>
+              <div class="clash-node" data-lane="2"><span class="vs-gem">VS</span></div>
+            </div>
+            <div class="clash-spacer"></div>
+          </div>
+
+          <!-- LADO JOGADOR: Cemitério + 3 Zonas + Pilha 3D do Deck -->
+          <div class="board-half player-half">
+            <div class="pile-box gy-pile" id="player-gy-pile" title="Seu Cemitério">
+              <div class="pile-icon">⚰️</div>
+              <div class="pile-label">GY</div>
+              <div class="pile-num" id="player-gy-count">0</div>
+            </div>
+
+            <div class="zones-grid" id="player-zones">
+              <div class="card-zone" data-side="player" data-lane="0"></div>
+              <div class="card-zone" data-side="player" data-lane="1"></div>
+              <div class="card-zone" data-side="player" data-lane="2"></div>
+            </div>
+
+            <div class="pile-box deck-pile" id="player-deck-pile" title="Seu Deck">
+              <div class="deck-stack" id="player-deck-stack">
+                <div class="ygo-back-mini"><span>◈</span></div>
+              </div>
+              <div class="pile-label">DECK</div>
+              <div class="pile-num" id="player-deck-count">30</div>
+            </div>
+          </div>
+
+          <!-- CHAMADA DRAMÁTICA DE CÁLCULO ELEMENTAL NO COMBATE -->
+          <div id="clash-callout" class="clash-callout hidden" aria-hidden="true"></div>
+
+          <!-- CARTA VOADORA PARA ANIMAÇÃO DE EQUIPAMENTO / MAGIA -->
+          <div id="flying-spell-card" class="flying-spell-card hidden" aria-hidden="true">
+            <img id="flying-spell-img" class="card-sprite" src="" alt="" />
+          </div>
+
+          <!-- CUT-IN DRAMÁTICO DE MAGIA / ARMADILHA -->
+          <div id="spell-cutin" class="spell-cutin hidden" aria-hidden="true">
+            <div class="cutin-stripe">
+              <img id="cutin-sprite" class="card-sprite" src="" alt="" />
+              <div class="cutin-info">
+                <div id="cutin-kind" class="cutin-kind">MAGIA ATIVADA!</div>
+                <div id="cutin-name" class="cutin-name">Dark Energy</div>
+                <div id="cutin-effect" class="cutin-effect">+300 ATK!</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BANNER DRAMÁTICO DE VITÓRIA / DERROTA -->
+          <div id="match-banner" class="match-banner hidden"></div>
+        </div>
+
+        <!-- SINERGIA DO JOGADOR -->
+        <div id="player-synergy-badge" class="synergy-ribbon player-synergy hidden"></div>
+
+        <!-- TICKER DE AÇÃO AO VIVO -->
+        <div class="live-ticker">
+          <span class="ticker-pulse"></span>
+          <span id="arena-last-event">Preparando tabuleiro de duelo...</span>
+        </div>
+      </section>
+
+      <!-- ==================== TELA 2: CONSOLE DE ABAS (LOJA, DECK, DEX, ARENA) ==================== -->
+      <section class="console-column gba-frame">
+        <nav class="cartridge-tabs" role="tablist">
+          <button class="cart-tab active" data-tab="arena" role="tab">
+            <span class="tab-ic">⚔️</span><span>Duelo</span>
+          </button>
+          <button class="cart-tab" data-tab="shop" role="tab">
+            <span class="tab-ic">🎁</span><span>Boosters</span>
+            <span id="shop-afford-dot" class="afford-dot hidden" title="Você tem DP para abrir um pacote!"></span>
+          </button>
+          <button class="cart-tab" data-tab="deck" role="tab">
+            <span class="tab-ic">🃏</span><span>Deck</span>
+            <span id="tab-deck-badge" class="count-pill">30</span>
+          </button>
+          <button class="cart-tab" data-tab="collection" role="tab">
+            <span class="tab-ic">📖</span><span>Dex</span>
+          </button>
+        </nav>
+
+        <div class="console-body">
+          <!-- ABA 1: CONTROLE DE ONDAS, REGRAS E LOG -->
+          <div id="tab-arena" class="tab-pane active">
+            <div class="gba-card-panel wave-controller">
+              <div class="panel-head">
+                <h2>🗺️ Campanha de Duelistas</h2>
+                <label class="switch-label">
+                  <input type="checkbox" id="chk-auto-advance" checked />
+                  <span>Auto-Avançar</span>
+                </label>
+              </div>
+              <div class="wave-nav">
+                <button id="btn-prev-wave" class="gba-btn">◀</button>
+                <div class="wave-center">
+                  <div id="wave-detail-title" class="wave-title">Fase 1 — Tristan Taylor</div>
+                  <div id="wave-detail-sub" class="wave-sub">Vitórias: 0 • Max Fase: 1</div>
+                </div>
+                <button id="btn-next-wave" class="gba-btn">▶</button>
+              </div>
+              <div class="wave-footer">
+                <button id="btn-restart-duel" class="gba-btn btn-gold">🔄 Novo Duelo</button>
+                <span id="deck-pending-note" class="pending-badge hidden">★ Novo deck pronto para o próximo duelo!</span>
+              </div>
+            </div>
+
+            <div class="gba-card-panel element-legend">
+              <div class="panel-head">
+                <h2>⚡ Roda Elemental (Iniciativa)</h2>
+              </div>
+              <div class="wheel-row">
+                <span class="el-tag el-fire">🔥 Fogo</span>
+                <span class="wheel-sep">▶</span>
+                <span class="el-tag el-wind">🌪️ Vento</span>
+                <span class="wheel-sep">▶</span>
+                <span class="el-tag el-earth">🪨 Terra</span>
+                <span class="wheel-sep">▶</span>
+                <span class="el-tag el-thunder">⚡ Trovão</span>
+                <span class="wheel-sep">▶</span>
+                <span class="el-tag el-water">💧 Água</span>
+                <span class="wheel-sep">▶</span>
+                <span class="el-tag el-fire">🔥</span>
+              </div>
+              <div class="mini-rules">
+                <span><strong>Iniciativa:</strong> Vantagem ataca 1º sem contra-ataque se abater.</span>
+                <span><strong>Sinergia:</strong> 2+ monstros do mesmo Tipo = <strong>+200 ATK / +200 HP</strong>.</span>
+              </div>
+            </div>
+
+            <div class="gba-card-panel log-box">
+              <div class="panel-head">
+                <h2>📜 Crônica do Duelo</h2>
+                <button id="btn-clear-log" class="gba-btn btn-xs">Limpar</button>
+              </div>
+              <div id="battle-log" class="battle-log"></div>
+            </div>
+          </div>
+
+          <!-- ABA 2: LOJA DE BOOSTERS + TEATRO DE ABERTURA -->
+          <div id="tab-shop" class="tab-pane">
+            <div class="shop-banner">
+              <div>
+                <h2>🎁 Loja de Boosters Sagrados</h2>
+                <p>Cada pacote contém <strong>5 cartas</strong> em pixel art. Clique para rasgar o envelope!</p>
+              </div>
+            </div>
+
+            <div class="packs-shelf" id="packs-grid"></div>
+
+            <div class="gba-card-panel shop-odds-note">
+              <div class="panel-head">
+                <h2>✨ Raridades & Auras dos Boosters</h2>
+              </div>
+              <div class="odds-strip">
+                <span class="rarity-pill-info r-common">COMUM (&lt;2000)</span>
+                <span class="rarity-pill-info r-rare">RARA (2000+ / Magia)</span>
+                <span class="rarity-pill-info r-super">SUPER RARA (3000+)</span>
+                <span class="rarity-pill-info r-legend">★ LENDÁRIA (4200+)</span>
+              </div>
+              <p class="shop-tip">Dica: Cartas raras brilham antes mesmo de virar! A Arena continua rodando e gerando DP enquanto você abre pacotes.</p>
+            </div>
+          </div>
+
+          <!-- ABA 3: GERENCIADOR DE DECK -->
+          <div id="tab-deck" class="tab-pane">
+            <div class="deck-workspace">
+              <div class="gba-card-panel deck-left">
+                <div class="panel-head">
+                  <h2>🃏 Seu Deck (<span id="deck-count-text">30/30</span>)</h2>
+                  <div class="btn-row">
+                    <button id="btn-auto-deck" class="gba-btn btn-gold btn-xs">⚡ Auto</button>
+                    <button id="btn-clear-deck" class="gba-btn btn-danger btn-xs">Limpar</button>
+                  </div>
+                </div>
+                <div class="deck-stats-strip" id="deck-summary"></div>
+                <div id="deck-status-msg" class="deck-status-msg"></div>
+                <div id="deck-list" class="deck-list"></div>
+              </div>
+
+              <div class="gba-card-panel deck-right">
+                <div class="panel-head">
+                  <h2>🎒 Cartas Obtidas</h2>
+                  <span class="hint-xs">Clique: adicionar • Botão dir.: detalhes</span>
+                </div>
+                <div class="filter-toolbar">
+                  <input type="text" id="deck-search" class="gba-input" placeholder="Buscar carta..." />
+                  <select id="deck-filter-cat" class="gba-select">
+                    <option value="all">Todas</option>
+                    <option value="Monster">Monstros</option>
+                    <option value="Magic">Magias</option>
+                    <option value="Trap">Armadilhas</option>
+                  </select>
+                  <select id="deck-filter-el" class="gba-select">
+                    <option value="all">Elemento</option>
+                    <option value="Fire">🔥 Fogo</option>
+                    <option value="Wind">🌪️ Vento</option>
+                    <option value="Earth">🪨 Terra</option>
+                    <option value="Thunder">⚡ Trovão</option>
+                    <option value="Water">💧 Água</option>
+                    <option value="Neutral">✨ Neutro</option>
+                  </select>
+                  <select id="deck-sort" class="gba-select">
+                    <option value="power">Poder</option>
+                    <option value="atk">ATK</option>
+                    <option value="def">HP/DEF</option>
+                    <option value="id"># ID</option>
+                    <option value="name">A-Z</option>
+                  </select>
+                </div>
+                <div id="deck-pool-grid" class="deck-pool-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 4: CARD DEX (COLEÇÃO 900) -->
+          <div id="tab-collection" class="tab-pane">
+            <div class="gba-card-panel dex-top">
+              <div class="panel-head">
+                <h2>📖 Card Dex — Coleção</h2>
+                <span id="dex-progress-label" class="dex-ratio">0 / 900</span>
+              </div>
+              <div class="dex-bar-track">
+                <div id="dex-progress-fill" class="dex-bar-fill" style="width: 0%"></div>
+              </div>
+              <div class="filter-toolbar">
+                <input type="text" id="dex-search" class="gba-input" placeholder="Nome, # ou Tipo..." />
+                <select id="dex-filter-owned" class="gba-select">
+                  <option value="all">Todas (900)</option>
+                  <option value="owned">Desbloqueadas</option>
+                  <option value="locked">Bloqueadas</option>
+                </select>
+                <select id="dex-filter-cat" class="gba-select">
+                  <option value="all">Categoria</option>
+                  <option value="Monster">Monstros</option>
+                  <option value="Magic">Magias</option>
+                  <option value="Trap">Armadilhas</option>
+                  <option value="game_only">Exclusivas GBA</option>
+                </select>
+                <select id="dex-filter-el" class="gba-select">
+                  <option value="all">Elemento</option>
+                  <option value="Fire">🔥 Fogo</option>
+                  <option value="Wind">🌪️ Vento</option>
+                  <option value="Earth">🪨 Terra</option>
+                  <option value="Thunder">⚡ Trovão</option>
+                  <option value="Water">💧 Água</option>
+                  <option value="Neutral">✨ Neutro</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="dex-pager">
+              <button id="dex-prev-page" class="gba-btn btn-xs">◀ Anterior</button>
+              <span id="dex-page-info">Página 1 / 15</span>
+              <button id="dex-next-page" class="gba-btn btn-xs">Próxima ▶</button>
+            </div>
+
+            <div id="dex-grid" class="dex-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL FULL-SCREEN: TEATRO DE DOPAMINA DE BOOSTER PACK -->
+  <div id="pack-theater" class="pack-fullscreen-overlay hidden" role="dialog" aria-modal="true">
+    <canvas id="pack-vfx-canvas" class="pack-vfx-canvas"></canvas>
+    <div class="pack-godrays" id="pack-godrays"></div>
+
+    <div class="pack-stage-shell">
+      <div class="pack-stage-header">
+        <div class="pack-stage-title-group">
+          <span class="live-arena-pill"><span class="ticker-pulse"></span> Arena Rodando • 🪙 <strong id="pack-live-dp">0</strong> DP</span>
+          <h2 id="pack-reveal-title" class="pixel-title pack-cinema-title">✨ PACOTE SAGRADO</h2>
+        </div>
+        <button id="btn-close-pack-theater" class="gba-btn btn-danger">✕ Fechar</button>
+      </div>
+
+      <!-- ETAPA 1: ENVELOPE FOIL INTERATIVO COM TILT 3D E LINHA DE RASGO -->
+      <div id="sealed-pack-stage" class="sealed-pack-stage hidden">
+        <div id="sealed-pack-foil" class="sealed-pack-foil">
+          <div class="foil-tear-cap" id="foil-tear-cap">
+            <div class="foil-top-crimp"></div>
+            <span class="tear-line-label">✂ RASGAR AQUI ✂</span>
+          </div>
+          <div class="foil-body">
+            <div class="foil-shine"></div>
+            <div class="foil-emblem" id="sealed-pack-icon">📦</div>
+            <div class="foil-title" id="sealed-pack-name">PACOTE</div>
+            <div class="foil-sub">5 CARTAS PIXEL ART</div>
+            <div class="foil-hint">CLIQUE PARA ABRIR!</div>
+            <div class="foil-bottom-crimp"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ETAPA 2: 5 CARTAS GIGANTES COM AURA DE ANTECIPAÇÃO E FLIP 3D -->
+      <div id="pack-reveal-cards" class="pack-cinema-cards hidden"></div>
+
+      <!-- RODAPÉ COM CONTADORES E AÇÕES -->
+      <div class="pack-stage-footer">
+        <div id="pack-summary-strip" class="pack-summary-strip"></div>
+        <div class="theater-actions">
+          <button id="btn-flip-all" class="gba-btn btn-gold hidden">✨ Virar Todas!</button>
+          <button id="btn-open-again" class="gba-btn btn-gold hidden">🎁 Abrir Outro</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INSPETOR DE CARTA GBA -->
+  <div id="card-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="gba-frame modal-box">
+      <button id="card-modal-close" class="gba-btn btn-xs modal-close">✕</button>
+      <div id="card-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SAVE BASE64 -->
+  <div id="save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="gba-frame modal-box">
+      <button id="save-modal-close" class="gba-btn btn-xs modal-close">✕</button>
+      <h2 class="pixel-title modal-title">💾 Save em Base64</h2>
+      <p class="modal-hint">Auto-save ativo no navegador. Copie ou cole seu código Base64 para transferir seu progresso.</p>
+
+      <label class="field-label" for="save-export-text">Exportar Save Atual:</label>
+      <textarea id="save-export-text" class="gba-textarea" rows="4" readonly></textarea>
+      <div class="modal-actions">
+        <button id="btn-copy-save" class="gba-btn btn-gold">📋 Copiar</button>
+        <span id="save-copy-feedback" class="feedback-msg"></span>
+      </div>
+
+      <hr class="gba-divider" />
+
+      <label class="field-label" for="save-import-text">Importar Save (Base64):</label>
+      <textarea id="save-import-text" class="gba-textarea" rows="4" placeholder="Cole seu código Base64 aqui..."></textarea>
+      <div class="modal-actions">
+        <button id="btn-import-save" class="gba-btn btn-gold">📥 Importar</button>
+        <span id="save-import-feedback" class="feedback-msg"></span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
