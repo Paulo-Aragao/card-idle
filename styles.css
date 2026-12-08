@@ -29,6 +29,13 @@
   --font-pixel: "Press Start 2P", "Courier New", monospace;
   --font-ui: "Silkscreen", "Courier New", monospace;
   --font-body: "VT323", "Consolas", monospace;
+
+  /* Tamanhos Perfect Pixel (recalculados dinamicamente por DPR no JS para 0 mixels) */
+  --pp-w1: 28px;  --pp-h1: 32px;
+  --pp-w2: 56px;  --pp-h2: 64px;
+  --pp-w3: 84px;  --pp-h3: 96px;
+  --pp-w4: 112px; --pp-h4: 128px;
+  --pp-cell: 3px;
 }
 
 * {
@@ -61,13 +68,36 @@ html, body {
   display: none !important;
 }
 
-/* Pixel-perfect sprites */
-.card-sprite {
+/* Perfect Pixel Rendering (Nearest-Neighbor estrito — 'pixelated' SEMPRE por último!) */
+.card-sprite,
+.equip-mini-badge img {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-optimize-contrast;
   image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  -ms-interpolation-mode: nearest-neighbor;
+  flex-shrink: 0;
+  max-width: none;
   display: block;
   user-select: none;
   pointer-events: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Filtro opcional de grade LCD GBA SP (AGS-101) sobre a arte da carta */
+body.lcd-filter .bc-art-frame::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  z-index: 5;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent var(--pp-cell)),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px, transparent 1px, transparent var(--pp-cell));
+}
+
+body.lcd-filter .card-sprite {
+  filter: contrast(1.06) saturate(1.08);
 }
 
 /* GBA Carved Gold Frame */
@@ -759,8 +789,8 @@ html, body {
 }
 
 .bc-art-frame .card-sprite {
-  width: 84px;  /* 28 * 3 */
-  height: 96px; /* 32 * 3 */
+  width: var(--pp-w3);
+  height: var(--pp-h3);
 }
 
 .bc-wounded-overlay {
@@ -917,19 +947,17 @@ html, body {
 }
 
 .equip-mini-badge {
-  width: 22px;
-  height: 25px;
-  border: 1.5px solid var(--spell-teal);
+  width: calc(var(--pp-w1) + 4px);
+  height: calc(var(--pp-h1) + 4px);
+  border: 1px solid var(--spell-teal);
   background: #0c1f19;
   box-shadow: 0 0 8px rgba(62, 240, 180, 0.75), 0 2px 4px rgba(0, 0, 0, 0.8);
   padding: 1px;
 }
 
 .equip-mini-badge img {
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  display: block;
+  width: var(--pp-w1);
+  height: var(--pp-h1);
 }
 
 /* Destaque da coluna ativa durante Cálculo Elemental */
@@ -1018,8 +1046,8 @@ html, body {
 }
 
 .flying-spell-card .card-sprite {
-  width: 84px;
-  height: 96px;
+  width: var(--pp-w3);
+  height: var(--pp-h3);
 }
 
 .hp-meter-fill.hp-mid {
@@ -1105,8 +1133,8 @@ html, body {
 }
 
 .cutin-stripe .card-sprite {
-  width: 56px;
-  height: 64px;
+  width: var(--pp-w2);
+  height: var(--pp-h2);
   border: 2px solid #fff;
   box-shadow: 0 0 14px rgba(255, 255, 255, 0.6);
 }
@@ -1701,7 +1729,7 @@ html, body {
 }
 
 .flip-slot {
-  height: 268px;
+  height: 288px;
   cursor: pointer;
   perspective: 900px;
   transition: transform 0.16s ease;
@@ -1782,8 +1810,8 @@ html, body {
 }
 
 .flip-front .card-sprite {
-  width: 98px;   /* 28 * 3.5 */
-  height: 112px; /* 32 * 3.5 */
+  width: var(--pp-w4);
+  height: var(--pp-h4);
   border: 2px solid var(--gold-deep);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75);
 }
@@ -1937,7 +1965,7 @@ html, body {
   background: #3d1d16;
 }
 
-.deck-row .card-sprite { width: 28px; height: 32px; flex-shrink: 0; }
+.deck-row .card-sprite { width: var(--pp-w1); height: var(--pp-h1); flex-shrink: 0; }
 .deck-row-info { flex: 1; min-width: 0; }
 .deck-row-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-row-stats { font-size: 13px; color: var(--ink-muted); }
@@ -1982,7 +2010,7 @@ html, body {
 }
 
 .pool-card.maxed { opacity: 0.48; }
-.pool-card .card-sprite { width: 56px; height: 64px; }
+.pool-card .card-sprite { width: var(--pp-w2); height: var(--pp-h2); }
 .pool-card-name { width: 100%; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pool-card-meta { font-size: 13px; color: var(--ink-muted); }
 
@@ -2055,7 +2083,7 @@ html, body {
   transform: translateY(-2px);
 }
 
-.dex-card .card-sprite { width: 56px; height: 64px; }
+.dex-card .card-sprite { width: var(--pp-w2); height: var(--pp-h2); }
 .dex-card.locked { cursor: default; border-color: #2e1f14; background: #120b06; }
 .dex-card.locked .card-sprite { filter: brightness(0.14) saturate(0); opacity: 0.65; }
 .dex-num { position: absolute; top: 3px; left: 3px; font-family: var(--font-ui); font-size: 8px; color: var(--ink-dim); }
@@ -2100,6 +2128,7 @@ html, body {
 }
 
 .inspector-art {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2107,8 +2136,8 @@ html, body {
 }
 
 .inspector-art .card-sprite {
-  width: 112px;
-  height: 128px;
+  width: var(--pp-w4);
+  height: var(--pp-h4);
   border: 3px solid var(--gold-bright);
   box-shadow: 0 0 18px rgba(230, 184, 76, 0.35), 0 4px 0 #000;
 }

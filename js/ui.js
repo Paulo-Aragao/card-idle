@@ -63,6 +63,8 @@ export class GameUI {
     this.prevHpPct = new Map(); // "player-0" -> pct for white damage trail
 
     this.cacheElements();
+    this.syncPerfectPixelScale();
+    window.addEventListener("resize", () => this.syncPerfectPixelScale());
     this.vfx = new ArenaVFX(this.el.vfxCanvas, this.el.battlefield, true);
     this.packVfx = new ArenaVFX(this.el.packVfxCanvas, this.el.packTheater, false);
     this.bindEvents();
@@ -79,6 +81,7 @@ export class GameUI {
       hudDex: document.getElementById("hud-dex-value"),
       hudStage: document.getElementById("hud-stage-value"),
       btnPause: document.getElementById("btn-pause"),
+      btnLcdFilter: document.getElementById("btn-lcd-filter"),
       btnMute: document.getElementById("btn-mute"),
       speedBtns: [...document.querySelectorAll(".speed-btn")],
       btnSaveModal: document.getElementById("btn-save-modal"),
@@ -218,6 +221,12 @@ export class GameUI {
       const paused = this.app.engine.togglePause();
       this.el.btnPause.textContent = paused ? "▶" : "⏸";
       this.el.btnPause.classList.toggle("active", paused);
+    });
+
+    this.el.btnLcdFilter.addEventListener("click", () => {
+      sound.playUiClick();
+      const active = document.body.classList.toggle("lcd-filter");
+      this.el.btnLcdFilter.classList.toggle("active", active);
     });
 
     this.el.btnMute.addEventListener("click", () => {
@@ -399,6 +408,28 @@ export class GameUI {
         this.el.packTheater.classList.add("hidden");
       }
     });
+  }
+
+  /**
+   * Calcula múltiplos inteiros exatos em pixels físicos do monitor (considerando
+   * window.devicePixelRatio / escala 125%-150% do Windows) para eliminar mixels e blur.
+   */
+  syncPerfectPixelScale() {
+    const dpr = window.devicePixelRatio || 1;
+    const root = document.documentElement.style;
+    const setTier = (tier, desiredCssScale) => {
+      const physPerTexel = Math.max(1, Math.round(desiredCssScale * dpr));
+      const cssScale = physPerTexel / dpr;
+      root.setProperty(`--pp-w${tier}`, `${(28 * cssScale).toFixed(4)}px`);
+      root.setProperty(`--pp-h${tier}`, `${(32 * cssScale).toFixed(4)}px`);
+      if (tier === 3) {
+        root.setProperty("--pp-cell", `${cssScale.toFixed(4)}px`);
+      }
+    };
+    setTier(1, 1);
+    setTier(2, 2);
+    setTier(3, 3);
+    setTier(4, 4);
   }
 
   hideLoading() {
