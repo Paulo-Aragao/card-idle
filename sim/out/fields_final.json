@@ -1,0 +1,1763 @@
+{
+ "F5_end": {
+  "effN": 1.0003770355931847,
+  "near": 1,
+  "alive": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "field": "Mountain",
+    "share": 0.9999666666666667
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.9423913043478261
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.8896739130434783
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "field": "Clarão Celestial",
+    "avg": 0.8896739130434782
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.8809782608695653
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8798913043478261
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "field": "Clarão Celestial",
+    "avg": 0.8684782608695651
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "field": "Clarão Celestial",
+    "avg": 0.8434782608695653
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8434782608695651
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.8320652173913045
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.8298913043478262
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8135869565217391
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8114130434782609
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "field": "Cidadela Arcana",
+    "avg": 0.7755434782608696
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.7619565217391304
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "field": "Mountain",
+    "avg": 0.7032608695652173
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.6777173913043477
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "field": "Mountain",
+    "avg": 0.6668478260869566
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "field": "Coliseu",
+    "avg": 0.6570652173913043
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "field": "Yami",
+    "avg": 0.6353260869565218
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.6277173913043478
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "field": "Fábrica de Engrenagens",
+    "avg": 0.5842391304347826
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "field": "Zona Sombria",
+    "avg": 0.5163043478260869
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "field": "Pandemônio",
+    "avg": 0.49293478260869567
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "field": "Santuário Celeste",
+    "avg": 0.4570652173913043
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.4478260869565217
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "field": "Colmeia",
+    "avg": 0.44728260869565206
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.42717391304347824
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "field": "Picos Ventosos",
+    "avg": 0.4081521739130434
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "field": "Pedreira Ancestral",
+    "avg": 0.40434782608695646
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "field": "Recife de Coral",
+    "avg": 0.38152173913043474
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "field": "Savana",
+    "avg": 0.3516304347826087
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.35163043478260864
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.3489130434782608
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "field": "Coração da Terra",
+    "avg": 0.29673913043478256
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "field": "Maré Alta",
+    "avg": 0.23423913043478262
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "field": "Cemitério Profano",
+    "avg": 0.21630434782608698
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.2016304347826087
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "field": "Vale Jurássico",
+    "avg": 0.16793478260869565
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.16630434782608697
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.16032608695652176
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "field": "Coração da Terra",
+    "avg": 0.1451086956521739
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.1451086956521739
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.13423913043478258
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.11684782608695653
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "field": "Forest",
+    "avg": 0.04293478260869565
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "field": "Forest",
+    "avg": 0.01956521739130435
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.003260869565217391
+   }
+  ],
+  "affixes": {},
+  "forced": 0
+ },
+ "F10_end": {
+  "effN": 1.0017014180776922,
+  "near": 3,
+  "alive": [
+   {
+    "name": "Tribal Dragão +6Mg",
+    "field": "Vale dos Dragões",
+    "share": 0.9998333333333334
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.9315217391304348
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.9266304347826086
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "field": "Clarão Celestial",
+    "avg": 0.8967391304347826
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.8793478260869564
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.8750000000000001
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "field": "Clarão Celestial",
+    "avg": 0.8489130434782608
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8461956521739131
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "field": "Clarão Celestial",
+    "avg": 0.8445652173913044
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "field": "Cidadela Arcana",
+    "avg": 0.8282608695652174
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8179347826086957
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.8163043478260869
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.7847826086956521
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.779891304347826
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.7282608695652174
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.7244565217391304
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "field": "Coliseu",
+    "avg": 0.6945652173913043
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "field": "Mountain",
+    "avg": 0.6896739130434784
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.6570652173913042
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "field": "Mountain",
+    "avg": 0.6434782608695653
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "field": "Fábrica de Engrenagens",
+    "avg": 0.608695652173913
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "field": "Yami",
+    "avg": 0.5603260869565218
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "field": "Pandemônio",
+    "avg": 0.5184782608695653
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "field": "Zona Sombria",
+    "avg": 0.4869565217391304
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "field": "Colmeia",
+    "avg": 0.4847826086956522
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "field": "Santuário Celeste",
+    "avg": 0.44782608695652176
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.4451086956521739
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "field": "Pedreira Ancestral",
+    "avg": 0.44456521739130433
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.4385869565217391
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "field": "Picos Ventosos",
+    "avg": 0.42391304347826086
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "field": "Recife de Coral",
+    "avg": 0.38913043478260867
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "field": "Savana",
+    "avg": 0.3760869565217391
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.3157608695652174
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.30434782608695654
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "field": "Coração da Terra",
+    "avg": 0.2875
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "field": "Cemitério Profano",
+    "avg": 0.2565217391304348
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "field": "Vale Jurássico",
+    "avg": 0.2255434782608696
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "field": "Maré Alta",
+    "avg": 0.2217391304347826
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.17010869565217393
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.16576086956521738
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.16304347826086957
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.13804347826086955
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.12391304347826088
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "field": "Coração da Terra",
+    "avg": 0.11793478260869567
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.10652173913043479
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "field": "Forest",
+    "avg": 0.041847826086956516
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "field": "Forest",
+    "avg": 0.0125
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.010869565217391304
+   }
+  ],
+  "affixes": {},
+  "forced": 0
+ },
+ "F10A_end": {
+  "effN": 1.000754212230222,
+  "near": 4,
+  "alive": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "field": "Clarão Celestial",
+    "share": 0.9999333333333333
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.9244565217391305
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "field": "Clarão Celestial",
+    "avg": 0.9217391304347824
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.9114130434782608
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.8815217391304347
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "field": "Clarão Celestial",
+    "avg": 0.8739130434782609
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.8717391304347825
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "field": "Clarão Celestial",
+    "avg": 0.8592391304347826
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8456521739130436
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.8211956521739132
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.8190217391304347
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "field": "Cidadela Arcana",
+    "avg": 0.7793478260869564
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.7581521739130435
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.7369565217391305
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "field": "Clarão Celestial",
+    "avg": 0.731521739130435
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "field": "Coliseu",
+    "avg": 0.7054347826086957
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.6918478260869566
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "field": "Mountain",
+    "avg": 0.6875
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.6695652173913044
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "field": "Mountain",
+    "avg": 0.6423913043478261
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "field": "Fábrica de Engrenagens",
+    "avg": 0.6016304347826088
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "field": "Picos Ventosos",
+    "avg": 0.5869565217391305
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "field": "Pandemônio",
+    "avg": 0.5266304347826086
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "field": "Yami",
+    "avg": 0.48967391304347824
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "field": "Recife de Coral",
+    "avg": 0.47500000000000003
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.4701086956521739
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.46249999999999997
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "field": "Santuário Celeste",
+    "avg": 0.4603260869565218
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "field": "Pedreira Ancestral",
+    "avg": 0.42173913043478256
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "field": "Savana",
+    "avg": 0.3918478260869565
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "field": "Zona Sombria",
+    "avg": 0.3820652173913044
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "field": "Maré Alta",
+    "avg": 0.3228260869565217
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "field": "Colmeia",
+    "avg": 0.31086956521739134
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "field": "Cemitério Profano",
+    "avg": 0.30815217391304345
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "field": "Vale Jurássico",
+    "avg": 0.3021739130434783
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "field": "Coração da Terra",
+    "avg": 0.2945652173913043
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.2940217391304348
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.2521739130434782
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.18858695652173915
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.17717391304347826
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.16304347826086957
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.13152173913043477
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.10597826086956522
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.10326086956521739
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "field": "Coração da Terra",
+    "avg": 0.07934782608695654
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "field": "Forest",
+    "avg": 0.04184782608695652
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "field": "Forest",
+    "avg": 0.012499999999999999
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.010869565217391304
+   }
+  ],
+  "affixes": {
+   "vigor": 14,
+   "maldicao": 4,
+   "impeto": 7,
+   "espinhos": 15,
+   "ressonancia": 1,
+   "furia": 2,
+   "vampirico": 4
+  },
+  "forced": 0
+ },
+ "F5_mid": {
+  "effN": 1.0003770355931847,
+  "near": 4,
+  "alive": [
+   {
+    "name": "Tribal Dragão",
+    "field": "Vale dos Dragões",
+    "share": 0.9999666666666667
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.9573863636363636
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "field": "Cidadela Arcana",
+    "avg": 0.9414772727272727
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "field": "Fábrica de Engrenagens",
+    "avg": 0.913068181818182
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.9085227272727273
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.8914772727272727
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.8619318181818181
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.8590909090909092
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.8482954545454546
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "field": "Pandemônio",
+    "avg": 0.8159090909090909
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "field": "Pedreira Ancestral",
+    "avg": 0.7920454545454544
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.7863636363636364
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "field": "Savana",
+    "avg": 0.74375
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "field": "Picos Ventosos",
+    "avg": 0.7005681818181819
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "field": "Recife de Coral",
+    "avg": 0.6755681818181819
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "field": "Santuário Celeste",
+    "avg": 0.6454545454545455
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "field": "Zona Sombria",
+    "avg": 0.6249999999999999
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "field": "Zona Sombria",
+    "avg": 0.5710227272727274
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.5579545454545453
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "field": "Zona Sombria",
+    "avg": 0.55625
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "field": "Cemitério Profano",
+    "avg": 0.5170454545454546
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "field": "Colmeia",
+    "avg": 0.515909090909091
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "field": "Mountain",
+    "avg": 0.44943181818181815
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "field": "Clarão Celestial",
+    "avg": 0.42670454545454545
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.42329545454545453
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "field": "Mountain",
+    "avg": 0.4227272727272727
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.4210227272727272
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.40511363636363645
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "field": "Maré Alta",
+    "avg": 0.3982954545454546
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.3909090909090909
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.3795454545454545
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.3551136363636363
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "field": "Vale Jurássico",
+    "avg": 0.32727272727272727
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.30909090909090914
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.2965909090909091
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "field": "Forest",
+    "avg": 0.28124999999999994
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.2585227272727273
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.2465909090909091
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "field": "Coração da Terra",
+    "avg": 0.24147727272727273
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.225
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.20397727272727273
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.16420454545454546
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.11875000000000001
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "field": "Sogen",
+    "avg": 0.048295454545454544
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "field": "Mountain",
+    "avg": 0.020454545454545454
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.002272727272727273
+   }
+  ],
+  "affixes": {},
+  "forced": 0
+ },
+ "F10_mid": {
+  "effN": 1.0003770355931847,
+  "near": 3,
+  "alive": [
+   {
+    "name": "Tribal Dragão",
+    "field": "Vale dos Dragões",
+    "share": 0.9999666666666667
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.9659090909090909
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "field": "Cidadela Arcana",
+    "avg": 0.9431818181818183
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "field": "Fábrica de Engrenagens",
+    "avg": 0.9198863636363637
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.9125000000000001
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.8812499999999998
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.8642045454545454
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.853409090909091
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.8369318181818183
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "field": "Pedreira Ancestral",
+    "avg": 0.8329545454545454
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "field": "Pandemônio",
+    "avg": 0.8147727272727273
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "field": "Savana",
+    "avg": 0.7539772727272727
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "field": "Picos Ventosos",
+    "avg": 0.7369318181818183
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "field": "Santuário Celeste",
+    "avg": 0.7176136363636364
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "field": "Recife de Coral",
+    "avg": 0.7113636363636363
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.6965909090909091
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "field": "Colmeia",
+    "avg": 0.6329545454545454
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "field": "Cemitério Profano",
+    "avg": 0.6045454545454545
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "field": "Zona Sombria",
+    "avg": 0.5738636363636364
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "field": "Vale Jurássico",
+    "avg": 0.5545454545454546
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "field": "Zona Sombria",
+    "avg": 0.4823863636363637
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "field": "Zona Sombria",
+    "avg": 0.4732954545454545
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.46590909090909083
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.44943181818181815
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "field": "Maré Alta",
+    "avg": 0.4443181818181818
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "field": "Mountain",
+    "avg": 0.4329545454545455
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "field": "Clarão Celestial",
+    "avg": 0.4295454545454547
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.42670454545454545
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "field": "Mountain",
+    "avg": 0.38579545454545444
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.3568181818181818
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.35568181818181815
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.35227272727272724
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.33579545454545456
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.32670454545454547
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "field": "Coração da Terra",
+    "avg": 0.31363636363636366
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.24886363636363634
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "field": "Forest",
+    "avg": 0.2278409090909091
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.22215909090909092
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.21761363636363634
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.19374999999999998
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.1784090909090909
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.16761363636363635
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.13579545454545452
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "field": "Sogen",
+    "avg": 0.046590909090909086
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "field": "Mountain",
+    "avg": 0.0125
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.010227272727272727
+   }
+  ],
+  "affixes": {},
+  "forced": 0
+ },
+ "F10A_mid": {
+  "effN": 1.000754212230222,
+  "near": 2,
+  "alive": [
+   {
+    "name": "Tribal Besta Alada",
+    "field": "Picos Ventosos",
+    "share": 0.9999333333333333
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "field": "Picos Ventosos",
+    "avg": 0.9744318181818182
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.9329545454545456
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "field": "Recife de Coral",
+    "avg": 0.8806818181818183
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.8607954545454546
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.8573863636363637
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "field": "Cidadela Arcana",
+    "avg": 0.8437500000000001
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "field": "Santuário Celeste",
+    "avg": 0.8426136363636364
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "field": "Fábrica de Engrenagens",
+    "avg": 0.8272727272727273
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "field": "Savana",
+    "avg": 0.8181818181818182
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "field": "Pandemônio",
+    "avg": 0.8102272727272727
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "field": "Santuário Celeste",
+    "avg": 0.7869318181818182
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "field": "Pedreira Ancestral",
+    "avg": 0.759090909090909
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "field": "Vale dos Dragões",
+    "avg": 0.7124999999999999
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.6767045454545455
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "field": "Vale Jurássico",
+    "avg": 0.6755681818181819
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "field": "Coliseu",
+    "avg": 0.6732954545454544
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.6619318181818182
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "field": "Cemitério Profano",
+    "avg": 0.6596590909090909
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "field": "Zona Sombria",
+    "avg": 0.5852272727272727
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "field": "Maré Alta",
+    "avg": 0.5670454545454546
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "field": "Colmeia",
+    "avg": 0.5142045454545454
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "field": "Zona Sombria",
+    "avg": 0.4585227272727273
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "field": "Zona Sombria",
+    "avg": 0.453409090909091
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "field": "Clarão Celestial",
+    "avg": 0.4522727272727273
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.4460227272727273
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "field": "Coração da Terra",
+    "avg": 0.41874999999999996
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "field": "Mountain",
+    "avg": 0.41534090909090904
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "field": "Mountain",
+    "avg": 0.375
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "field": "Mountain",
+    "avg": 0.34147727272727274
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.3301136363636364
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.32045454545454555
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.3005681818181819
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.29488636363636367
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.2931818181818182
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "field": "Sogen",
+    "avg": 0.28409090909090906
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "field": "Forest",
+    "avg": 0.2755681818181818
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "field": "Mountain",
+    "avg": 0.22045454545454543
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "field": "Forest",
+    "avg": 0.18977272727272726
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.18522727272727274
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.18011363636363636
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "field": "Sogen",
+    "avg": 0.1494318181818182
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "field": "Forest",
+    "avg": 0.11477272727272725
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "field": "Sogen",
+    "avg": 0.05738636363636363
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "field": "Mountain",
+    "avg": 0.015909090909090907
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "field": "Yami",
+    "avg": 0.006818181818181818
+   }
+  ],
+  "affixes": {
+   "espinhos": 17,
+   "vampirico": 15,
+   "vigor": 2,
+   "impeto": 8,
+   "maldicao": 1,
+   "ressonancia": 2
+  },
+  "forced": 0
+ }
+}

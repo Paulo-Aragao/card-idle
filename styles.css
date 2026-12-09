@@ -1738,3 +1738,66 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
   .theater-bar { padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); gap: 6px; }
   .theater-summary { flex-basis: 100%; text-align: center; margin: 0; }
 }
+
+/* ===================== Estrelas · Traços de Tribo ===================== */
+.star-tag { color: var(--gold-hi); font-weight: normal; }
+.stars { color: var(--gold); letter-spacing: 1px; }
+.stars-off { color: var(--wood-500); }
+.star-up-val { color: var(--ink-3); }
+.forge { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--gold-dk); }
+.forge-title { flex-basis: 100%; margin: 0; color: var(--gold); font-size: 14px; }
+.forge-title small { color: var(--ink-3); }
+.forge-max { color: var(--gold-hi); }
+.btn[aria-disabled="true"] { opacity: 0.55; }
+.inspect-frame.star-burst { animation: star-burst 1.1s steps(8) both; }
+@keyframes star-burst {
+  0% { box-shadow: 0 0 0 0 rgba(255, 240, 168, 0.9); filter: brightness(2); }
+  40% { box-shadow: 0 0 0 12px rgba(230, 184, 76, 0.5); filter: brightness(1.4); }
+  100% { box-shadow: 0 0 0 24px rgba(230, 184, 76, 0); filter: none; }
+}
+
+/* unidade em campo com Estrela / traço de tribo */
+.unit .unit-star { position: absolute; top: 2px; right: 2px; color: var(--gold-hi); font-size: 10px; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .inspect-frame.star-burst { animation: none; }
+}
+
+/* Campos: nível + efeito sorteado (fieldsData.js) */
+.field-lv { color: #7dffd2; text-shadow: 1px 1px 0 #000; }
+.affix-dot { display: inline-block; width: 6px; height: 6px; margin: 0 2px; background: var(--tier, #cbb48d); box-shadow: 0 0 0 1px #000; vertical-align: middle; }
+.affix-chip { display: inline-block; padding: 0 4px; border: 1px solid var(--tier, #cbb48d); color: var(--tier, #cbb48d); background: rgba(0, 0, 0, 0.4); font-size: 0.85em; }
+.inspect-frame.field-burst { animation: field-burst 1.1s steps(8) both; }
+@keyframes field-burst {
+  0% { box-shadow: 0 0 0 0 rgba(125, 255, 210, 0.9); filter: brightness(2); }
+  40% { box-shadow: 0 0 0 12px rgba(80, 200, 160, 0.5); filter: brightness(1.4) hue-rotate(20deg); }
+  100% { box-shadow: 0 0 0 24px rgba(80, 200, 160, 0); filter: none; }
+}
+.field-pile[data-level]:not([data-level=""])::after {
+  content: attr(data-level); position: absolute; left: 0; right: 0; bottom: -1px; text-align: center;
+  font-size: 7px; color: #7dffd2; text-shadow: 1px 1px 0 #000; pointer-events: none;
+}
+.field-pile.has-affix { box-shadow: 0 0 0 1px var(--tier, #cbb48d), 0 0 6px var(--tier, #cbb48d); }
+@media (prefers-reduced-motion: reduce) {
+  .inspect-frame.field-burst { animation: none; }
+}
+
+/* Equipamentos de inventário (gearData.js) */
+.gear-tag { color: #cfe3ff; text-shadow: 1px 1px 0 #000; }
+.gear-box .gear-chips, .gear-box .gear-opts { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.gear-chip { border: 1px solid #8aa8d0; background: rgba(20, 30, 50, 0.85); color: #cfe3ff; padding: 1px 5px; cursor: pointer; font: inherit; }
+.gear-chip.aff, .gear-opt.aff { border-color: #ffd34c; box-shadow: 0 0 0 1px rgba(255, 211, 76, 0.35); }
+.gear-chip:hover { border-color: #ff7a7a; }
+.gear-slot-empty { display: inline-block; width: 18px; height: 18px; margin: 2px 4px 2px 0; border: 1px dashed #8aa8d0; vertical-align: middle; }
+.gear-info { margin: 2px 0; }
+.equip-chip.gear { box-shadow: 0 0 0 1px #cfe3ff; }
+.unit .unit-gear { position: absolute; top: 2px; left: 2px; color: #cfe3ff; font-size: 9px; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+.unit.gear-in .unit-frame { animation: gear-in 0.5s steps(5) both; }
+@keyframes gear-in { 0% { filter: brightness(2.2) saturate(0); } 100% { filter: none; } }
+.inspect-frame.gear-burst { animation: gear-burst 0.9s steps(6) both; }
+@keyframes gear-burst {
+  0% { box-shadow: 0 0 0 0 rgba(207, 227, 255, 0.9); filter: brightness(2); }
+  100% { box-shadow: 0 0 0 18px rgba(207, 227, 255, 0); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inspect-frame.gear-burst, .unit.gear-in .unit-frame { animation: none; }
+}

@@ -30,8 +30,9 @@
 ## 3. Regras do Auto-Battler (Loop de Combate)
 
 ### 3.1 Estrutura da Partida
-- **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta).
+- **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta; **toda Magia só 1 cópia**; as Armadilhas **Limitadas** — Mirror Force e Torrential Tribute — também só **1**).
 - **Tabuleiro:** `3 zonas` para o jogador e `3 zonas` para o oponente, em confronto **1v1 por coluna**.
+- **Iniciativa alternada:** em turnos ímpares o jogador compra/conjura primeiro; nos pares, o oponente (antes o jogador sempre ia primeiro, o que dava 16% a 67% de vantagem de mesa nos espelhos).
 - **Velocidades:** `1x`, `2x`, `4x` + botão **Pausar/Retomar**.
 - **Condição de Vitória:** A partida termina apenas quando um dos lados fica com **0 cartas no deck**, **0 monstros em campo** e **0 recrutamentos pendentes**. Em caso de destruição mútua simultânea no último monstro, o desempate favorece o jogador.
 
@@ -52,9 +53,45 @@
      - **Zona Oposta Vazia:** O monstro faz **Ataque Direto**, descartando **1 carta** do topo do deck adversário. Se o deck adversário já estiver vazio (`0`), o monstro **flanqueia** o primeiro monstro inimigo ainda vivo em outra coluna (regra anti-empate infinito).
 
 ### 3.3 Sinergia de Tipo
-- Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** enquanto a sinergia estiver ativa.
+- Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** (**`+400`** com os 3 do mesmo Tipo) enquanto a sinergia estiver ativa.
 
----
+### 3.4 Estrelas (fusão de cópias)
+- Cada carta (todas as cópias do mesmo id) sobe de **★1 a ★7**; cada estrela dá **+5% do ATK e do HP base** (★7 = +30%).
+- Subir para ★n consome cópias livres (fora do deck salvo) em progressão exponencial — ter a carta em ★n custa `2^(n−1)` cópias no total (★2 = 2, ★3 = 4 … ★7 = 64) — mais DP pela raridade (Comum 20 → Secreta 2.000, ×2 a cada nível).
+- É progressão de endgame (cópias exponenciais), mas dá para fundir cartas fracas logo no começo; é o destino das cópias repetidas.
+
+### 3.4b Equipamentos de inventário (`js/gearData.js`)
+- As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos) você equipa um Equipamento da coleção; vale para todas as cópias daquele monstro e ele já entra equipado no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
+- Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…); Mestre de Armas dobra. Bônus plano: ajuda mais monstros fracos com bons efeitos.
+- Slots: **1 no ★1, 2 no ★3, 3 no ★5**. Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
+- A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
+
+### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`) — em aberto, ver "Por quê"
+
+**Como é hoje**
+- **27 campos novos** (#935–#961, SR): 1 por **Tipo** (+300 ATK/HP só para o Tipo) e 1 por **Atributo** (+200 para todo monstro do elemento), além dos 6 clássicos (#330–#335, +200 para 2–4 Tipos). Lista completa em `FIELD_DEFS`.
+- **Nível Nv1–Nv10:** +50% do bônus base por nível (Nv10 = 5,5×). Subir consome cópias livres do campo (1 até Nv4, 2 até Nv7, 3 até Nv10) + DP (150 × 1,6^(Nv−2)).
+- **Pureza** (só Tipo/Atributo): o bônus vai de 0% (12 das 30 cartas no Tipo/Atributo) a 100% (24 das 30). Clássicos não têm pureza.
+- **Efeito sorteado** em cada cópia que cai; fica o melhor, as outras cópias viram nível. 8 efeitos (Vigor, Ímpeto, Vampírico, Espinhos, Fúria, Ressonância, Maldição, Santuário só Épico+) em 4 qualidades (Comum 50% / Raro 30% / Épico 15% / Lendário 5%).
+- A IA usa só os 6 clássicos; no Torneio Infinito o campo dela sobe 1 nível a cada 10 fases.
+
+**Por quê (decisões e o que os testes mostraram — `sim/fields.mjs`, relatório seção 2.2)**
+- **Objetivo:** dar aos decks tribais um caminho para competir com a "Força bruta" (as 30 cartas mais fortes) no Endgame, e fazer da *caça a um bom campo* um min-max de longo prazo, sem limitar o deck (o farm é o teto).
+- **1 campo por Tipo:** os 6 clássicos cobriam poucos Tipos e davam o mesmo bônus a 2–4 deles; um campo próprio recompensa a tribo pura. **Por Atributo:** dá um caminho a decks mistos de um mesmo elemento (ex.: Luz).
+- **Bônus plano (+300) e não %:** ajuda mais os Tipos com monstros mais fracos.
+- **Pureza é obrigatória:** sem ela o campo novo *reforçou* a Força bruta — o deck dela já é quase todo de Dragões e pegava o Vale dos Dragões de graça (96% no 1º lugar). Com 12→24 cartas, só o deck realmente tribal recebe o bônus cheio.
+- **Níveis fortes (+50%/nível):** com +25% nenhum tribal alcançava o topo; com +50% o Tribal Dragão +6Mg empata com a Força bruta no 1º lugar do Endgame (93% × 93%). Também dão destino às cópias repetidas do campo.
+- **Efeito sorteado com "fica o melhor":** cria a caça (Lendário 5%) sem punir: cópia ruim não se perde, vira nível.
+- **IA só com clássicos:** os campos novos são recompensa do jogador; a IA escala pelo nível do campo no Infinito.
+
+**Problemas conhecidos / para trabalhar depois**
+- **Tipos fracos não sobem só com campo:** Demônio, Máquina, Fada, Aqua, Besta Alada perdem ~100% para a Força bruta de Endgame mesmo com campo Nv10 Lendário. Falta carta (monstros fortes novos por Tipo), não bônus.
+- **Taxa de drop:** são 27 dos ~150 SR; ~1 em cada 5 SR que cai é um campo. Pode inundar os boosters — considerar peso menor ou booster próprio de campos.
+- **Equilíbrio dos efeitos:** os decks escolhem mais Espinhos, Vigor e Ímpeto; Santuário só vale contra decks de muitas magias; Ressonância quase não é escolhida.
+- **Custo de subir nível** não foi medido na campanha (quanto tempo até Nv10).
+- **PvP:** limitar nível de campo na ladder (ex.: contar até Nv5).
+- **Traços por campo (ideia do dono):** os antigos Traços de Tribo (keyword do Tipo enquanto a sinergia está ativa — ex.: Guerreiro = Fúria por abate, Demônio = Dreno; removidos do jogo, a tabela está no relatório §2.3) podem voltar como efeito do campo de Tipo, em vez de regra global.
+- Ideias não testadas: campo com 2 efeitos no Lendário; reroll de efeito pagando DP; campos que fortalecem keyword (ex.: todo monstro com Dreno); campo "anti-Tipo" (enfraquece um Tipo rival).
 
 ## 4. Sistema de Magias e Armadilhas Assinatura
 
@@ -67,7 +104,7 @@ Todas as 127 cartas não-monstro são mapeadas em [js/cardData.js](file:///E:/Pr
 | **Ressurreição** | `Monster Reborn` (#895) | Feixe dourado puxa o **monstro mais forte morto no Cemitério** e o ressuscita na zona. |
 | **Controle Mental** | `Change of Heart`, `Brain Control` | Rouba o monstro inimigo mais forte para sua zona vazia. |
 | **Equipamentos** | `Legendary Sword`, `Axe of Despair`, `Megamorph`, `7 Completed` | A carta voa e **se acopla fisicamente no monstro aliado**, deixando mini-ícone preso na carta + bônus de ATK/HP. |
-| **Campos** | `Forest`, `Wasteland`, `Mountain`, `Sogen`, `Umi`, `Yami` | **Não entram nos 30.** Cada deck tem um **slot de Campo** próprio; o campo já começa ativo e dá `+200 ATK / +200 HP` aos monstros do dono dos tipos do campo (Yami também tira `-200` das Fadas). Os duelistas temáticos (Weevil, Rex, Mako, Mai, Pegasus, Kaiba, Yugi, Marik) e o Torneio Infinito têm campo. Novos campos (ex.: um “Mundo Toon”) são uma linha em `FIELD_SPELLS`. |
+| **Campos** | `Forest`, `Wasteland`, `Mountain`, `Sogen`, `Umi`, `Yami` | **Não entram nos 30.** Cada deck tem um **slot de Campo** próprio; o campo já começa ativo e dá `+200 ATK / +200 HP` aos monstros do dono dos tipos do campo (Yami também tira `-200` das Fadas). Os duelistas temáticos (Weevil, Rex, Mako, Mai, Pegasus, Kaiba, Yugi, Marik) e o Torneio Infinito têm campo. Os 27 campos novos de Tipo/Atributo, níveis, pureza e efeitos estão na seção 3.5; novos campos são uma linha em `FIELD_DEFS` (`js/fieldsData.js`) + `python gen_field_art.py && python build_art.py`. |
 | **Curas** | `Red Medicine`, `Dian Keto` | Colunas de luz esmeralda curam todos os aliados feridos. |
 | **Bolas de Fogo** | `Sparks`, `Hinotama`, `Ookazi`, `Tremendous Fire` | Cometa flamejante atinge o inimigo mais forte (`-350` a `-850 HP`). |
 | **Mill / Pot** | `Pot of Greed` (#789) | Descarta cartas do deck inimigo e buffa um aliado. |

@@ -26,6 +26,10 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `styles.css` | Tema mogno/dourado/feltro, variáveis `--pp-w1..4` / `--pp-h1..4` / `--pp-cell` / `--pp-hair`, `body.lcd`, `body.motion-reduced|motion-full`, raridades (`.r-*`, `.rar-*`, `.aura-*`). |
 | `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP — moeda única, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
 | `js/cardData.js` | Carrega/normaliza as 900 cartas, `spellProfile` das 127 magias/armadilhas, raridade (`RARITY`), deck inicial, duelistas (`getDuelistInfo`, `getWaveConfig`), `BOOSTER_PACKS`, `PITY_RULES`, `openBoosterPack`, `autoBuildDeck`, `createRng`. |
+| `js/rulesData.js` | **Fonte única das regras de balanceamento**: `RULES` (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, `spellCopies` = toda Magia 1 cópia, `equipMult`), `LIMITED`/`maxCopies` (usa `registerSpellIds`, preenchido por `loadCardDatabase`), `TRIBE_TRAITS` e `STARS`. O motor e a UI só leem daqui; `sim/variants.mjs` liga/desliga cada regra. |
+| `js/gearData.js` | **Equipamentos de inventário**: `GEAR_DEFS` (Equip Spells do GBA + afinidade), `GEAR_RULES` (×1,6, afinidade ×1,5, slots por Estrela), `gearBonus`/`gearTotal`, `autoGear`. Cartas com `isGear` (e `isField`) têm `offDeck`: nunca entram no deck de 30. |
+| `js/fieldsData.js` | **Fonte única das Magias de Campo**: `FIELD_DEFS` (clássicos #330–#335 + 1 por Tipo/Atributo #935–#961), `FIELD_RULES` (níveis, pureza, custo de subir), `AFFIXES`/`AFFIX_TIERS` (efeito sorteado) e o cálculo usado pelo motor (`fieldBonus`, `fieldKeywords`, `fieldCurse`). Arte dos campos novos: `python gen_field_art.py && python build_art.py`. |
+| `sim/` | Simulador headless (Node, motor real): `run-all.mjs` roda tudo; `tournament`, `experiments`, `campaign`, `pvp`, `capacity` (experimento histórico de orçamento, fora do jogo), `fields` (campos novos: níveis/pureza/efeitos), `variants` (A/B de regras). Relatório curado em `sim/RELATORIO-SIMULACOES.md`; `sim/baseline/` = números antes desta branch. |
 | `js/relicsData.js` | **Fonte única das Relíquias do Milênio** (`RELICS` com valores por nível, `RELIC_REWARDS`, `relicSlotsFor`, `RELIC_UPGRADE`, `fragmentsForWin`). |
 | `js/relics.js` | `RelicView`: aba Relíquias (slots, equipar/tirar, melhorar com Fragmentos + DP). |
 | `js/effectsData.js` | **Fonte única de verdade das Keywords (`KEYWORD_META` e `CARD_EFFECTS`).** Edite aqui para atribuir/remover efeitos em qualquer carta. |
@@ -64,7 +68,8 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 - A Arena de Combate **nunca** deve ser desmontada ou pausada automaticamente ao trocar de aba (`Duelo`, `Boosters`, `Deck`, `Dex`) ou ao abrir o Teatro Full-Screen de Boosters.
 - Evite re-renderizar a lista inteira do Deck ou da Card Dex em ticks de combate — ticks de combate devem atualizar apenas a Arena, o HUD superior e o log.
 
-- **Magias de Campo ficam fora dos 30:** `save.field` (slot próprio, ativo desde o início via `startMatch(wave, deck, fieldId)` e evento `field_activate`). Bônus declarado em `FIELD_SPELLS` (`cardData.js`) e aplicado em `getStats()` por `fieldBonusFor()`. Nunca deixe `isField` entrar em deck de 30 (jogador, `autoBuildDeck` ou ondas).
+- **Equipamentos ficam fora dos 30:** `save.gear = { monsterId: [equipIds] }`; o motor recebe via `playerMods().gear` e aplica em `createMonster` (`mon.gear`, `gearAtk/gearHp`). Cópias presas contam em `spareCopies` (não vendem). A IA recebe `waveCfg.gear`. Use `card.offDeck` para filtrar o que não entra em deck.
+- **Magias de Campo ficam fora dos 30:** `save.field` (slot próprio, ativo desde o início via `startMatch(wave, deck, {id, level, affix})` e evento `field_activate`). Nível e efeito ficam em `save.fields[id]`; o bônus vem de `FIELD_DEFS` (`fieldsData.js`) e é aplicado em `getStats()` por `fieldBonus()` (com pureza do deck), keywords do efeito entram em `ownEffects`. Nunca deixe `isField` entrar em deck de 30 (jogador, `autoBuildDeck` ou ondas).
 - **Tipos:** a raça do TCG vence o tipo do GBA quando existe em `TYPE_PT` (Deuses = `Divine-Beast`/Divino).
 - **Elementos:** Fogo > Vento > Terra > Trovão > Água > Fogo, mais **Luz** e **Trevas** (opostos, fora do ciclo: no confronto Luz × Trevas o maior ATK ataca primeiro). Nenhum monstro é Neutro: alinhamentos Light/Dark/Fiend/Dreams/Divine e monstros sem alinhamento viram Luz ou Trevas pelo atributo do TCG (`mapElement`). Neutro existe só para magias/armadilhas.
 - **Celular em retrato (`@media (max-width: 620px)`, fim de `styles.css`):** arena no topo com pilhas numa fileira e 3 zonas na largura toda; abas viram barra fixa no rodapé (trocar aba rola até o painel); colunas de grid sempre `minmax(0, 1fr)` para nada alargar a página (meta: `scrollWidth === 375`). Toque longo = botão direito (`enableLongPress` em `fx.js`); o toque simples abre o Inspetor, que já tem os botões de pôr/tirar.
@@ -80,7 +85,9 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
   - ❌ **NÃO adicionar `Entrada` (*Battlecry*)** — foi explicitamente descartada.
   - ✅ **`Recrutar` (`recruit`)** — dispara **somente ao morrer**, busca o **monstro mais forte do `monsterType` específico** no deck e coloca em `side.pendingRecruit[lane]` para entrar no **próximo turno**.
   - ✅ **`Ataque Direto` (`direct_strike`)** — enquanto o deck rival tiver cartas (`deck.length > 0`), tira 1 carta do deck inimigo, causa **0 de dano** ao monstro oposto e **sofre o ataque dele normalmente**. Quando o deck rival chegar a `0`, combate normalmente para evitar empate infinito.
-  - ✅ **`Sobrevida` (`sturdy`)** — só protege se `hpBefore > 1` (deixando em exatamente `1 HP`); se `hpBefore === 1`, o monstro morre normalmente.
+  - ✅ **`Sobrevida` (`sturdy`)** — só protege se `hpBefore > 1` (deixando em exatamente `1 HP`); se `hpBefore === 1`, o monstro morre normalmente. **Dispara só 1 vez por monstro** (`RULES.sturdyOnce`): Sobrevida + Dreno (Revival Jam) criava empate infinito.
+- **Keywords efetivas de um monstro** = próprias (`CARD_EFFECTS`) + efeito sorteado do campo (se o campo beneficia o monstro). No motor use sempre `getEffects(mon)`/`hasEffect`, nunca `mon.card.effects`.
+- **Estrelas** multiplicam o ATK/HP **base** em `createMonster` (`starMultiplier`); não mexem no Custo.
 
 ### 3.4 Invariantes de Estabilidade do Combate
 - **Zero empates infinitos (anti-stalemate):**
@@ -115,3 +122,12 @@ Antes de concluir qualquer alteração em JS/HTML/CSS, execute:
    - Decks inicial e de ondas têm exatamente `30` cartas (máx. 3 cópias).
    - Partidas terminam sem loop infinito (`< 3000` ticks).
    - Keywords críticas (`sturdy`, `deathtouch`, `piercing`, `direct_strike`, `recruit`, `negate_traps`) passam nos cenários de borda.
+
+## Campos (Magias de Campo) — trabalho em aberto
+
+O sistema de Campos (`js/fieldsData.js`) é a frente de design que o dono do projeto vai retrabalhar. Antes de mexer, leia **GDD.md §3.5** (como é hoje, os porquês e os problemas conhecidos) e o relatório `sim/RELATORIO-SIMULACOES.md` §2.2.
+- **Invariantes:** campo nunca entra no deck de 30 (`offDeck`); clássicos (#330–#335) não têm pureza e são os únicos que a IA usa; um campo equipado no motor é `{ def, level, affix, purity }` (`makeSide`); bônus, keywords do efeito e Maldição saem só de `fieldBonus`/`fieldKeywords`/`fieldCurse`.
+- **Porquês que os testes sustentam:** sem pureza o campo de Tipo reforça a Força bruta (deck de Dragões); com +25%/nível nenhum tribal chega ao topo; o bônus é plano para ajudar Tipos fracos.
+- **Para mudar números:** edite `FIELD_RULES`/`AFFIXES` e rode `node sim/fields.mjs --only=C1,F10,F10A` (o cenário F10 é o adotado). Campo novo = linha em `FIELD_DEFS` + `python gen_field_art.py && python build_art.py`.
+- **Saves:** `save.fields[id] = { level, affix }` é sanitizado em `storage.js` (id de campo conhecido, nível 1–10, efeito/qualidade válidos); mudar chaves de `AFFIXES` invalida efeitos salvos (vira `null`).
+

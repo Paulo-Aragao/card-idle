@@ -6,9 +6,11 @@
  * `sync(state)` (chamado após cada batida) atualiza números, pilhas e destaques sem recriar nós.
  */
 
+import { affixLabel, tierInfo } from "./fieldsData.js";
 import { ELEMENT_INFO, FIELD_SPELLS, hasElementalAdvantage, elementIcon } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
+import { starMultiplier } from "./rulesData.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
 import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
@@ -122,16 +124,18 @@ export class ArenaView {
     el.tabIndex = 0;
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", `${card.name}, ver detalhes`);
-    const kw = card.effects
+    // keywords próprias; o Traço de Tribo aparece como contorno quando ativo
+    const kw = (mon.ownEffects || card.effects)
       .map((eff) => {
-        const meta = KEYWORD_META[eff.type];
         return `<span class="kw" data-kw="${eff.type}" title="${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
       })
       .join("");
+    const gearBadge = mon.gear?.length ? `<span class="unit-gear" title="Equipamentos: ${mon.gear.map((id) => this.engine?.cardDb?.byId.get(id)?.name || id).join(", ")} (+${mon.gearAtk} ATK / +${mon.gearHp} HP)">🗡${mon.gear.length > 1 ? mon.gear.length : ""}</span>` : "";
+    const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="★${mon.star}: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star}</span>` : "";
     el.innerHTML = `
       <div class="unit-frame rf rar-${card.rarity}">
         <img class="card-sprite" src="${card.image}" alt="" draggable="false" />
-        <div class="unit-flash"></div>
+        <div class="unit-flash"></div>${starBadge}${gearBadge}
         <div class="kw-row">${kw}</div>
         <div class="equip-row"></div>
         <span class="el-badge">${elementIcon(card.element)}</span>
@@ -183,6 +187,19 @@ export class ArenaView {
   }
 
   /** Animação de entrada de um monstro. */
+  /** Monstro entra já equipado (inventário): brilho de aço + tinido. */
+  gearGlint(unit, side) {
+    const c = this.at(unit.el);
+    if (!juice.reduced) {
+      this.vfx.ring(c.x, c.y, { color: "#cfe3ff", maxR: 46, life: 0.4, thickness: 2 });
+      this.vfx.burst(c.x, c.y, { palette: ["#ffffff", "#cfe3ff", "#8aa8d0"], count: 10, speed: 120, gravity: 0, life: 0.35 });
+    }
+    unit.el.classList.remove("gear-in");
+    void unit.el.offsetWidth;
+    unit.el.classList.add("gear-in");
+    if (side === "player") sound.playGearEquip(false, true);
+  }
+
   appear(unit, { source = "deck", side = "player", rarity = "common", element = "Neutral" } = {}) {
     const g = gsap();
     const dir = side === "player" ? 1 : -1;
@@ -246,12 +263,14 @@ export class ArenaView {
       const sturdyBadge = unit.kwRow.querySelector('[data-kw="sturdy"]');
       if (sturdyBadge) sturdyBadge.classList.toggle("broken", st.hp <= 1);
     }
-    unit.el.classList.toggle("synergy", mon.hasSynergy);
-    if (mon.equips.length !== unit.equipCount) {
-      unit.equipCount = mon.equips.length;
-      unit.equipRow.innerHTML = mon.equips
+    unit.el.classList.toggle("synergy", (mon.synBonus || 0) > 0);
+    const gearCards = (mon.gear || []).map((id) => this.engine.cardDb.byId.get(id)).filter(Boolean);
+    const nEq = gearCards.length + mon.equips.length;
+    if (nEq !== unit.equipCount) {
+      unit.equipCount = nEq;
+      unit.equipRow.innerHTML = [...gearCards.map((eq) => ({ eq, gear: true })), ...mon.equips.map((eq) => ({ eq, gear: false }))]
         .slice(-3)
-        .map((eq) => `<div class="equip-chip" title="${escapeHtml(eq.name)}"><img src="${eq.artImage || eq.image}" alt="" /></div>`)
+        .map(({ eq, gear }) => `<div class="equip-chip${gear ? " gear" : ""}" title="${escapeHtml(eq.name)}${gear ? " (Equipamento de inventário)" : ""}"><img src="${eq.artImage || eq.image}" alt="" /></div>`)
         .join("");
     }
   }
@@ -277,6 +296,7 @@ export class ArenaView {
           unit = this.createUnit(mon);
           this.placeUnit(unit, side, lane);
           this.appear(unit, { side, rarity: mon.card.rarity, element: mon.card.element });
+          if (mon.gear?.length) this.gearGlint(unit, side);
         } else if (!this.moving.has(mon.uid)) {
           this.placeUnit(unit, side, lane);
         }
@@ -301,7 +321,9 @@ export class ArenaView {
       p.deck.classList.toggle("low", s.deck.length > 0 && s.deck.length <= 8);
       const tag = this.synergyTags[side];
       if (s.synergyTypePt) {
-        tag.textContent = `Sinergia ${s.synergyTypePt} +200`;
+        const bonus = s.zones.find((m) => m && m.synBonus)?.synBonus || 200;
+        tag.textContent = `Sinergia ${s.synergyTypePt} ×${s.synergyCount || 2} +${bonus}`;
+        tag.title = "2 do mesmo Tipo em campo: +200 ATK/HP; 3: +400";
         tag.classList.remove("hidden");
       } else tag.classList.add("hidden");
 
@@ -510,7 +532,12 @@ export class ArenaView {
       const slot = this.fieldSlots[side];
       const sideEl = slot.closest(".side");
       this.showCutin({ card: ev.card, side, isTrap: false, profile: ev.card.spellProfile });
-      this.$("cutin-kind").textContent = side === "player" ? "Seu Campo" : "Campo do oponente";
+      const lv = ev.level > 1 ? ` Nv${ev.level}` : "";
+      this.$("cutin-kind").textContent = `${side === "player" ? "Seu Campo" : "Campo do oponente"}${lv}${ev.affix ? ` · ${affixLabel(ev.affix)}` : ""}`;
+      slot.dataset.level = ev.level > 1 ? `Nv${ev.level}` : "";
+      if (ev.affix) slot.style.setProperty("--tier", tierInfo(ev.affix.tier).color);
+      slot.classList.toggle("has-affix", !!ev.affix);
+      slot.title = `${ev.card.name}${lv}: +${ev.atk} ATK / +${ev.hp} HP${ev.purity < 1 ? ` (pureza ${Math.round(ev.purity * 100)}%)` : ""}${ev.affix ? ` · ${affixLabel(ev.affix)}` : ""}`;
       sound.playFieldActivate();
       const color = FIELD_SPELLS[ev.card.id]?.color || "#7dffd2";
       const r = sideEl.getBoundingClientRect();
@@ -519,7 +546,7 @@ export class ArenaView {
       if (!juice.reduced) {
         for (let i = 0; i < 4; i++) {
           const x = (m.width * (i + 0.5)) / 4;
-          setTimeout(() => this.vfx.rise(x, y + r.height / 2, r.height, { palette: [color, "#ffffff", this.palette(ev.card.spellProfile.element)[0]], count: 18 }), t(i * 60));
+          setTimeout(() => this.vfx.rise(x, y + r.height / 2, r.height, { palette: [color, "#ffffff", this.palette(ev.card.spellProfile.element || "Light")[0]], count: 18 }), t(i * 60));
         }
         this.vfx.flashScreen(color, 0.22);
       }

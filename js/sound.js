@@ -363,6 +363,42 @@ class RetroSoundEngine {
     this.noise({ duration: 0.7, gain: 0.22, filterFreq: 300, sweepTo: 2400 });
     this.arp([55, 62, 67, 74, 79], { type: "triangle", step: 0.08, duration: 0.3, gain: 0.26, delay: 0.05 });
   }
+  /** Montar deck automático / ação de oficina: martelinho + acorde curto. */
+  playCraft() {
+    if (!this.canPlay("craft")) return;
+    this.noise({ duration: 0.06, gain: 0.25, filterFreq: 2400 });
+    this.arp([60, 64, 67, 72], { type: "square", step: 0.045, duration: 0.1, gain: 0.22, delay: 0.04 });
+  }
+  /** Estrela subiu: fusão (varredura) + arpejo que sobe com o nível. */
+  playStarUp(level = 2) {
+    if (!this.canPlay("star-up")) return;
+    const root = 60 + Math.min(12, (level - 2) * 2);
+    this.noise({ duration: 0.5, gain: 0.2, filterFreq: 400, sweepTo: 5000 });
+    this.arp([root, root + 4, root + 7, root + 12, root + 16], { type: "triangle", step: 0.06, duration: 0.2, gain: 0.28, delay: 0.25 });
+    this.tone({ type: "square", freq: NOTE(root + 24), duration: 0.35, delay: 0.6, gain: 0.12 });
+  }
+  /** Campo sobe de nível: zumbido grave que abre num acorde (mais agudo quanto maior o nível) */
+  playFieldUp(level = 2) {
+    if (!this.canPlay("field-up")) return;
+    const root = 48 + Math.min(14, level * 1.5);
+    this.tone({ type: "sawtooth", freq: NOTE(root - 12), duration: 0.45, gain: 0.12 });
+    this.noise({ duration: 0.4, gain: 0.12, filterFreq: 250, sweepTo: 2500 });
+    this.arp([root, root + 7, root + 12, root + 19], { type: "triangle", step: 0.08, duration: 0.25, gain: 0.26, delay: 0.3 });
+  }
+  /** Efeito sorteado melhor que o atual: brilho curto */
+  playFieldRoll() {
+    if (!this.canPlay("field-roll")) return;
+    this.arp([72, 76, 79, 84], { type: "square", step: 0.05, duration: 0.12, gain: 0.14 });
+    this.tone({ type: "triangle", freq: NOTE(91), duration: 0.3, delay: 0.22, gain: 0.12 });
+  }
+  /** Equipamento de inventário: tinido metálico (mais brilhante com afinidade); `soft` = entrada no duelo */
+  playGearEquip(affinity = false, soft = false) {
+    if (!this.canPlay(soft ? "gear-in" : "gear")) return;
+    const g = soft ? 0.08 : 0.16;
+    this.tone({ type: "square", freq: NOTE(84), duration: 0.06, gain: g });
+    this.tone({ type: "triangle", freq: NOTE(91), duration: 0.18, delay: 0.05, gain: g });
+    if (affinity && !soft) this.arp([79, 84, 88, 91], { type: "triangle", step: 0.05, duration: 0.15, gain: 0.18, delay: 0.15 });
+  }
   playAnticipation(level = 1) {
     if (!this.canPlay("antic")) return;
     for (let i = 0; i < 3 + level * 2; i++) this.tone({ freq: NOTE(60 + i * (level + 1)), duration: 0.05, delay: i * 0.05, gain: 0.12 + level * 0.04 });

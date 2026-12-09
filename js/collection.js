@@ -7,6 +7,9 @@
 import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, autoBuildDeck, autoPickField, fieldBonusFor, TYPE_PT, elementIcon, typeIcon, categoryIcon } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
+import { maxCopies, isSpellId, starMultiplier, STARS } from "./rulesData.js";
+import { GEAR_RULES, gearBonus, affinityLabel } from "./gearData.js";
+import { FIELD_DEFS, FIELD_RULES, fieldBonus, fieldPurity, purityMult, levelMult, affixLabel, tierInfo } from "./fieldsData.js";
 import { rarityIcon } from "./cardFrame.js";
 import { escapeHtml, formatNum, settle, enableLongPress } from "./fx.js";
 
@@ -140,6 +143,7 @@ export class CollectionView {
     dropZone(this.$("deck-board"), "pool", (id) => this.addToDraft(id, null));
     dropZone(this.$("deck-search"), "deck", (id) => (this.app.save.field === id && this.cardById(id)?.isField ? this.setField(null) : this.removeFromDraft(id)));
     this.$("btn-autodeck").addEventListener("click", () => this.autoDeck());
+    this.$("btn-autogear").addEventListener("click", () => this.autoGearClick());
 
     // ---- Dex ----
     const rerenderDex = () => {
@@ -178,7 +182,7 @@ export class CollectionView {
     this.modal.addEventListener("click", (e) => {
       if (e.target === this.modal || e.target.closest("[data-close]")) this.closeInspect();
       const act = e.target.closest("[data-act]");
-      if (act) this.inspectAction(act.dataset.act);
+      if (act) this.inspectAction(act.dataset.act, act);
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !this.modal.classList.contains("hidden")) this.closeInspect();
@@ -201,11 +205,13 @@ export class CollectionView {
     const card = this.cardById(id);
     if (!card) return;
     if (card.isField) return this.setField(id, srcEl);
+    if (card.isGear) return this.denied("Equipamento não entra no deck: abra um monstro no Inspetor e equipe por lá (ou use 🗡 Equipar automático).");
     const owned = this.app.save.collection[id] || 0;
     const counts = this.draftCounts();
     const inDeck = counts[id] || 0;
     if (this.draft.length >= DECK_SIZE) return this.denied("O deck já tem 30 cartas. Botão direito numa carta do deck para tirá-la.");
-    if (inDeck >= MAX_COPIES) return this.denied("Máximo de 3 cópias por carta.");
+    const cap = maxCopies(id);
+    if (inDeck >= cap) return this.denied(cap === 1 ? (isSpellId(id) ? "Magias: só 1 cópia de cada por deck." : "Carta Limitada: só 1 cópia por deck.") : "Máximo de 3 cópias por carta.");
     if (inDeck >= owned) return this.denied("Você não tem mais cópias desta carta.");
     this.draft.push(id);
     sound.playDraw();
@@ -249,7 +255,7 @@ export class CollectionView {
     const ids = autoBuildDeck(this.app.save.collection, this.db.byId);
     if (!ids) return this.denied("Você precisa de pelo menos 30 cartas (fora as de Campo) na coleção.");
     this.draft = ids;
-    const field = autoPickField(ids, this.app.save.collection, this.db.byId);
+    const field = autoPickField(ids, this.app.save.collection, this.db.byId, (id) => this.app.fieldInfo(id).level);
     if (field) this.app.save.field = field;
     sound.playCraft();
     this.afterDraftChange();
@@ -417,7 +423,7 @@ export class CollectionView {
     const fieldNote = (() => {
       const f = this.app.save.field ? this.cardById(this.app.save.field) : null;
       if (!f || !c.isMonster) return "";
-      const b = fieldBonusFor(f, c);
+      const b = this.fieldBonusNow(f, c);
       if (!b.atk) return "";
       return `<span class="chip ${b.atk > 0 ? "chip-good" : "chip-bad"}">🌍 ${b.atk > 0 ? "+" : ""}${b.atk} no campo</span>`;
     })();
@@ -455,13 +461,15 @@ export class CollectionView {
     list.sort(SORTERS[sort] || SORTERS.power);
     this.$("pool").innerHTML = list.length
       ? list.map((c) => {
-          const owned = c.isField ? col[c.id] : Math.min(MAX_COPIES, col[c.id]);
+          const owned = c.isField ? col[c.id] : Math.min(maxCopies(c.id), col[c.id]);
           const used = c.isField ? (field === c.id ? 1 : 0) : counts[c.id] || 0;
           const left = c.isField ? (field === c.id ? 0 : 1) : owned - used;
           const sub = c.isMonster
-            ? `${elementIcon(c.element)}${typeIcon(c.monsterType)} ${c.atk}/${c.hp}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
-            : c.isField
-              ? `${categoryIcon(c)} ${c.spellProfile.boost.map((t) => TYPE_PT[t] || t).join(", ")}`
+            ? `${elementIcon(c.element)}${typeIcon(c.monsterType)} ${this.starTag(c.id)}${this.app.gearOf(c.id).length ? `<b class="gear-tag" title="${this.app.gearOf(c.id).length} Equipamento(s)">🗡${this.app.gearOf(c.id).length}</b> ` : ""}${c.atk}/${c.hp}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
+            : c.isGear
+              ? `${categoryIcon(c)} 🗡 ${escapeHtml(affinityLabel(c.id, (t) => TYPE_PT[t] || t, (e) => ELEMENT_INFO[e]?.label || e))} · ${this.app.gearFree(c.id)} livre(s)`
+              : c.isField
+              ? `${categoryIcon(c)} ${this.fieldTag(c.id)}${this.fieldWho(c)}`
               : `${categoryIcon(c)} ${escapeHtml(c.spellProfile?.badge || CAT_PT[c.category])}`;
           return `
             <li class="s-row r-edge-${c.rarity}${left <= 0 ? " maxed" : ""}" data-id="${c.id}" data-from="pool" draggable="true" tabindex="0"
@@ -601,10 +609,20 @@ export class CollectionView {
     const beatsEl = c.isMonster ? ELEMENT_BEATS[c.element] || ELEMENT_OPPOSED[c.element] : null;
     const beats = beatsEl ? ELEMENT_INFO[beatsEl] : null;
     const beatsNote = ELEMENT_OPPOSED[c.element] ? " <small>(se tiver mais ATK)</small>" : "";
+    const star = this.app.starLevel(c.id);
+    const mult = starMultiplier(star);
+    const sAtk = Math.round(c.atk * mult);
+    const sHp = Math.round(c.hp * mult);
+    const up = (base, v) => (v !== base ? `${v} <small class="star-up-val">(base ${base})</small>` : `${v}`);
+    const gb = c.isMonster ? this.app.gearBonusOf(c.id) : { atk: 0, hp: 0 };
+    const gTag = (v) => (v ? ` <small class="gear-tag">+${v} 🗡</small>` : "");
     this.$("inspect-stats").innerHTML = c.isMonster
-      ? `<dt>ATK</dt><dd>${c.atk}</dd><dt>HP</dt><dd>${c.hp}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
-         <dt>Poder</dt><dd>${c.power}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>`
-      : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
+      ? `<dt>ATK</dt><dd>${up(c.atk, sAtk)}${gTag(gb.atk)}</dd><dt>HP</dt><dd>${up(c.hp, sHp)}${gTag(gb.hp)}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
+         <dt>Poder</dt><dd>${sAtk + sHp}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>
+         <dt>Estrela</dt><dd class="star-row">${this.starTag(c.id, true)}</dd>`
+      : c.isField && FIELD_DEFS[c.id]
+        ? this.fieldStatsHtml(c)
+        : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
     this.renderInspectActions();
 
     this.modal.classList.remove("hidden");
@@ -629,23 +647,225 @@ export class CollectionView {
     if (c.isField) {
       if (qty > 0 && save.field !== c.id) actions.push(`<button class="btn" data-act="add">Pôr no slot de Campo</button>`);
       if (save.field === c.id) actions.push(`<button class="btn" data-act="remove">Tirar do Campo</button>`);
+    } else if (c.isGear) {
+      actions.push(this.gearCardHtml(c));
     } else {
-      if (qty > 0 && (counts[c.id] || 0) < Math.min(qty, MAX_COPIES) && this.draft.length < DECK_SIZE) {
+      if (qty > 0 && (counts[c.id] || 0) < Math.min(qty, maxCopies(c.id)) && this.draft.length < DECK_SIZE) {
         actions.push(`<button class="btn" data-act="add">Pôr no deck</button>`);
       }
       if ((counts[c.id] || 0) > 0) actions.push(`<button class="btn" data-act="remove">Tirar do deck (${counts[c.id]})</button>`);
     }
+    if (c.isMonster && qty > 0) actions.push(this.gearHtml(c));
+    if (c.isMonster && qty > 0) actions.push(this.forgeHtml(c));
+    if (c.isField && FIELD_DEFS[c.id] && qty > 0) actions.push(this.fieldForgeHtml(c));
     this.$("inspect-actions").innerHTML = actions.join("");
   }
 
-  inspectAction(act) {
+  /** ★ (só mostra acima de ★1, ou sempre com `full`) */
+  starTag(id, full = false) {
+    const lv = this.app.starLevel(id);
+    if (!full) return lv > 1 ? `<b class="star-tag">★${lv}</b> ` : "";
+    return `<span class="stars" aria-label="${lv} de ${STARS.max} estrelas">${"★".repeat(lv)}<span class="stars-off">${"★".repeat(STARS.max - lv)}</span></span> <small>+${Math.round((starMultiplier(lv) - 1) * 100)}% ATK/HP</small>`;
+  }
+
+  /** Oficina: Fundir cópias (Estrela). */
+  forgeHtml(c) {
+    const chk = this.app.starCheck(c.id);
+    const starBtn = chk.next
+      ? `<button class="btn forge-star${chk.ok ? " primary" : ""}" data-act="star" ${chk.ok ? "" : "aria-disabled=\"true\""} title="${escapeHtml(chk.ok ? "Consome as cópias livres e o DP" : chk.reason)}">⭐ Fundir → ★${chk.next} <small>(${chk.copies} cópia${chk.copies > 1 ? "s" : ""} + ${formatNum(chk.dp)} DP)</small></button>`
+      : `<span class="forge-max">★ máxima</span>`;
+    return `<div class="forge" role="group" aria-label="Oficina">
+      <p class="forge-title">⚒ Oficina <small>${chk.ok || !chk.next ? "" : escapeHtml(chk.reason)}</small></p>
+      ${starBtn}
+    </div>`;
+  }
+
+  inspectAction(act, el = null) {
     const c = this.inspecting;
     if (!c) return;
+    if (act === "gear-on") return this.doGear(c, el.dataset.gear);
+    if (act === "gear-off") return this.doUngear(c, Number(el.dataset.idx));
     if (act === "sell") return this.app.market.openSell(c.id);
+    if (act === "star") return this.doStar(c);
+    if (act === "field-up") return this.doFieldUp(c);
     else if (act === "add") this.addToDraft(c.id, null);
     else if (act === "remove") (c.isField ? this.setField(null) : this.removeFromDraft(c.id));
     this.renderInspectActions();
     this.$("inspect-owned").textContent = `Você tem ${this.app.save.collection[c.id] || 0} cópia(s)`;
+  }
+
+  doStar(c) {
+    const res = this.app.upgradeStar(c.id);
+    if (!res.ok) return this.denied(res.reason);
+    sound.playStarUp(res.next);
+    this.app.toast(`⭐ ${c.name} agora é ★${res.next}: +${Math.round((starMultiplier(res.next) - 1) * 100)}% ATK/HP em todas as cópias.`, "good");
+    this.inspect(c.id);
+    this.forgeFx("star-burst");
+    this.renderPool();
+  }
+
+  // ---------- Equipamentos de inventário ----------
+
+  /** Bloco do Inspetor de um monstro: slots com o que está equipado + Equipamentos livres para pôr. */
+  gearHtml(c) {
+    const app = this.app;
+    const list = app.gearOf(c.id);
+    const slots = app.gearSlots(c.id);
+    const tot = app.gearBonusOf(c.id);
+    const master = c.effects.some((e) => e.type === "equip_master");
+    const chips = list
+      .map((id, i) => {
+        const eq = this.cardById(id);
+        const b = gearBonus(eq, c);
+        return `<button class="gear-chip${b.affinity ? " aff" : ""}" data-act="gear-off" data-idx="${i}" title="Clique para tirar">🗡 ${escapeHtml(eq.name)} <small>+${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}${b.affinity ? " ⚡" : ""}</small> ✕</button>`;
+      })
+      .join("");
+    const empty = Math.max(0, slots - list.length);
+    let options = "";
+    if (empty) {
+      const free = Object.keys(app.save.collection)
+        .map((id) => this.cardById(id))
+        .filter((eq) => eq?.isGear && app.gearFree(eq.id) > 0)
+        .map((eq) => ({ eq, b: gearBonus(eq, c) }))
+        .sort((x, y) => y.b.atk + y.b.hp - (x.b.atk + x.b.hp))
+        .slice(0, 6);
+      options = free.length
+        ? `<div class="gear-opts">${free
+            .map(({ eq, b }) => `<button class="btn gear-opt${b.affinity ? " aff" : ""}" data-act="gear-on" data-gear="${eq.id}" title="${escapeHtml(eq.name)}: combina com ${escapeHtml(affinityLabel(eq.id, (t) => TYPE_PT[t] || t, (e) => ELEMENT_INFO[e]?.label || e))} · ${app.gearFree(eq.id)} livre(s)">+ ${escapeHtml(eq.name)} <small>+${b.atk}/+${b.hp}${b.affinity ? " ⚡" : ""}</small></button>`)
+            .join("")}</div>`
+        : `<p class="muted gear-none">Nenhum Equipamento livre. Eles caem nos boosters (Equip Spells).</p>`;
+    }
+    const nextSlot = slots < 3 ? ` · ${slots === 1 ? "★3" : "★5"} abre +1 slot` : "";
+    return `<div class="forge gear-box" role="group" aria-label="Equipamentos">
+      <p class="forge-title">🗡 Equipamentos <small>${list.length}/${slots}${nextSlot}${tot.atk ? ` · total +${tot.atk} ATK / +${tot.hp} HP` : ""}${master ? " · Mestre de Armas ×2" : ""}</small></p>
+      ${chips ? `<div class="gear-chips">${chips}</div>` : ""}
+      ${"<span class=\"gear-slot-empty\" aria-hidden=\"true\"></span>".repeat(empty)}
+      ${options}
+    </div>`;
+  }
+
+  /** Inspetor de uma carta de Equipamento: onde está equipada e cópias livres. */
+  gearCardHtml(c) {
+    const app = this.app;
+    const where = Object.entries(app.save.gear || {})
+      .filter(([, l]) => l.includes(c.id))
+      .map(([monId, l]) => `${escapeHtml(this.cardById(monId)?.name || monId)}${l.filter((x) => x === c.id).length > 1 ? ` ×${l.filter((x) => x === c.id).length}` : ""}`);
+    const aff = affinityLabel(c.id, (t) => TYPE_PT[t] || t, (e) => ELEMENT_INFO[e]?.label || e);
+    const p = c.spellProfile;
+    return `<div class="forge gear-box" role="group" aria-label="Equipamento">
+      <p class="forge-title">🗡 Equipamento de inventário</p>
+      <p class="gear-info">+${Math.round(p.atkBonus * GEAR_RULES.mult)} ATK / +${Math.round(p.hpBonus * GEAR_RULES.mult)} HP · <b>${escapeHtml(aff)}</b>${aff !== "Qualquer monstro" ? ` ganha ×${GEAR_RULES.affinityMult} (+${Math.round(p.atkBonus * GEAR_RULES.mult * GEAR_RULES.affinityMult)})` : ""}</p>
+      <p class="gear-info">Equipado em: ${where.length ? where.join(", ") : "<span class=\"muted\">nenhum</span>"} · ${app.gearFree(c.id)} livre(s)</p>
+      <p class="muted gear-info">Não entra no deck. Abra um monstro e equipe pelo Inspetor.</p>
+    </div>`;
+  }
+
+  doGear(c, eqId) {
+    const res = this.app.equipGear(c.id, eqId);
+    if (!res.ok) return this.denied(res.reason);
+    const b = gearBonus(this.cardById(eqId), c);
+    sound.playGearEquip(b.affinity);
+    this.app.toast(`🗡 ${this.cardById(eqId).name} equipado em ${c.name}: +${b.atk} ATK / +${b.hp} HP${b.affinity ? " (afinidade ⚡)" : ""} em todas as cópias.`, "good");
+    this.inspect(c.id);
+    this.forgeFx("gear-burst");
+    this.renderPool();
+  }
+
+  doUngear(c, idx) {
+    const res = this.app.unequipGear(c.id, idx);
+    if (!res.ok) return;
+    sound.playUiClick();
+    this.inspect(c.id);
+    this.renderPool();
+  }
+
+  autoGearClick() {
+    const n = this.app.autoEquip(this.app.save.deck);
+    if (!n) return this.denied("Você não tem Equipamentos livres (Equip Spells dos boosters).");
+    sound.playGearEquip(true);
+    this.app.toast(`🗡 ${n} Equipamento(s) distribuídos pelos monstros do deck salvo.`, "good");
+    this.renderPool();
+  }
+
+  // ---------- Campos: nível + efeito sorteado ----------
+
+  /** "Nv3 " (só acima de Nv1) + bolinha da qualidade do efeito */
+  fieldTag(id) {
+    const f = this.app.fieldInfo(id);
+    const lv = f.level > 1 ? `<b class="field-lv">Nv${f.level}</b> ` : "";
+    const fx = f.affix ? `<span class="affix-dot" style="--tier:${tierInfo(f.affix.tier).color}" title="${escapeHtml(affixLabel(f.affix))}"></span>` : "";
+    return lv + fx;
+  }
+
+  fieldWho(c) {
+    const d = FIELD_DEFS[c.id];
+    if (!d) return "";
+    return escapeHtml([...d.boost.map((t) => TYPE_PT[t] || t), ...d.elements.map((e) => ELEMENT_INFO[e]?.label || e)].join(", "));
+  }
+
+  /** bônus real do campo para um monstro do deck em edição (nível, pureza e efeito) */
+  fieldBonusNow(fieldCard, monCard) {
+    const def = FIELD_DEFS[fieldCard.id];
+    if (!def) return fieldBonusFor(fieldCard, monCard);
+    const info = this.app.fieldInfo(fieldCard.id);
+    const deck = this.draft.map((id) => this.cardById(id));
+    const purity = fieldPurity(def, deck);
+    return fieldBonus({ def, level: info.level, affix: info.affix, purity }, { card: monCard, baseAtk: monCard.atk }, false);
+  }
+
+  fieldStatsHtml(c) {
+    const def = FIELD_DEFS[c.id];
+    const info = this.app.fieldInfo(c.id);
+    const mult = levelMult(info.level);
+    const kind = def.kind === "classic" ? "Clássico (sem pureza)" : def.kind === "type" ? "de Tipo" : "de Atributo";
+    let pure = "";
+    if (def.kind !== "classic") {
+      const deck = this.draft.map((id) => this.cardById(id));
+      const share = fieldPurity(def, deck);
+      const pm = purityMult(share);
+      pure = `<dt>Pureza</dt><dd>${Math.round(share * 30)}/30 cartas → <b>${Math.round(pm * 100)}%</b> do bônus <small>(0% abaixo de ${Math.round(FIELD_RULES.purityFloor * 30)}, cheio com ${Math.round(FIELD_RULES.purityFull * 30)})</small></dd>`;
+    }
+    const fx = info.affix
+      ? `<span class="affix-chip" style="--tier:${tierInfo(info.affix.tier).color}">${tierInfo(info.affix.tier).label}</span> ${escapeHtml(affixLabel(info.affix))}`
+      : `<span class="muted">Nenhum: cada cópia que cair sorteia um efeito</span>`;
+    return `<dt>Campo</dt><dd>${kind}</dd>
+      <dt>Fortalece</dt><dd>${this.fieldWho(c)}</dd>
+      <dt>Nível</dt><dd class="field-lv-row"><b class="field-lv">Nv${info.level}</b>/${FIELD_RULES.maxLevel} · +${Math.round(def.atk * mult)} ATK / +${Math.round(def.hp * mult)} HP</dd>
+      ${pure}
+      <dt>Efeito</dt><dd>${fx}</dd>`;
+  }
+
+  fieldForgeHtml(c) {
+    const chk = this.app.fieldCheck(c.id);
+    const def = FIELD_DEFS[c.id];
+    const btn = chk.next
+      ? `<button class="btn forge-star${chk.ok ? " primary" : ""}" data-act="field-up" ${chk.ok ? "" : "aria-disabled=\"true\""} title="${escapeHtml(chk.ok ? "Consome as cópias livres e o DP" : chk.reason)}">🌍 Subir → Nv${chk.next} <small>(+${Math.round(def.atk * levelMult(chk.next))} · ${chk.copies} cópia${chk.copies > 1 ? "s" : ""} + ${formatNum(chk.dp)} DP)</small></button>`
+      : `<span class="forge-max">Nível máximo</span>`;
+    return `<div class="forge" role="group" aria-label="Oficina do Campo">
+      <p class="forge-title">⚒ Oficina <small>${chk.ok || !chk.next ? "" : escapeHtml(chk.reason)}</small></p>
+      ${btn}
+    </div>`;
+  }
+
+  doFieldUp(c) {
+    const res = this.app.upgradeField(c.id);
+    if (!res.ok) return this.denied(res.reason);
+    sound.playFieldUp(res.next);
+    this.app.toast(`🌍 ${c.name} subiu para Nv${res.next}: bônus ×${res.mult.toFixed(1)}.`, "good");
+    this.inspect(c.id);
+    this.forgeFx("field-burst");
+    this.renderPool();
+  }
+
+  /** brilho na moldura do Inspetor (classe CSS com animação; some sozinha) */
+  forgeFx(cls) {
+    const frame = this.$("inspect-frame");
+    frame.classList.remove("star-burst", "field-burst", "gear-burst");
+    void frame.offsetWidth;
+    frame.classList.add(cls);
+    setTimeout(() => frame.classList.remove(cls), 1200);
+    const g = gsap();
+    if (g && !this.app.reducedMotion()) g.fromTo(frame, { scale: 1.08 }, { scale: 1, duration: 0.45, ease: "back.out(3)", onComplete: () => settle(frame, "transform") });
   }
 
   closeInspect() {
@@ -653,7 +873,7 @@ export class CollectionView {
     this.inspecting = null;
   }
 
-  /** Chamado quando a coleção muda (booster, craft, import). */
+  /** Chamado quando a coleção muda (booster, estrela, import). */
   refresh(activeTab) {
     // garante que o rascunho não usa cartas que não existem mais (import de save)
     if (this.draft.length === DECK_SIZE || this.draft.some((id) => !this.app.save.collection[id])) {
