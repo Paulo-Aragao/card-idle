@@ -1,0 +1,1592 @@
+{
+ "2000": {
+  "effN": 2.6520966319207275,
+  "alive": [
+   {
+    "name": "Tribal Mago",
+    "share": 0.4476
+   },
+   {
+    "name": "Tribal Dragão",
+    "share": 0.43373333333333336
+   },
+   {
+    "name": "Tribal Inseto",
+    "share": 0.11863333333333333
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9220833333333334
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.9200000000000002
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.88625
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.8533333333333332
+   },
+   {
+    "name": "Tribal Planta (bombas)",
+    "group": "Tribal",
+    "avg": 0.7908333333333334
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.7241666666666666
+   },
+   {
+    "name": "Tribal Planta",
+    "group": "Tribal",
+    "avg": 0.6991666666666667
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.6975000000000001
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.6970833333333334
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.6416666666666665
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.6399999999999999
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.6395833333333333
+   },
+   {
+    "name": "Mill",
+    "group": "Keyword",
+    "avg": 0.63
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.6158333333333333
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.6145833333333334
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.6070833333333335
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.5875000000000001
+   },
+   {
+    "name": "Mono Vento",
+    "group": "Elemento",
+    "avg": 0.44666666666666666
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.40208333333333335
+   },
+   {
+    "name": "Mono Água",
+    "group": "Elemento",
+    "avg": 0.39083333333333337
+   },
+   {
+    "name": "Keyword Dreno",
+    "group": "Keyword",
+    "avg": 0.365
+   },
+   {
+    "name": "Mono Luz",
+    "group": "Elemento",
+    "avg": 0.30416666666666664
+   },
+   {
+    "name": "Mono Trevas",
+    "group": "Elemento",
+    "avg": 0.27625000000000005
+   },
+   {
+    "name": "Keyword Sobrevida",
+    "group": "Keyword",
+    "avg": 0.27374999999999994
+   },
+   {
+    "name": "Mono Terra",
+    "group": "Elemento",
+    "avg": 0.2225
+   },
+   {
+    "name": "Keyword Fúria",
+    "group": "Keyword",
+    "avg": 0.21125
+   },
+   {
+    "name": "Keyword Reflexo",
+    "group": "Keyword",
+    "avg": 0.14291666666666666
+   },
+   {
+    "name": "Mono Fogo",
+    "group": "Elemento",
+    "avg": 0.12541666666666668
+   },
+   {
+    "name": "Força bruta equilibrada",
+    "group": "Força bruta",
+    "avg": 0.10666666666666669
+   },
+   {
+    "name": "Força bruta eq. +6Arm",
+    "group": "Força bruta",
+    "avg": 0.06541666666666666
+   },
+   {
+    "name": "Força bruta eq. +6Mg",
+    "group": "Força bruta",
+    "avg": 0.0004166666666666667
+   }
+  ],
+  "near": 3,
+  "groups10": 2
+ },
+ "3500": {
+  "effN": 2.0269334461765114,
+  "alive": [
+   {
+    "name": "Tribal Dragão",
+    "share": 0.6609333333333334
+   },
+   {
+    "name": "Valquírias",
+    "share": 0.3226
+   },
+   {
+    "name": "Tribal Mago",
+    "share": 0.016433333333333335
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.9500000000000002
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9264705882352943
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.8180147058823531
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.8044117647058825
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.7786764705882353
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.7683823529411765
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.7415441176470586
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.7400735294117646
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.7180147058823527
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.7033088235294118
+   },
+   {
+    "name": "Mill",
+    "group": "Keyword",
+    "avg": 0.6937500000000001
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.6580882352941176
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.6577205882352941
+   },
+   {
+    "name": "Tribal Besta-Guerreira",
+    "group": "Tribal",
+    "avg": 0.6544117647058824
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.6301470588235294
+   },
+   {
+    "name": "Tribal Zumbi (bombas)",
+    "group": "Tribal",
+    "avg": 0.6176470588235294
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.6102941176470589
+   },
+   {
+    "name": "Mono Vento",
+    "group": "Elemento",
+    "avg": 0.5602941176470589
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.5386029411764706
+   },
+   {
+    "name": "Keyword Reflexo",
+    "group": "Keyword",
+    "avg": 0.4220588235294118
+   },
+   {
+    "name": "Keyword Sobrevida",
+    "group": "Keyword",
+    "avg": 0.4143382352941177
+   },
+   {
+    "name": "Tribal Dinossauro (bombas)",
+    "group": "Tribal",
+    "avg": 0.37830882352941175
+   },
+   {
+    "name": "Tribal Planta",
+    "group": "Tribal",
+    "avg": 0.35992647058823535
+   },
+   {
+    "name": "Tribal Planta (bombas)",
+    "group": "Tribal",
+    "avg": 0.35845588235294124
+   },
+   {
+    "name": "Keyword Dreno",
+    "group": "Keyword",
+    "avg": 0.3143382352941177
+   },
+   {
+    "name": "Mono Água",
+    "group": "Elemento",
+    "avg": 0.3
+   },
+   {
+    "name": "Mono Trevas",
+    "group": "Elemento",
+    "avg": 0.28823529411764715
+   },
+   {
+    "name": "Mono Luz",
+    "group": "Elemento",
+    "avg": 0.25551470588235287
+   },
+   {
+    "name": "Mono Fogo",
+    "group": "Elemento",
+    "avg": 0.2238970588235294
+   },
+   {
+    "name": "Keyword Fúria",
+    "group": "Keyword",
+    "avg": 0.1911764705882353
+   },
+   {
+    "name": "Mono Terra",
+    "group": "Elemento",
+    "avg": 0.18345588235294116
+   },
+   {
+    "name": "Força bruta equilibrada",
+    "group": "Força bruta",
+    "avg": 0.11838235294117648
+   },
+   {
+    "name": "Força bruta eq. +6Arm",
+    "group": "Força bruta",
+    "avg": 0.06948529411764706
+   },
+   {
+    "name": "Força bruta eq. +6Mg",
+    "group": "Força bruta",
+    "avg": 0.05110294117647058
+   },
+   {
+    "name": "Força bruta eq. +12Mg",
+    "group": "Força bruta",
+    "avg": 0.0014705882352941163
+   }
+  ],
+  "near": 2,
+  "groups10": 3
+ },
+ "5000": {
+  "effN": 2.953938426898854,
+  "alive": [
+   {
+    "name": "Tribal Mago",
+    "share": 0.6003
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "share": 0.20753333333333332
+   },
+   {
+    "name": "Tribal Dragão",
+    "share": 0.09673333333333334
+   },
+   {
+    "name": "Mill",
+    "share": 0.0954
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9277439024390244
+   },
+   {
+    "name": "Mill",
+    "group": "Keyword",
+    "avg": 0.9182926829268294
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.9179878048780489
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.9054878048780488
+   },
+   {
+    "name": "Tribal Inseto (bombas)",
+    "group": "Tribal",
+    "avg": 0.7783536585365854
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.7560975609756098
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.7402439024390244
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.7335365853658539
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.7201219512195123
+   },
+   {
+    "name": "Tribal Aqua (bombas)",
+    "group": "Tribal",
+    "avg": 0.713719512195122
+   },
+   {
+    "name": "Tribal Fada (bombas)",
+    "group": "Tribal",
+    "avg": 0.7125
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.7097560975609757
+   },
+   {
+    "name": "Tribal Rocha (bombas)",
+    "group": "Tribal",
+    "avg": 0.6984756097560977
+   },
+   {
+    "name": "Keyword Sobrevida",
+    "group": "Keyword",
+    "avg": 0.6771341463414633
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.6338414634146342
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.6329268292682928
+   },
+   {
+    "name": "Keyword Reflexo",
+    "group": "Keyword",
+    "avg": 0.5890243902439026
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.582621951219512
+   },
+   {
+    "name": "Tribal Besta Alada (bombas)",
+    "group": "Tribal",
+    "avg": 0.5798780487804878
+   },
+   {
+    "name": "Tribal Besta-Guerreira",
+    "group": "Tribal",
+    "avg": 0.5722560975609756
+   },
+   {
+    "name": "Tribal Besta-Guerreira (bombas)",
+    "group": "Tribal",
+    "avg": 0.5701219512195121
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.564939024390244
+   },
+   {
+    "name": "Tribal Besta (bombas)",
+    "group": "Tribal",
+    "avg": 0.5609756097560976
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.5451219512195121
+   },
+   {
+    "name": "Mono Vento",
+    "group": "Elemento",
+    "avg": 0.4960365853658537
+   },
+   {
+    "name": "Mono Água",
+    "group": "Elemento",
+    "avg": 0.47621951219512193
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.4192073170731707
+   },
+   {
+    "name": "Mono Trevas",
+    "group": "Elemento",
+    "avg": 0.3445121951219512
+   },
+   {
+    "name": "Mono Fogo",
+    "group": "Elemento",
+    "avg": 0.3024390243902439
+   },
+   {
+    "name": "Força bruta equilibrada",
+    "group": "Força bruta",
+    "avg": 0.2893292682926829
+   },
+   {
+    "name": "Keyword Dreno",
+    "group": "Keyword",
+    "avg": 0.2646341463414634
+   },
+   {
+    "name": "Mono Terra",
+    "group": "Elemento",
+    "avg": 0.24420731707317075
+   },
+   {
+    "name": "Tribal Zumbi (bombas)",
+    "group": "Tribal",
+    "avg": 0.23262195121951218
+   },
+   {
+    "name": "Força bruta eq. +6Arm",
+    "group": "Força bruta",
+    "avg": 0.23048780487804882
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.22774390243902434
+   },
+   {
+    "name": "Mono Luz",
+    "group": "Elemento",
+    "avg": 0.21097560975609753
+   },
+   {
+    "name": "Keyword Fúria",
+    "group": "Keyword",
+    "avg": 0.17103658536585367
+   },
+   {
+    "name": "Força bruta eq. +6Mg",
+    "group": "Força bruta",
+    "avg": 0.12835365853658537
+   },
+   {
+    "name": "Tribal Dinossauro (bombas)",
+    "group": "Tribal",
+    "avg": 0.0798780487804878
+   },
+   {
+    "name": "Força bruta eq. +12Mg",
+    "group": "Força bruta",
+    "avg": 0.05518292682926831
+   },
+   {
+    "name": "Tribal Planta (bombas)",
+    "group": "Tribal",
+    "avg": 0.044512195121951224
+   },
+   {
+    "name": "Tribal Planta",
+    "group": "Tribal",
+    "avg": 0.041463414634146344
+   }
+  ],
+  "near": 4,
+  "groups10": 3
+ },
+ "7000": {
+  "effN": 1.027972220259602,
+  "alive": [
+   {
+    "name": "Tribal Mago",
+    "share": 0.996
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.9519886363636364
+   },
+   {
+    "name": "Tribal Mago (bombas)",
+    "group": "Tribal",
+    "avg": 0.9482954545454547
+   },
+   {
+    "name": "Mill",
+    "group": "Keyword",
+    "avg": 0.9414772727272726
+   },
+   {
+    "name": "Tribal Máquina (bombas)",
+    "group": "Tribal",
+    "avg": 0.8994318181818183
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.8803977272727272
+   },
+   {
+    "name": "Keyword Sobrevida",
+    "group": "Keyword",
+    "avg": 0.8573863636363637
+   },
+   {
+    "name": "Keyword Reflexo",
+    "group": "Keyword",
+    "avg": 0.8494318181818185
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.8196022727272727
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.7903409090909093
+   },
+   {
+    "name": "Keyword Dreno",
+    "group": "Keyword",
+    "avg": 0.7622159090909093
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.7196022727272727
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.7105113636363636
+   },
+   {
+    "name": "Tribal Inseto (bombas)",
+    "group": "Tribal",
+    "avg": 0.7076704545454545
+   },
+   {
+    "name": "Tribal Demônio (bombas)",
+    "group": "Tribal",
+    "avg": 0.6894886363636364
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.6627840909090909
+   },
+   {
+    "name": "Mono Vento",
+    "group": "Elemento",
+    "avg": 0.5656249999999999
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.5576704545454545
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.524715909090909
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.5232954545454546
+   },
+   {
+    "name": "Tribal Fada (bombas)",
+    "group": "Tribal",
+    "avg": 0.5230113636363636
+   },
+   {
+    "name": "Tribal Rocha (bombas)",
+    "group": "Tribal",
+    "avg": 0.5170454545454546
+   },
+   {
+    "name": "Tribal Aqua (bombas)",
+    "group": "Tribal",
+    "avg": 0.4696022727272728
+   },
+   {
+    "name": "Força bruta equilibrada",
+    "group": "Força bruta",
+    "avg": 0.4670454545454545
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.4667613636363636
+   },
+   {
+    "name": "Força bruta eq. +6Arm",
+    "group": "Força bruta",
+    "avg": 0.4372159090909091
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.4196022727272727
+   },
+   {
+    "name": "Tribal Besta Alada (bombas)",
+    "group": "Tribal",
+    "avg": 0.4136363636363635
+   },
+   {
+    "name": "Mono Luz",
+    "group": "Elemento",
+    "avg": 0.3982954545454545
+   },
+   {
+    "name": "Tribal Besta-Guerreira",
+    "group": "Tribal",
+    "avg": 0.38125
+   },
+   {
+    "name": "Tribal Besta-Guerreira (bombas)",
+    "group": "Tribal",
+    "avg": 0.37386363636363634
+   },
+   {
+    "name": "Mono Trevas",
+    "group": "Elemento",
+    "avg": 0.35625000000000007
+   },
+   {
+    "name": "Tribal Besta (bombas)",
+    "group": "Tribal",
+    "avg": 0.33778409090909095
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.33125
+   },
+   {
+    "name": "Mono Terra",
+    "group": "Elemento",
+    "avg": 0.3085227272727273
+   },
+   {
+    "name": "Força bruta eq. +6Mg",
+    "group": "Força bruta",
+    "avg": 0.30823863636363635
+   },
+   {
+    "name": "Mono Fogo",
+    "group": "Elemento",
+    "avg": 0.30710227272727275
+   },
+   {
+    "name": "Força bruta eq. +12Mg",
+    "group": "Força bruta",
+    "avg": 0.30397727272727276
+   },
+   {
+    "name": "Keyword Fúria",
+    "group": "Keyword",
+    "avg": 0.27698863636363635
+   },
+   {
+    "name": "Mono Água",
+    "group": "Elemento",
+    "avg": 0.25596590909090905
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.22954545454545458
+   },
+   {
+    "name": "Tribal Zumbi (bombas)",
+    "group": "Tribal",
+    "avg": 0.09176136363636365
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.08977272727272727
+   },
+   {
+    "name": "Tribal Dinossauro (bombas)",
+    "group": "Tribal",
+    "avg": 0.04431818181818181
+   },
+   {
+    "name": "Tribal Planta",
+    "group": "Tribal",
+    "avg": 0.015340909090909087
+   },
+   {
+    "name": "Tribal Planta (bombas)",
+    "group": "Tribal",
+    "avg": 0.013920454545454547
+   }
+  ],
+  "near": 3,
+  "groups10": 2
+ },
+ "9500": {
+  "effN": 2.4711626846008046,
+  "alive": [
+   {
+    "name": "Tribal Mago (bombas)",
+    "share": 0.618
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "share": 0.2622333333333333
+   },
+   {
+    "name": "Mill",
+    "share": 0.1195
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Mill",
+    "group": "Keyword",
+    "avg": 0.9416666666666667
+   },
+   {
+    "name": "Keyword Reflexo",
+    "group": "Keyword",
+    "avg": 0.9358333333333334
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.9022222222222221
+   },
+   {
+    "name": "Tribal Mago (bombas)",
+    "group": "Tribal",
+    "avg": 0.8938888888888887
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.8791666666666669
+   },
+   {
+    "name": "Tribal Guerreiro (bombas)",
+    "group": "Tribal",
+    "avg": 0.8772222222222222
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.8738888888888888
+   },
+   {
+    "name": "Keyword Sobrevida",
+    "group": "Keyword",
+    "avg": 0.8244444444444443
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.8180555555555555
+   },
+   {
+    "name": "Tribal Máquina (bombas)",
+    "group": "Tribal",
+    "avg": 0.7897222222222221
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.7888888888888889
+   },
+   {
+    "name": "Keyword Dreno",
+    "group": "Keyword",
+    "avg": 0.7794444444444445
+   },
+   {
+    "name": "Mono Luz",
+    "group": "Elemento",
+    "avg": 0.7280555555555553
+   },
+   {
+    "name": "Força bruta equilibrada",
+    "group": "Força bruta",
+    "avg": 0.6994444444444445
+   },
+   {
+    "name": "Força bruta eq. +6Mg",
+    "group": "Força bruta",
+    "avg": 0.6291666666666665
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.5947222222222223
+   },
+   {
+    "name": "Tribal Inseto (bombas)",
+    "group": "Tribal",
+    "avg": 0.5855555555555556
+   },
+   {
+    "name": "Mono Trevas",
+    "group": "Elemento",
+    "avg": 0.5816666666666667
+   },
+   {
+    "name": "Força bruta eq. +6Arm",
+    "group": "Força bruta",
+    "avg": 0.5769444444444445
+   },
+   {
+    "name": "Força bruta eq. +12Mg",
+    "group": "Força bruta",
+    "avg": 0.5627777777777777
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.5297222222222223
+   },
+   {
+    "name": "Tribal Demônio (bombas)",
+    "group": "Tribal",
+    "avg": 0.5252777777777776
+   },
+   {
+    "name": "Mono Vento",
+    "group": "Elemento",
+    "avg": 0.4733333333333333
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.4186111111111111
+   },
+   {
+    "name": "Tribal Rocha (bombas)",
+    "group": "Tribal",
+    "avg": 0.41805555555555546
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.4133333333333334
+   },
+   {
+    "name": "Mono Terra",
+    "group": "Elemento",
+    "avg": 0.4086111111111111
+   },
+   {
+    "name": "Keyword Fúria",
+    "group": "Keyword",
+    "avg": 0.40833333333333344
+   },
+   {
+    "name": "Tribal Fada (bombas)",
+    "group": "Tribal",
+    "avg": 0.3947222222222222
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.39249999999999996
+   },
+   {
+    "name": "Tribal Aqua (bombas)",
+    "group": "Tribal",
+    "avg": 0.35305555555555557
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.3527777777777778
+   },
+   {
+    "name": "Tribal Besta Alada (bombas)",
+    "group": "Tribal",
+    "avg": 0.34222222222222226
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.34166666666666673
+   },
+   {
+    "name": "Tribal Besta-Guerreira (bombas)",
+    "group": "Tribal",
+    "avg": 0.2861111111111111
+   },
+   {
+    "name": "Tribal Besta-Guerreira",
+    "group": "Tribal",
+    "avg": 0.2838888888888889
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.26166666666666666
+   },
+   {
+    "name": "Tribal Besta (bombas)",
+    "group": "Tribal",
+    "avg": 0.2569444444444444
+   },
+   {
+    "name": "Mono Fogo",
+    "group": "Elemento",
+    "avg": 0.24805555555555556
+   },
+   {
+    "name": "Mono Água",
+    "group": "Elemento",
+    "avg": 0.22305555555555553
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.16416666666666668
+   },
+   {
+    "name": "Tribal Zumbi (bombas)",
+    "group": "Tribal",
+    "avg": 0.08527777777777777
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.08444444444444445
+   },
+   {
+    "name": "Tribal Dinossauro (bombas)",
+    "group": "Tribal",
+    "avg": 0.04472222222222222
+   },
+   {
+    "name": "Tribal Planta",
+    "group": "Tribal",
+    "avg": 0.013611111111111112
+   },
+   {
+    "name": "Tribal Planta (bombas)",
+    "group": "Tribal",
+    "avg": 0.013055555555555556
+   }
+  ],
+  "near": 4,
+  "groups10": 2
+ },
+ "12000": {
+  "effN": 2.3258816864666128,
+  "alive": [
+   {
+    "name": "Keyword Reflexo",
+    "share": 0.5144666666666666
+   },
+   {
+    "name": "Mill",
+    "share": 0.44
+   },
+   {
+    "name": "Tribal Mago (bombas)",
+    "share": 0.0455
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Mill",
+    "group": "Keyword",
+    "avg": 0.9344444444444445
+   },
+   {
+    "name": "Keyword Reflexo",
+    "group": "Keyword",
+    "avg": 0.9316666666666666
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.9125
+   },
+   {
+    "name": "Força bruta eq. +12Mg",
+    "group": "Força bruta",
+    "avg": 0.8802777777777777
+   },
+   {
+    "name": "Mono Luz",
+    "group": "Elemento",
+    "avg": 0.8652777777777776
+   },
+   {
+    "name": "Keyword Sobrevida",
+    "group": "Keyword",
+    "avg": 0.8516666666666666
+   },
+   {
+    "name": "Tribal Mago (bombas)",
+    "group": "Tribal",
+    "avg": 0.8116666666666666
+   },
+   {
+    "name": "Keyword Dreno",
+    "group": "Keyword",
+    "avg": 0.8091666666666667
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.8022222222222223
+   },
+   {
+    "name": "Força bruta eq. +6Mg",
+    "group": "Força bruta",
+    "avg": 0.7980555555555556
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.7894444444444444
+   },
+   {
+    "name": "Tribal Guerreiro (bombas)",
+    "group": "Tribal",
+    "avg": 0.7802777777777777
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.7736111111111111
+   },
+   {
+    "name": "Força bruta equilibrada",
+    "group": "Força bruta",
+    "avg": 0.7619444444444443
+   },
+   {
+    "name": "Força bruta eq. +6Arm",
+    "group": "Força bruta",
+    "avg": 0.7108333333333335
+   },
+   {
+    "name": "Tribal Máquina (bombas)",
+    "group": "Tribal",
+    "avg": 0.6994444444444444
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.693888888888889
+   },
+   {
+    "name": "Keyword Fúria",
+    "group": "Keyword",
+    "avg": 0.6644444444444444
+   },
+   {
+    "name": "Mono Trevas",
+    "group": "Elemento",
+    "avg": 0.5908333333333334
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.5161111111111111
+   },
+   {
+    "name": "Tribal Demônio (bombas)",
+    "group": "Tribal",
+    "avg": 0.5138888888888888
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.5136111111111111
+   },
+   {
+    "name": "Tribal Inseto (bombas)",
+    "group": "Tribal",
+    "avg": 0.5102777777777778
+   },
+   {
+    "name": "Mono Vento",
+    "group": "Elemento",
+    "avg": 0.43861111111111106
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.41750000000000004
+   },
+   {
+    "name": "Tribal Fada (bombas)",
+    "group": "Tribal",
+    "avg": 0.39444444444444443
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.39194444444444443
+   },
+   {
+    "name": "Tribal Rocha (bombas)",
+    "group": "Tribal",
+    "avg": 0.35305555555555557
+   },
+   {
+    "name": "Mono Terra",
+    "group": "Elemento",
+    "avg": 0.35194444444444445
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.3483333333333334
+   },
+   {
+    "name": "Tribal Aqua (bombas)",
+    "group": "Tribal",
+    "avg": 0.33638888888888885
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.33444444444444443
+   },
+   {
+    "name": "Tribal Besta Alada (bombas)",
+    "group": "Tribal",
+    "avg": 0.3175
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.3163888888888889
+   },
+   {
+    "name": "Tribal Besta-Guerreira (bombas)",
+    "group": "Tribal",
+    "avg": 0.2713888888888888
+   },
+   {
+    "name": "Tribal Besta-Guerreira",
+    "group": "Tribal",
+    "avg": 0.2702777777777778
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.24444444444444444
+   },
+   {
+    "name": "Tribal Besta (bombas)",
+    "group": "Tribal",
+    "avg": 0.24138888888888882
+   },
+   {
+    "name": "Mono Fogo",
+    "group": "Elemento",
+    "avg": 0.23805555555555552
+   },
+   {
+    "name": "Mono Água",
+    "group": "Elemento",
+    "avg": 0.2163888888888889
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.16083333333333333
+   },
+   {
+    "name": "Tribal Zumbi (bombas)",
+    "group": "Tribal",
+    "avg": 0.08527777777777777
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.08444444444444445
+   },
+   {
+    "name": "Tribal Dinossauro (bombas)",
+    "group": "Tribal",
+    "avg": 0.04472222222222222
+   },
+   {
+    "name": "Tribal Planta",
+    "group": "Tribal",
+    "avg": 0.013611111111111112
+   },
+   {
+    "name": "Tribal Planta (bombas)",
+    "group": "Tribal",
+    "avg": 0.013055555555555556
+   }
+  ],
+  "near": 3,
+  "groups10": 4
+ },
+ "14000": {
+  "effN": 1.0003770355931847,
+  "alive": [
+   {
+    "name": "Keyword Reflexo",
+    "share": 0.9999666666666667
+   }
+  ],
+  "ranking": [
+   {
+    "name": "Keyword Reflexo",
+    "group": "Keyword",
+    "avg": 0.9341666666666667
+   },
+   {
+    "name": "Mill",
+    "group": "Keyword",
+    "avg": 0.9074999999999999
+   },
+   {
+    "name": "Keyword Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.9011111111111109
+   },
+   {
+    "name": "Mono Luz",
+    "group": "Elemento",
+    "avg": 0.8916666666666667
+   },
+   {
+    "name": "Keyword Sobrevida",
+    "group": "Keyword",
+    "avg": 0.8833333333333335
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.8766666666666666
+   },
+   {
+    "name": "Força bruta eq. +12Mg",
+    "group": "Força bruta",
+    "avg": 0.8702777777777777
+   },
+   {
+    "name": "Força bruta eq. +6Mg",
+    "group": "Força bruta",
+    "avg": 0.8194444444444444
+   },
+   {
+    "name": "Keyword Dreno",
+    "group": "Keyword",
+    "avg": 0.8094444444444444
+   },
+   {
+    "name": "Força bruta eq. +6Arm",
+    "group": "Força bruta",
+    "avg": 0.8
+   },
+   {
+    "name": "Tribal Mago (bombas)",
+    "group": "Tribal",
+    "avg": 0.7880555555555555
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.7697222222222224
+   },
+   {
+    "name": "Keyword Fúria",
+    "group": "Keyword",
+    "avg": 0.7680555555555556
+   },
+   {
+    "name": "Força bruta equilibrada",
+    "group": "Força bruta",
+    "avg": 0.7538888888888888
+   },
+   {
+    "name": "Tribal Guerreiro (bombas)",
+    "group": "Tribal",
+    "avg": 0.7199999999999999
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.7175000000000001
+   },
+   {
+    "name": "Tribal Máquina (bombas)",
+    "group": "Tribal",
+    "avg": 0.6719444444444445
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.6702777777777779
+   },
+   {
+    "name": "Mono Trevas",
+    "group": "Elemento",
+    "avg": 0.5955555555555556
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.5161111111111111
+   },
+   {
+    "name": "Tribal Demônio (bombas)",
+    "group": "Tribal",
+    "avg": 0.5138888888888888
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.49166666666666664
+   },
+   {
+    "name": "Tribal Inseto (bombas)",
+    "group": "Tribal",
+    "avg": 0.48861111111111105
+   },
+   {
+    "name": "Mono Vento",
+    "group": "Elemento",
+    "avg": 0.4277777777777777
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.41750000000000004
+   },
+   {
+    "name": "Tribal Fada (bombas)",
+    "group": "Tribal",
+    "avg": 0.39444444444444443
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.39194444444444443
+   },
+   {
+    "name": "Tribal Rocha (bombas)",
+    "group": "Tribal",
+    "avg": 0.35138888888888886
+   },
+   {
+    "name": "Mono Terra",
+    "group": "Elemento",
+    "avg": 0.35111111111111115
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.3483333333333334
+   },
+   {
+    "name": "Tribal Aqua (bombas)",
+    "group": "Tribal",
+    "avg": 0.33611111111111114
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.33444444444444443
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.3047222222222222
+   },
+   {
+    "name": "Tribal Besta Alada (bombas)",
+    "group": "Tribal",
+    "avg": 0.3027777777777778
+   },
+   {
+    "name": "Tribal Besta-Guerreira (bombas)",
+    "group": "Tribal",
+    "avg": 0.2716666666666666
+   },
+   {
+    "name": "Tribal Besta-Guerreira",
+    "group": "Tribal",
+    "avg": 0.26861111111111113
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.24444444444444444
+   },
+   {
+    "name": "Tribal Besta (bombas)",
+    "group": "Tribal",
+    "avg": 0.24138888888888882
+   },
+   {
+    "name": "Mono Fogo",
+    "group": "Elemento",
+    "avg": 0.23805555555555552
+   },
+   {
+    "name": "Mono Água",
+    "group": "Elemento",
+    "avg": 0.2163888888888889
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.15888888888888889
+   },
+   {
+    "name": "Tribal Zumbi (bombas)",
+    "group": "Tribal",
+    "avg": 0.08527777777777777
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.08444444444444445
+   },
+   {
+    "name": "Tribal Dinossauro (bombas)",
+    "group": "Tribal",
+    "avg": 0.04472222222222222
+   },
+   {
+    "name": "Tribal Planta",
+    "group": "Tribal",
+    "avg": 0.013611111111111112
+   },
+   {
+    "name": "Tribal Planta (bombas)",
+    "group": "Tribal",
+    "avg": 0.013055555555555556
+   }
+  ],
+  "near": 4,
+  "groups10": 4
+ }
+}

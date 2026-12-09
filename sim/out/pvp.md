@@ -5,20 +5,20 @@ No motor, o lado "player" preenche as zonas e conjura magias antes, e vence a de
 | Deck (espelho) | Win% do lado player |
 | --- | --- |
 | Força bruta 30 monstros | 53.0% |
-| Força bruta 24M+6Mg | 34.7% |
-| Força bruta 15M+15Mg | 16.3% |
-| Força bruta 18M+12Arm | 49.7% |
+| Força bruta 24M+6Mg | 47.7% |
+| Força bruta 15M+15Mg | 40.3% |
+| Força bruta 18M+12Arm | 51.3% |
 | Tribal Dragão | 49.3% |
-| Tribal Guerreiro | 53.0% |
-| Sobrevida | 67.0% |
-| Valquírias | 54.7% |
-| Crystal Beasts | 48.7% |
-| Deck inicial | 52.3% |
-| Mill (Ataque Direto/Perfurante) | 61.3% |
-| Arco-íris (7 elementos) | 49.3% |
-| **Média dos espelhos** | **49.1%** |
+| Tribal Guerreiro | 47.7% |
+| Sobrevida | 56.0% |
+| Valquírias | 46.7% |
+| Crystal Beasts | 49.3% |
+| Deck inicial | 54.0% |
+| Mill (Ataque Direto/Perfurante) | 52.3% |
+| Arco-íris (7 elementos) | 46.3% |
+| **Média dos espelhos** | **49.5%** |
 
-Em confrontos equilibrados (35–65%) entre decks diferentes, trocar de lado muda o resultado em **5.1%** em média (5 confrontos).
+Em confrontos equilibrados (35–65%) entre decks diferentes, trocar de lado muda o resultado em **8.3%** em média (4 confrontos).
 
 ## PvP — abismo entre fases da coleção
 
@@ -26,19 +26,19 @@ Em confrontos equilibrados (35–65%) entre decks diferentes, trocar de lado mud
 
 | Fase | Deck inicial | Início (N+R) | Meio (até SR) | Fim (até UR) | Endgame (tudo) |
 | --- | --- | --- | --- | --- | --- |
-| Deck inicial | 50% | 1% | 0% | 0% | 0% |
-| Início (N+R) | 100% | 50% | 16% | 9% | 9% |
-| Meio (até SR) | 100% | 84% | 50% | 16% | 19% |
-| Fim (até UR) | 100% | 91% | 84% | 50% | 32% |
-| Endgame (tudo) | 100% | 91% | 81% | 68% | 50% |
+| Deck inicial | 50% | 0% | 0% | 0% | 0% |
+| Início (N+R) | 100% | 50% | 19% | 4% | 6% |
+| Meio (até SR) | 100% | 81% | 50% | 12% | 14% |
+| Fim (até UR) | 100% | 96% | 88% | 50% | 31% |
+| Endgame (tudo) | 100% | 94% | 86% | 69% | 50% |
 
 **Melhor deck de cada fase contra a fase seguinte** (dá para "subir" com sinergia?)
 
 | Fase | Melhor deck | Win% médio contra a fase seguinte | Melhor confronto |
 | --- | --- | --- | --- |
-| Início (N+R) | Sobrevida [Início] | 83.8% | 100% vs Força bruta 30 monstros [Meio] |
-| Meio (até SR) | Sobrevida [Meio] | 62.1% | 100% vs Força bruta 30 monstros [Fim] |
-| Fim (até UR) | Força bruta 24M+6Mg [Fim] | 39.1% | 100% vs Crystal Beasts |
+| Início (N+R) | Tribal Guerreiro [Início] | 30.3% | 100% vs Sobrevida [Meio] |
+| Meio (até SR) | Tribal Demônio [Meio] | 22.2% | 100% vs Mill (Ataque Direto/Perfurante) [Fim] |
+| Fim (até UR) | Tribal Dragão [Fim] | 39.8% | 100% vs Sobrevida [Endgame] |
 
 ## PvP — ladder Elo simulada
 
@@ -46,20 +46,20 @@ Em confrontos equilibrados (35–65%) entre decks diferentes, trocar de lado mud
 
 | Fase da coleção | Jogadores | Elo médio | Elo mín. | Elo máx. |
 | --- | --- | --- | --- | --- |
-| Deck inicial | 30 | 605 | 496 | 687 |
-| Início (N+R) | 121 | 888 | 698 | 1.249 |
-| Meio (até SR) | 131 | 1.019 | 818 | 1.253 |
-| Fim (até UR) | 70 | 1.168 | 903 | 1.322 |
-| Endgame (tudo) | 48 | 1.234 | 795 | 1.581 |
+| Deck inicial | 30 | 607 | 431 | 698 |
+| Início (N+R) | 121 | 872 | 705 | 1.011 |
+| Meio (até SR) | 131 | 1.016 | 722 | 1.177 |
+| Fim (até UR) | 70 | 1.188 | 905 | 1.331 |
+| Endgame (tudo) | 48 | 1.250 | 793 | 1.582 |
 
-**Top 40 da ladder:** Arco-íris (7 elementos) [Fim] ×8, Mill (Ataque Direto/Perfurante) [Endgame] ×7, Força bruta 24M+6Mg [Fim] ×6, Força bruta 24M+6Mg [Endgame] ×5, Arco-íris (7 elementos) [Endgame] ×5, Força bruta 30 monstros [Endgame] ×4, Tribal Dragão [Endgame] ×4, Tribal Guerreiro [Endgame] ×1.
+**Top 40 da ladder:** Mill (Ataque Direto/Perfurante) [Endgame] ×7, Tribal Dragão [Fim] ×7, Força bruta 24M+6Mg [Endgame] ×5, Arco-íris (7 elementos) [Endgame] ×5, Força bruta 30 monstros [Endgame] ×4, Tribal Dragão [Endgame] ×4, Tribal Guerreiro [Fim] ×2, Arco-íris (7 elementos) [Fim] ×2, Força bruta 24M+6Mg [Fim] ×2, Tribal Guerreiro [Endgame] ×1, Força bruta 30 monstros [Fim] ×1.
 
 | Fase | Arquétipo com maior Elo | Arquétipo com menor Elo |
 | --- | --- | --- |
-| Início (N+R) | Sobrevida [Início] (1.212) | Mill (Ataque Direto/Perfurante) [Início] (721) |
-| Meio (até SR) | Sobrevida [Meio] (1.199) | Mill (Ataque Direto/Perfurante) [Meio] (860) |
-| Fim (até UR) | Força bruta 24M+6Mg [Fim] (1.299) | Mill (Ataque Direto/Perfurante) [Fim] (940) |
-| Endgame (tudo) | Força bruta 24M+6Mg [Endgame] (1.523) | Crystal Beasts (819) |
+| Início (N+R) | Tribal Guerreiro [Início] (967) | Mill (Ataque Direto/Perfurante) [Início] (748) |
+| Meio (até SR) | Tribal Dragão [Meio] (1.130) | Sobrevida [Meio] (748) |
+| Fim (até UR) | Tribal Dragão [Fim] (1.306) | Mill (Ataque Direto/Perfurante) [Fim] (921) |
+| Endgame (tudo) | Força bruta 24M+6Mg [Endgame] (1.526) | Crystal Beasts (823) |
 
 ## PvP — meta estável do Endgame
 
@@ -73,18 +73,18 @@ Dinâmica do replicador sobre a matriz do torneio Endgame (47 decks): jogadores 
 
 ## PvP — relíquias
 
-Deck Endgame 18M+12Mg contra 5 decks Endgame **sem** relíquias. Base sem relíquias: 72.0%.
+Deck Endgame 18M+12Mg contra 5 decks Endgame **sem** relíquias. Base sem relíquias: 68.3%.
 
 | Trio (Nv3) | Win% | Ganho |
 | --- | --- | --- |
-| 👁️ Olho + ⭕ Anel + 🗝️ Chave | 90.8% | +18.8 pts |
-| 🔺 Enigma + 👁️ Olho + ⭕ Anel | 89.6% | +17.6 pts |
-| 👁️ Olho + ⭕ Anel + 🪄 Cetro | 89.6% | +17.6 pts |
-| 👁️ Olho + ⭕ Anel + ⚖️ Balança | 89.3% | +17.3 pts |
-| 👁️ Olho + ⚖️ Balança + 🗝️ Chave | 89.2% | +17.2 pts |
-| 👁️ Olho + ⭕ Anel + 📿 Colar | 88.8% | +16.8 pts |
-| ⭕ Anel + 🪄 Cetro + 📿 Colar | 75.5% | +3.5 pts |
-| 🔺 Enigma + ⭕ Anel + 📿 Colar | 75.1% | +3.1 pts |
-| 🔺 Enigma + 🪄 Cetro + 📿 Colar | 72.9% | +0.9 pts |
+| 👁️ Olho + ⭕ Anel + 🗝️ Chave | 89.1% | +20.8 pts |
+| 👁️ Olho + ⚖️ Balança + 🗝️ Chave | 88.1% | +19.9 pts |
+| 👁️ Olho + 🪄 Cetro + 🗝️ Chave | 87.3% | +19.1 pts |
+| 🔺 Enigma + 👁️ Olho + 🗝️ Chave | 86.7% | +18.4 pts |
+| 👁️ Olho + ⭕ Anel + ⚖️ Balança | 86.5% | +18.3 pts |
+| 👁️ Olho + 🗝️ Chave + 📿 Colar | 85.9% | +17.6 pts |
+| 🔺 Enigma + ⚖️ Balança + 📿 Colar | 71.9% | +3.6 pts |
+| 🪄 Cetro + ⚖️ Balança + 📿 Colar | 71.5% | +3.2 pts |
+| 🔺 Enigma + 🪄 Cetro + 📿 Colar | 70.8% | +2.5 pts |
 
-No espelho (mesmo deck), quem tem o melhor trio Nv3 vence **74.3%**.
+No espelho (mesmo deck), quem tem o melhor trio Nv3 vence **75.8%**.

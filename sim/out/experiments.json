@@ -1,320 +1,320 @@
 {
  "counts": {
   "early_0": {
-   "sp": 0.4077777777777778,
-   "tr": 0.4255555555555556,
-   "mix": 0.40444444444444444
+   "sp": 0.4766666666666667,
+   "tr": 0.49277777777777776,
+   "mix": 0.47944444444444445
   },
   "early_3": {
-   "sp": 0.3672222222222222,
-   "tr": 0.36833333333333335,
-   "mix": 0.35833333333333334
+   "sp": 0.4411111111111111,
+   "tr": 0.42277777777777775,
+   "mix": 0.42444444444444446
   },
   "early_6": {
-   "sp": 0.33111111111111113,
-   "tr": 0.30277777777777776,
-   "mix": 0.31277777777777777
+   "sp": 0.3883333333333333,
+   "tr": 0.35388888888888886,
+   "mix": 0.38722222222222225
   },
   "early_9": {
-   "sp": 0.25277777777777777,
-   "tr": 0.18722222222222223,
-   "mix": 0.21333333333333335
+   "sp": 0.26166666666666666,
+   "tr": 0.20777777777777778,
+   "mix": 0.24333333333333335
   },
   "early_12": {
-   "sp": 0.23777777777777778,
-   "tr": 0.155,
-   "mix": 0.1938888888888889
+   "sp": 0.2688888888888889,
+   "tr": 0.1738888888888889,
+   "mix": 0.20944444444444443
   },
   "early_15": {
-   "sp": 0.20444444444444446,
-   "tr": 0.13444444444444445,
-   "mix": 0.16166666666666665
+   "sp": 0.17,
+   "tr": 0.11333333333333333,
+   "mix": 0.14555555555555555
   },
   "early_18": {
-   "sp": 0.16111111111111112,
-   "tr": 0.09166666666666666,
-   "mix": 0.13666666666666666
+   "sp": 0.14444444444444443,
+   "tr": 0.07166666666666667,
+   "mix": 0.12277777777777778
   },
   "mid_0": {
-   "sp": 0.5466666666666666,
-   "tr": 0.5388888888888889,
-   "mix": 0.5416666666666666
+   "sp": 0.595,
+   "tr": 0.5888888888888889,
+   "mix": 0.59
   },
   "mid_3": {
-   "sp": 0.5127777777777778,
-   "tr": 0.4955555555555556,
-   "mix": 0.5205555555555555
+   "sp": 0.5838888888888889,
+   "tr": 0.5338888888888889,
+   "mix": 0.5694444444444444
   },
   "mid_6": {
-   "sp": 0.495,
-   "tr": 0.45944444444444443,
-   "mix": 0.45
+   "sp": 0.5588888888888889,
+   "tr": 0.48388888888888887,
+   "mix": 0.5244444444444445
   },
   "mid_9": {
-   "sp": 0.43222222222222223,
-   "tr": 0.4116666666666667,
-   "mix": 0.4305555555555556
+   "sp": 0.49333333333333335,
+   "tr": 0.4216666666666667,
+   "mix": 0.4761111111111111
   },
   "mid_12": {
-   "sp": 0.35388888888888886,
-   "tr": 0.35777777777777775,
-   "mix": 0.38666666666666666
+   "sp": 0.4255555555555556,
+   "tr": 0.38666666666666666,
+   "mix": 0.425
   },
   "mid_15": {
-   "sp": 0.3111111111111111,
-   "tr": 0.2816666666666667,
-   "mix": 0.295
+   "sp": 0.3811111111111111,
+   "tr": 0.3372222222222222,
+   "mix": 0.3655555555555556
   },
   "mid_18": {
-   "sp": 0.26166666666666666,
-   "tr": 0.22722222222222221,
-   "mix": 0.2461111111111111
+   "sp": 0.30666666666666664,
+   "tr": 0.2738888888888889,
+   "mix": 0.2927777777777778
   },
   "end_0": {
-   "sp": 0.7855555555555556,
-   "tr": 0.7822222222222223,
-   "mix": 0.785
+   "sp": 0.7794444444444445,
+   "tr": 0.7711111111111111,
+   "mix": 0.7661111111111111
   },
   "end_3": {
-   "sp": 0.835,
-   "tr": 0.8155555555555556,
-   "mix": 0.8261111111111111
+   "sp": 0.8355555555555556,
+   "tr": 0.7988888888888889,
+   "mix": 0.8472222222222222
   },
   "end_6": {
-   "sp": 0.9022222222222223,
-   "tr": 0.8488888888888889,
-   "mix": 0.8561111111111112
+   "sp": 0.8911111111111111,
+   "tr": 0.8216666666666667,
+   "mix": 0.8694444444444445
   },
   "end_9": {
-   "sp": 0.9127777777777778,
-   "tr": 0.8066666666666666,
-   "mix": 0.8733333333333333
+   "sp": 0.8888888888888888,
+   "tr": 0.7994444444444444,
+   "mix": 0.865
   },
   "end_12": {
-   "sp": 0.9294444444444444,
-   "tr": 0.8405555555555555,
-   "mix": 0.9033333333333333
+   "sp": 0.9244444444444444,
+   "tr": 0.8277777777777777,
+   "mix": 0.8966666666666666
   },
   "end_15": {
-   "sp": 0.9538888888888889,
-   "tr": 0.8644444444444445,
-   "mix": 0.9383333333333334
+   "sp": 0.9416666666666667,
+   "tr": 0.8661111111111112,
+   "mix": 0.9227777777777778
   },
   "end_18": {
-   "sp": 0.96,
-   "tr": 0.7972222222222223,
-   "mix": 0.9077777777777778
+   "sp": 0.9261111111111111,
+   "tr": 0.8288888888888889,
+   "mix": 0.9033333333333333
   }
  },
  "cardTier": [
   {
-   "id": "781",
-   "name": "Brain Control",
-   "kind": "mind_control",
-   "gain": 0.13444444444444448,
-   "rarity": "legend"
-  },
-  {
    "id": "789",
    "name": "Pot of Greed",
    "kind": "mill",
-   "gain": 0.11777777777777787,
+   "gain": 0.06166666666666676,
    "rarity": "rare"
   },
   {
-   "id": "337",
-   "name": "Raigeki",
-   "kind": "raigeki",
-   "gain": 0.09166666666666667,
-   "rarity": "legend"
-  },
-  {
-   "id": "902",
-   "name": "Mirror Force",
-   "kind": "aoe_dmg",
-   "gain": 0.06333333333333335,
+   "id": "781",
+   "name": "Brain Control",
+   "kind": "mind_control",
+   "gain": 0.05111111111111111,
    "rarity": "legend"
   },
   {
    "id": "895",
    "name": "Monster Reborn",
    "kind": "reborn",
-   "gain": 0.025555555555555554,
+   "gain": 0.03388888888888897,
    "rarity": "legend"
   },
   {
-   "id": "653",
-   "name": "Warrior Elimination",
-   "kind": "aoe_dmg",
-   "gain": 0.021666666666666723,
-   "rarity": "super"
+   "id": "337",
+   "name": "Raigeki",
+   "kind": "raigeki",
+   "gain": 0.018888888888888955,
+   "rarity": "legend"
   },
   {
    "id": "788",
    "name": "Restructer Revolution",
    "kind": "mill",
-   "gain": 0.014444444444444482,
+   "gain": 0.011111111111111183,
    "rarity": "rare"
   },
   {
-   "id": "661",
-   "name": "Crush Card Virus",
-   "kind": "debuff_all",
-   "gain": 0.012777777777777777,
-   "rarity": "super"
-  },
-  {
-   "id": "336",
-   "name": "Dark Hole",
-   "kind": "board_wipe",
+   "id": "902",
+   "name": "Mirror Force",
+   "kind": "aoe_dmg",
    "gain": 0.0022222222222222365,
    "rarity": "legend"
-  },
-  {
-   "id": "897",
-   "name": "Torrential Tribute",
-   "kind": "board_wipe",
-   "gain": 0.0016666666666667052,
-   "rarity": "legend"
-  },
-  {
-   "id": "347",
-   "name": "Tremendous Fire",
-   "kind": "burn",
-   "gain": -0.013333333333333308,
-   "rarity": "rare"
-  },
-  {
-   "id": "346",
-   "name": "Ookazi",
-   "kind": "burn",
-   "gain": -0.01777777777777778,
-   "rarity": "rare"
-  },
-  {
-   "id": "348",
-   "name": "Swords of Revealing Light",
-   "kind": "debuff_all",
-   "gain": -0.02499999999999991,
-   "rarity": "super"
-  },
-  {
-   "id": "870",
-   "name": "Amazoness Archers",
-   "kind": "debuff_all",
-   "gain": -0.02499999999999991,
-   "rarity": "super"
-  },
-  {
-   "id": "345",
-   "name": "Final Flame",
-   "kind": "burn",
-   "gain": -0.029999999999999916,
-   "rarity": "rare"
   },
   {
    "id": "657",
    "name": "Megamorph",
    "kind": "equip",
-   "gain": -0.03222222222222215,
+   "gain": -0.002777777777777768,
    "rarity": "super"
   },
   {
-   "id": "344",
-   "name": "Hinotama",
-   "kind": "burn",
-   "gain": -0.03388888888888886,
-   "rarity": "rare"
+   "id": "653",
+   "name": "Warrior Elimination",
+   "kind": "aoe_dmg",
+   "gain": -0.013333333333333308,
+   "rarity": "super"
   },
   {
-   "id": "665",
-   "name": "Curse of Millennium Shield",
-   "kind": "ritual",
-   "gain": -0.03444444444444439,
-   "rarity": "rare"
+   "id": "304",
+   "name": "Axe of Despair",
+   "kind": "equip",
+   "gain": -0.014444444444444371,
+   "rarity": "super"
   },
   {
-   "id": "683",
-   "name": "Bear Trap",
-   "kind": "trap_snipe",
-   "gain": -0.03499999999999992,
+   "id": "661",
+   "name": "Crush Card Virus",
+   "kind": "debuff_all",
+   "gain": -0.016666666666666607,
    "rarity": "super"
   },
   {
    "id": "314",
    "name": "Horn of the Unicorn",
    "kind": "equip",
-   "gain": -0.04166666666666663,
-   "rarity": "rare"
-  },
-  {
-   "id": "343",
-   "name": "Sparks",
-   "kind": "burn",
-   "gain": -0.0444444444444444,
-   "rarity": "rare"
-  },
-  {
-   "id": "304",
-   "name": "Axe of Despair",
-   "kind": "equip",
-   "gain": -0.045555555555555516,
-   "rarity": "super"
-  },
-  {
-   "id": "583",
-   "name": "Destiny Board",
-   "kind": "trap_weaken",
-   "gain": -0.04611111111111105,
-   "rarity": "common"
-  },
-  {
-   "id": "301",
-   "name": "Legendary Sword",
-   "kind": "equip",
-   "gain": -0.06555555555555553,
-   "rarity": "rare"
-  },
-  {
-   "id": "318",
-   "name": "Elegant Egotist",
-   "kind": "equip",
-   "gain": -0.06722222222222218,
+   "gain": -0.02055555555555555,
    "rarity": "rare"
   },
   {
    "id": "342",
    "name": "Dian Keto the Cure Master",
    "kind": "heal",
-   "gain": -0.0683333333333333,
+   "gain": -0.02388888888888885,
    "rarity": "common"
+  },
+  {
+   "id": "347",
+   "name": "Tremendous Fire",
+   "kind": "burn",
+   "gain": -0.028888888888888853,
+   "rarity": "rare"
+  },
+  {
+   "id": "346",
+   "name": "Ookazi",
+   "kind": "burn",
+   "gain": -0.030555555555555558,
+   "rarity": "rare"
+  },
+  {
+   "id": "665",
+   "name": "Curse of Millennium Shield",
+   "kind": "ritual",
+   "gain": -0.03222222222222215,
+   "rarity": "rare"
+  },
+  {
+   "id": "301",
+   "name": "Legendary Sword",
+   "kind": "equip",
+   "gain": -0.03444444444444439,
+   "rarity": "rare"
+  },
+  {
+   "id": "336",
+   "name": "Dark Hole",
+   "kind": "board_wipe",
+   "gain": -0.036111111111111094,
+   "rarity": "legend"
+  },
+  {
+   "id": "345",
+   "name": "Final Flame",
+   "kind": "burn",
+   "gain": -0.036666666666666625,
+   "rarity": "rare"
+  },
+  {
+   "id": "348",
+   "name": "Swords of Revealing Light",
+   "kind": "debuff_all",
+   "gain": -0.03722222222222216,
+   "rarity": "super"
+  },
+  {
+   "id": "870",
+   "name": "Amazoness Archers",
+   "kind": "debuff_all",
+   "gain": -0.03722222222222216,
+   "rarity": "super"
+  },
+  {
+   "id": "344",
+   "name": "Hinotama",
+   "kind": "burn",
+   "gain": -0.03833333333333333,
+   "rarity": "rare"
+  },
+  {
+   "id": "897",
+   "name": "Torrential Tribute",
+   "kind": "board_wipe",
+   "gain": -0.03888888888888886,
+   "rarity": "legend"
   },
   {
    "id": "341",
    "name": "Soul of the Pure",
    "kind": "heal",
-   "gain": -0.0766666666666666,
+   "gain": -0.0411111111111111,
    "rarity": "common"
+  },
+  {
+   "id": "343",
+   "name": "Sparks",
+   "kind": "burn",
+   "gain": -0.0411111111111111,
+   "rarity": "rare"
+  },
+  {
+   "id": "318",
+   "name": "Elegant Egotist",
+   "kind": "equip",
+   "gain": -0.0444444444444444,
+   "rarity": "rare"
+  },
+  {
+   "id": "583",
+   "name": "Destiny Board",
+   "kind": "trap_weaken",
+   "gain": -0.047222222222222165,
+   "rarity": "common"
+  },
+  {
+   "id": "683",
+   "name": "Bear Trap",
+   "kind": "trap_snipe",
+   "gain": -0.0477777777777777,
+   "rarity": "super"
   },
   {
    "id": "340",
    "name": "Goblin's Secret Remedy",
    "kind": "heal",
-   "gain": -0.08777777777777773,
-   "rarity": "common"
-  },
-  {
-   "id": "338",
-   "name": "Mooyan Curry",
-   "kind": "heal",
-   "gain": -0.08999999999999997,
+   "gain": -0.04888888888888887,
    "rarity": "common"
   },
   {
    "id": "339",
    "name": "Red Medicine",
    "kind": "heal",
-   "gain": -0.0905555555555555,
+   "gain": -0.05666666666666664,
+   "rarity": "common"
+  },
+  {
+   "id": "338",
+   "name": "Mooyan Curry",
+   "kind": "heal",
+   "gain": -0.060555555555555474,
    "rarity": "common"
   }
  ],
@@ -324,11 +324,11 @@
    "type": "Dragon",
    "avgPower": 4290,
    "ctlPower": 4285,
-   "noField": 0.97,
+   "noField": 1,
    "withField": 1,
    "breakEven": null,
-   "synTribal": 0.864484967250544,
-   "synCtl": 0.15315381118448063
+   "synTribal": 0.8845471616181413,
+   "synCtl": 0.11848852542489874
   },
   {
    "tier": "mid",
@@ -338,30 +338,30 @@
    "noField": 1,
    "withField": 1,
    "breakEven": null,
-   "synTribal": 0.9039225400919675,
-   "synCtl": 0.12298852678459324
+   "synTribal": 0.9079533187590991,
+   "synCtl": 0.13109326972813812
   },
   {
    "tier": "mid",
    "type": "Spellcaster",
    "avgPower": 3685,
    "ctlPower": 3690,
-   "noField": 0.9933333333333333,
+   "noField": 1,
    "withField": 1,
-   "breakEven": 300,
-   "synTribal": 0.875714364951981,
-   "synCtl": 0.12198119202569666
+   "breakEven": null,
+   "synTribal": 0.9038949427522717,
+   "synCtl": 0.10130973901046243
   },
   {
    "tier": "mid",
    "type": "Fiend",
    "avgPower": 4305,
    "ctlPower": 4305,
-   "noField": 0.9933333333333333,
+   "noField": 1,
    "withField": 1,
    "breakEven": null,
-   "synTribal": 0.9049364397527346,
-   "synCtl": 0.13018326085337625
+   "synTribal": 0.9142257961408532,
+   "synCtl": 0.10739058835962548
   },
   {
    "tier": "mid",
@@ -370,9 +370,9 @@
    "ctlPower": 3955,
    "noField": 1,
    "withField": null,
-   "breakEven": 310,
-   "synTribal": 0.8937173415941952,
-   "synCtl": 0.15142245951227087
+   "breakEven": null,
+   "synTribal": 0.8997681078355887,
+   "synCtl": 0.12178971937510837
   },
   {
    "tier": "mid",
@@ -381,9 +381,9 @@
    "ctlPower": 3275,
    "noField": 1,
    "withField": null,
-   "breakEven": 310,
-   "synTribal": 0.8941057256539414,
-   "synCtl": 0.18190700993884978
+   "breakEven": 1255,
+   "synTribal": 0.9220928509935289,
+   "synCtl": 0.1261221208354972
   },
   {
    "tier": "mid",
@@ -393,8 +393,8 @@
    "noField": 1,
    "withField": 1,
    "breakEven": 180,
-   "synTribal": 0.8984994715624577,
-   "synCtl": 0.19981571242241977
+   "synTribal": 0.9076531855764634,
+   "synCtl": 0.13481770030580015
   },
   {
    "tier": "mid",
@@ -403,9 +403,9 @@
    "ctlPower": 3410,
    "noField": 1,
    "withField": 1,
-   "breakEven": 585,
-   "synTribal": 0.9175360254240081,
-   "synCtl": 0.15486366405834945
+   "breakEven": 830,
+   "synTribal": 0.9364306419922357,
+   "synCtl": 0.13017734974914003
   },
   {
    "tier": "mid",
@@ -415,8 +415,8 @@
    "noField": 1,
    "withField": 1,
    "breakEven": 760,
-   "synTribal": 0.912976977510989,
-   "synCtl": 0.1284674197198384
+   "synTribal": 0.9103082246461633,
+   "synCtl": 0.11682004546686706
   },
   {
    "tier": "mid",
@@ -425,31 +425,31 @@
    "ctlPower": 2995,
    "noField": 1,
    "withField": 1,
-   "breakEven": 610,
-   "synTribal": 0.9572881420390212,
-   "synCtl": 0.2060668708857439
+   "breakEven": 805,
+   "synTribal": 0.9706371277418724,
+   "synCtl": 0.18084884413247052
   },
   {
    "tier": "mid",
    "type": "Rock",
    "avgPower": 3430,
    "ctlPower": 3415,
-   "noField": 0.9633333333333334,
+   "noField": 1,
    "withField": 1,
-   "breakEven": 120,
-   "synTribal": 0.9011135645826229,
-   "synCtl": 0.16748992336257587
+   "breakEven": 1085,
+   "synTribal": 0.9071817204963724,
+   "synCtl": 0.11588093097854149
   },
   {
    "tier": "end",
    "type": "Dragon",
    "avgPower": 7030,
    "ctlPower": 6340,
-   "noField": 0.99,
+   "noField": 1,
    "withField": 1,
    "breakEven": null,
-   "synTribal": 0.9220075370965463,
-   "synCtl": 0.11442761422444084
+   "synTribal": 0.9353487638307684,
+   "synCtl": 0.10901426123755849
   },
   {
    "tier": "end",
@@ -459,8 +459,8 @@
    "noField": 1,
    "withField": 1,
    "breakEven": 825,
-   "synTribal": 0.9220708506623942,
-   "synCtl": 0.1299331381849426
+   "synTribal": 0.9468283082801168,
+   "synCtl": 0.11952250452264072
   },
   {
    "tier": "end",
@@ -469,20 +469,20 @@
    "ctlPower": 4655,
    "noField": 1,
    "withField": 1,
-   "breakEven": 775,
-   "synTribal": 0.9125628618728936,
-   "synCtl": 0.17845322109870057
+   "breakEven": null,
+   "synTribal": 0.9181197742072355,
+   "synCtl": 0.14838309026970012
   },
   {
    "tier": "end",
    "type": "Fiend",
    "avgPower": 4815,
    "ctlPower": 4760,
-   "noField": 0.9966666666666667,
+   "noField": 1,
    "withField": 1,
-   "breakEven": 615,
-   "synTribal": 0.9234770517122189,
-   "synCtl": 0.19207244639324866
+   "breakEven": 1070,
+   "synTribal": 0.9444568019092433,
+   "synCtl": 0.16597019107764954
   },
   {
    "tier": "end",
@@ -492,8 +492,8 @@
    "noField": 1,
    "withField": null,
    "breakEven": 1340,
-   "synTribal": 0.8894845861737399,
-   "synCtl": 0.1945720461778971
+   "synTribal": 0.918999670899265,
+   "synCtl": 0.13788500730446904
   },
   {
    "tier": "end",
@@ -502,20 +502,20 @@
    "ctlPower": 3773,
    "noField": 1,
    "withField": null,
-   "breakEven": 795,
-   "synTribal": 0.9726947483048315,
-   "synCtl": 0.13385566441956712
+   "breakEven": 1330,
+   "synTribal": 0.9791322848054286,
+   "synCtl": 0.11938214161291885
   },
   {
    "tier": "end",
    "type": "Insect",
    "avgPower": 4000,
    "ctlPower": 3985,
-   "noField": 0.62,
-   "withField": 0.9433333333333334,
-   "breakEven": 190,
-   "synTribal": 0.85876180768854,
-   "synCtl": 0.1549004518414839
+   "noField": 0.9366666666666666,
+   "withField": 0.9666666666666667,
+   "breakEven": null,
+   "synTribal": 0.8705567494861279,
+   "synCtl": 0.14461931847273668
   },
   {
    "tier": "end",
@@ -525,8 +525,8 @@
    "noField": 1,
    "withField": 1,
    "breakEven": 780,
-   "synTribal": 0.9099176875652535,
-   "synCtl": 0.1367213925524684
+   "synTribal": 0.932511003677799,
+   "synCtl": 0.1211299903888913
   },
   {
    "tier": "end",
@@ -536,8 +536,8 @@
    "noField": 1,
    "withField": 1,
    "breakEven": 595,
-   "synTribal": 0.912976977510989,
-   "synCtl": 0.1284674197198384
+   "synTribal": 0.9103082246461633,
+   "synCtl": 0.11682004546686706
   },
   {
    "tier": "end",
@@ -546,120 +546,120 @@
    "ctlPower": 3110,
    "noField": 1,
    "withField": 1,
-   "breakEven": 583,
-   "synTribal": 0.874556883298285,
-   "synCtl": 0.12025000658865696
+   "breakEven": 1005,
+   "synTribal": 0.9196649578086366,
+   "synCtl": 0.09893289812259216
   },
   {
    "tier": "end",
    "type": "Rock",
    "avgPower": 3875,
    "ctlPower": 3885,
-   "noField": 0.9166666666666666,
+   "noField": 1,
    "withField": 1,
-   "breakEven": 90,
-   "synTribal": 0.902174812605014,
-   "synCtl": 0.15821331970595448
+   "breakEven": 805,
+   "synTribal": 0.9127834658162731,
+   "synCtl": 0.09664145048495391
   }
  ],
  "relics": {
-  "puzzle_1_brute_24m_6s_0t": 0,
-  "puzzle_1_tribe_Dragon_0s": 0.009444444444444366,
-  "puzzle_1_rainbow_end": 0.0016666666666667052,
-  "puzzle_1_mill_end": 0,
-  "puzzle_1_kw_sturdy_end": 0.0461111111111111,
+  "puzzle_1_brute_24m_6s_0t": 0.002777777777777879,
+  "puzzle_1_tribe_Dragon_0s": 0.014444444444444371,
+  "puzzle_1_rainbow_end": 0.012777777777777777,
+  "puzzle_1_mill_end": 0.0005555555555555314,
+  "puzzle_1_kw_sturdy_end": 0.02944444444444444,
   "puzzle_1_valkyries_0": 0,
-  "puzzle_1_crystal_0": 0.007777777777777772,
-  "puzzle_3_brute_24m_6s_0t": 0.0005555555555556424,
-  "puzzle_3_tribe_Dragon_0s": 0.009444444444444366,
-  "puzzle_3_rainbow_end": 0.008888888888888946,
-  "puzzle_3_mill_end": 0,
-  "puzzle_3_kw_sturdy_end": 0.08833333333333332,
+  "puzzle_1_crystal_0": 0.015555555555555545,
+  "puzzle_3_brute_24m_6s_0t": 0.0033333333333334103,
+  "puzzle_3_tribe_Dragon_0s": 0.015555555555555545,
+  "puzzle_3_rainbow_end": 0.01722222222222225,
+  "puzzle_3_mill_end": 0.0005555555555555314,
+  "puzzle_3_kw_sturdy_end": 0.04888888888888887,
   "puzzle_3_valkyries_0": 0,
-  "puzzle_3_crystal_0": 0.022777777777777758,
-  "eye_1_brute_24m_6s_0t": 0.01388888888888895,
-  "eye_1_tribe_Dragon_0s": 0.015000000000000013,
-  "eye_1_rainbow_end": 0.0016666666666667052,
-  "eye_1_mill_end": 0.01388888888888895,
+  "puzzle_3_crystal_0": 0.026666666666666672,
+  "eye_1_brute_24m_6s_0t": 0.009444444444444478,
+  "eye_1_tribe_Dragon_0s": 0.010000000000000009,
+  "eye_1_rainbow_end": 0.008888888888888835,
+  "eye_1_mill_end": 0.0050000000000000044,
   "eye_1_kw_sturdy_end": 0,
-  "eye_1_valkyries_0": 0,
-  "eye_1_crystal_0": 0.003333333333333327,
-  "eye_3_brute_24m_6s_0t": 0.03833333333333333,
-  "eye_3_tribe_Dragon_0s": 0.02833333333333332,
-  "eye_3_rainbow_end": 0.019444444444444486,
-  "eye_3_mill_end": 0.030555555555555558,
-  "eye_3_kw_sturdy_end": 0.0005555555555555314,
-  "eye_3_valkyries_0": 0.002777777777777768,
-  "eye_3_crystal_0": 0.01944444444444443,
-  "ring_1_brute_24m_6s_0t": 0.0050000000000000044,
-  "ring_1_tribe_Dragon_0s": 0.029444444444444384,
-  "ring_1_rainbow_end": 0.004444444444444473,
-  "ring_1_mill_end": 0.006111111111111178,
-  "ring_1_kw_sturdy_end": 0.016111111111111076,
-  "ring_1_valkyries_0": 0.007222222222222213,
-  "ring_1_crystal_0": 0.0005555555555555314,
-  "ring_3_brute_24m_6s_0t": 0.01333333333333342,
-  "ring_3_tribe_Dragon_0s": 0.03944444444444439,
-  "ring_3_rainbow_end": 0.014444444444444482,
-  "ring_3_mill_end": 0.014444444444444482,
-  "ring_3_kw_sturdy_end": 0.04833333333333334,
-  "ring_3_valkyries_0": 0.017222222222222222,
-  "ring_3_crystal_0": 0.002777777777777768,
-  "rod_1_brute_24m_6s_0t": -0.0005555555555555314,
-  "rod_1_tribe_Dragon_0s": 0.005555555555555536,
-  "rod_1_rainbow_end": 0.0050000000000000044,
-  "rod_1_mill_end": 0.0011111111111111738,
-  "rod_1_kw_sturdy_end": 0.04777777777777775,
-  "rod_1_valkyries_0": 0.009999999999999981,
-  "rod_1_crystal_0": 0.01055555555555554,
-  "rod_3_brute_24m_6s_0t": 0.0011111111111111738,
-  "rod_3_tribe_Dragon_0s": 0.007777777777777772,
-  "rod_3_rainbow_end": 0.011666666666666714,
-  "rod_3_mill_end": 0.0011111111111111738,
-  "rod_3_kw_sturdy_end": 0.09055555555555556,
-  "rod_3_valkyries_0": 0.023333333333333317,
-  "rod_3_crystal_0": 0.02111111111111111,
-  "scale_1_brute_24m_6s_0t": 0.01055555555555554,
-  "scale_1_tribe_Dragon_0s": 0.002777777777777768,
-  "scale_1_rainbow_end": 0.0033333333333332993,
-  "scale_1_mill_end": 0.007777777777777772,
-  "scale_1_kw_sturdy_end": 0.011111111111111127,
-  "scale_1_valkyries_0": 0.013888888888888895,
-  "scale_1_crystal_0": 0.006111111111111095,
-  "scale_3_brute_24m_6s_0t": 0.011111111111111183,
-  "scale_3_tribe_Dragon_0s": 0.0050000000000000044,
-  "scale_3_rainbow_end": 0.0050000000000000044,
-  "scale_3_mill_end": 0.007777777777777772,
+  "eye_1_valkyries_0": 0.012777777777777777,
+  "eye_1_crystal_0": 0.003888888888888886,
+  "eye_3_brute_24m_6s_0t": 0.028333333333333433,
+  "eye_3_tribe_Dragon_0s": 0.03499999999999992,
+  "eye_3_rainbow_end": 0.025000000000000022,
+  "eye_3_mill_end": 0.016111111111111076,
+  "eye_3_kw_sturdy_end": 0,
+  "eye_3_valkyries_0": 0.030000000000000027,
+  "eye_3_crystal_0": 0.022222222222222227,
+  "ring_1_brute_24m_6s_0t": 0.0038888888888889417,
+  "ring_1_tribe_Dragon_0s": 0.014444444444444371,
+  "ring_1_rainbow_end": 0.006111111111111067,
+  "ring_1_mill_end": 0.0038888888888888307,
+  "ring_1_kw_sturdy_end": 0.01055555555555554,
+  "ring_1_valkyries_0": 0.010555555555555596,
+  "ring_1_crystal_0": 0.009999999999999981,
+  "ring_3_brute_24m_6s_0t": 0.011666666666666714,
+  "ring_3_tribe_Dragon_0s": 0.019444444444444375,
+  "ring_3_rainbow_end": 0.018333333333333313,
+  "ring_3_mill_end": 0.016111111111111076,
+  "ring_3_kw_sturdy_end": 0.030555555555555558,
+  "ring_3_valkyries_0": 0.03833333333333333,
+  "ring_3_crystal_0": 0.012222222222222218,
+  "rod_1_brute_24m_6s_0t": 0,
+  "rod_1_tribe_Dragon_0s": 0.007777777777777772,
+  "rod_1_rainbow_end": 0.0038888888888888307,
+  "rod_1_mill_end": 0.0022222222222222365,
+  "rod_1_kw_sturdy_end": 0.03111111111111109,
+  "rod_1_valkyries_0": 0.03888888888888892,
+  "rod_1_crystal_0": 0.012777777777777777,
+  "rod_3_brute_24m_6s_0t": 0.0038888888888889417,
+  "rod_3_tribe_Dragon_0s": 0.014444444444444371,
+  "rod_3_rainbow_end": 0.010000000000000009,
+  "rod_3_mill_end": 0.002777777777777768,
+  "rod_3_kw_sturdy_end": 0.05277777777777776,
+  "rod_3_valkyries_0": 0.06833333333333336,
+  "rod_3_crystal_0": 0.024999999999999994,
+  "scale_1_brute_24m_6s_0t": 0.0033333333333334103,
+  "scale_1_tribe_Dragon_0s": 0.0050000000000000044,
+  "scale_1_rainbow_end": 0.0016666666666665941,
+  "scale_1_mill_end": 0.010000000000000009,
+  "scale_1_kw_sturdy_end": 0.015555555555555545,
+  "scale_1_valkyries_0": 0.00888888888888889,
+  "scale_1_crystal_0": 0.003888888888888886,
+  "scale_3_brute_24m_6s_0t": 0.004444444444444473,
+  "scale_3_tribe_Dragon_0s": 0.008333333333333304,
+  "scale_3_rainbow_end": 0.0038888888888888307,
+  "scale_3_mill_end": 0.010000000000000009,
   "scale_3_kw_sturdy_end": 0.024444444444444435,
-  "scale_3_valkyries_0": 0.01777777777777778,
-  "scale_3_crystal_0": 0.0111111111111111,
-  "key_1_brute_24m_6s_0t": 0.0016666666666667052,
-  "key_1_tribe_Dragon_0s": 0.012777777777777777,
-  "key_1_rainbow_end": 0.005555555555555536,
-  "key_1_mill_end": 0.012777777777777777,
+  "scale_3_valkyries_0": 0.020000000000000018,
+  "scale_3_crystal_0": 0.01055555555555554,
+  "key_1_brute_24m_6s_0t": 0.0050000000000000044,
+  "key_1_tribe_Dragon_0s": 0.0050000000000000044,
+  "key_1_rainbow_end": 0.0022222222222222365,
+  "key_1_mill_end": 0.009444444444444366,
   "key_1_kw_sturdy_end": 0,
-  "key_1_valkyries_0": 0.0011111111111111183,
-  "key_1_crystal_0": -0.0005555555555555591,
-  "key_3_brute_24m_6s_0t": 0.015555555555555545,
-  "key_3_tribe_Dragon_0s": 0.02499999999999991,
-  "key_3_rainbow_end": 0.004444444444444473,
-  "key_3_mill_end": 0.02722222222222226,
+  "key_1_valkyries_0": 0.007777777777777828,
+  "key_1_crystal_0": 0.0050000000000000044,
+  "key_3_brute_24m_6s_0t": 0.012222222222222245,
+  "key_3_tribe_Dragon_0s": 0.01055555555555554,
+  "key_3_rainbow_end": 0.0050000000000000044,
+  "key_3_mill_end": 0.029444444444444384,
   "key_3_kw_sturdy_end": 0,
-  "key_3_valkyries_0": 0.006666666666666654,
+  "key_3_valkyries_0": 0.013333333333333364,
   "key_3_crystal_0": 0.006666666666666654,
   "necklace_1_brute_24m_6s_0t": 0,
   "necklace_1_tribe_Dragon_0s": 0.0005555555555555314,
-  "necklace_1_rainbow_end": 0.00666666666666671,
+  "necklace_1_rainbow_end": 0.007777777777777772,
   "necklace_1_mill_end": 0,
-  "necklace_1_kw_sturdy_end": 0.015000000000000013,
+  "necklace_1_kw_sturdy_end": 0.009444444444444422,
   "necklace_1_valkyries_0": 0,
-  "necklace_1_crystal_0": 0.005555555555555536,
+  "necklace_1_crystal_0": 0.002777777777777768,
   "necklace_3_brute_24m_6s_0t": 0,
-  "necklace_3_tribe_Dragon_0s": 0.0022222222222222365,
-  "necklace_3_rainbow_end": 0.007222222222222241,
+  "necklace_3_tribe_Dragon_0s": 0.0005555555555555314,
+  "necklace_3_rainbow_end": 0.010000000000000009,
   "necklace_3_mill_end": 0,
-  "necklace_3_kw_sturdy_end": 0.022777777777777786,
+  "necklace_3_kw_sturdy_end": 0.017222222222222194,
   "necklace_3_valkyries_0": 0,
-  "necklace_3_crystal_0": 0.01055555555555554
+  "necklace_3_crystal_0": 0.0111111111111111
  }
 }
