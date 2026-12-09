@@ -18,7 +18,7 @@
 
 import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
-import { RULES, synergyBonus, synergyPct, traitFor, starMultiplier } from "./rulesData.js";
+import { RULES, synergyBonus, synergyPct, starMultiplier } from "./rulesData.js";
 import { gearTotal } from "./gearData.js";
 import { FIELD_DEFS, fieldBonus, fieldKeywords, fieldCurse, fieldPurity, purityMult, affixLabel, levelMult } from "./fieldsData.js";
 
@@ -235,7 +235,6 @@ export class BattleEngine {
       synBonus: 0,
       ownEffects: own,
       allEffects: own,
-      trait: null,
       sturdyUsed: false,
       equips: [...equips],
       dead: false,
@@ -447,14 +446,10 @@ export class BattleEngine {
     side.synergyTypePt = bestType ? TYPE_PT[bestType] || bestType : null;
     const bonus = bestType ? synergyBonus(bestCount) : 0;
     const bonusPct = bestType ? synergyPct(bestCount) : 0;
-    const trait = bestType ? traitFor(bestType) : null;
     for (const mon of side.zones) {
       if (!mon) continue;
       mon.synBonus = bonus;
       mon.synPct = bonusPct;
-      const t = trait && mon.card.monsterType === bestType ? trait : null;
-      mon.trait = t;
-      mon.allEffects = t ? [...mon.ownEffects, ...t.effects.map((e) => ({ ...e, trait: t.name }))] : mon.ownEffects;
       const { maxHp } = this.getStats(mon);
       if (mon.damageTaken >= maxHp) mon.damageTaken = maxHp - 1; // perder a sinergia nunca mata
     }
@@ -466,9 +461,8 @@ export class BattleEngine {
         typePt: side.synergyTypePt,
         count: bestCount,
         bonus,
-        trait: trait ? { name: trait.name, effects: trait.effects } : null,
         text: bestType
-          ? `✨ ${sideKey === "player" ? "Você ativou" : "Oponente ativou"} sinergia ${side.synergyTypePt} ×${bestCount}: +${bonus} ATK/HP${trait ? ` e traço ${trait.name}` : ""}.`
+          ? `✨ ${sideKey === "player" ? "Você ativou" : "Oponente ativou"} sinergia ${side.synergyTypePt} ×${bestCount}: +${bonus} ATK/HP.`
           : `Sinergia ${sideKey === "player" ? "sua" : "do oponente"} desfeita.`,
       });
     }

@@ -16,7 +16,7 @@
    - **Meio:** o campo vira o min-max de verdade: 8 dos 10 primeiros são tribais, e com efeito Lendário o 1º lugar muda de Tribal Dragão para **Tribal Besta Alada 97%**, seguido de Valquírias, Aqua e Guerreiro.
    - **Limite honesto:** Demônio, Máquina, Fada, Aqua, Besta Alada etc. continuam perdendo ~100% para a Força bruta de Endgame mesmo com campo Nv10 Lendário — o problema deles são as **cartas** (poder médio baixo), não o bônus. Para esses tipos o próximo passo é dar monstros fortes novos (cartas customizadas, como as #901+).
 3. **Estrelas ★1–★7** ficam (+5%/estrela, cópias exponenciais): progressão de endgame que também serve para cartas fracas no começo.
-4. **Traços de Tribo**, sinergia ×3 = +400, Sobrevida 1x, iniciativa alternada, Limitadas e equip ×1,6 continuam ligados. **Depois da revisão:** toda Magia passou a ter 1 cópia por deck (regra do jogo) e a cura que dava ATK permanente saiu.
+4. Sinergia ×3 = +400, Sobrevida 1x, iniciativa alternada, Limitadas e equip ×1,6 continuam ligados. **Depois da revisão:** toda Magia passou a ter 1 cópia por deck (regra do jogo) a cura que dava ATK permanente saiu e os **Traços de Tribo saíram** (podem voltar como efeito de campo).
 
 ### 2.1 Por que só mexer nas regras não basta (A/B de 12 variantes)
 
@@ -143,7 +143,7 @@ Torneio completo (47 decks, todos contra todos, com espelhos, 60 duelos por conf
 - Com ×2,5 o Mill (Ataque Direto) e a Sobrevida passam de 95% no Meio: **fica em ×1,6**. Ponto de atenção: o Mill (Ataque Direto + equipamento) é o deck que mais ganha; se dominar, reduzir a afinidade ou o bônus em quem tem Ataque Direto.
 - **Adotado:** ×1,6, afinidade ×1,5, slots 1/2/3 por ★1/★3/★5 (G1 → G3 → G5 conforme o jogador sobe Estrelas).
 
-### 2.3 Traços de Tribo — efeitos para muito mais monstros
+### 2.3 Traços de Tribo — ~~adotado~~ removido na revisão (registro do que foi testado)
 
 Enquanto a sinergia de um Tipo está ativa (2+ em campo), os monstros desse Tipo ganham uma keyword (`TRIBE_TRAITS` em `js/rulesData.js`). Com 3 do mesmo Tipo, a sinergia passa de +200 para **+400**.
 
@@ -206,9 +206,9 @@ Win% contra um grupo de decks do Meio, com o deck inteiro em ★n (medido na rod
 
 ### 2.7 Recomendações finais (Parte 2)
 
-1. **Manter:** Limitadas, Sobrevida 1x, iniciativa alternada, Traços de Tribo, sinergia ×3 = +400, Estrelas a 5% e os Campos (F10). Valores em `js/rulesData.js` e `js/fieldsData.js`.
+1. **Manter:** toda Magia 1 cópia, Limitadas, Sobrevida 1x, iniciativa alternada, sinergia ×3 = +400, Estrelas a 5% e os Campos (F10). Valores em `js/rulesData.js` e `js/fieldsData.js`.
 2. **Próximos passos para mais tribos no meta:** monstros novos fortes para Demônio, Máquina, Fada, Aqua, Besta Alada (o campo dá o bônus, faltam as cartas); depois rodar `sim/fields.mjs` de novo.
-3. **Tunar com o simulador:** Traço Arcano do Mago (+150 → +100); peso do efeito Lendário (5%) se a caça ficar longa demais.
+3. **Tunar com o simulador:** peso do efeito Lendário (5%) se a caça ficar longa demais.
 4. **PvP assíncrono:** limitar estrelas e nível de campo na ladder (ex.: contar até ★3 / Nv5).
 5. **Testado no navegador** (preview local, save de teste): drop de campo novo com efeito sorteado e aviso, Inspetor com nível/pureza/efeito, Subir Nv (DP e cópia consumidos, brilho, som sem erro), corte de ativação e pilha do campo na arena com nível e efeito. Sem erros no console. Não ouvi os sons (só que tocam sem erro) e não abri boosters até cair um campo pela UI (o drop foi simulado chamando `addCards`).
 

@@ -4,7 +4,6 @@
  *
  *   RULES           chaves gerais (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, limites)
  *   LIMITED         cartas limitadas a 1 cópia por deck (Armadilhas-bomba; toda Magia já é 1 cópia, ver `spellCopies`)
- *   TRIBE_TRAITS    traço de cada Tipo: keyword que os monstros do Tipo ganham enquanto a sinergia dele está ativa
  *   STARS           Estrelas: fundir cópias da mesma carta para subir os status base (custo exponencial)
  */
 
@@ -15,8 +14,6 @@ export const RULES = {
   synergyPct: { 2: 0, 3: 0 },
   /** Máximo de magias + armadilhas no deck de 30 (null = sem limite). */
   maxNonMonsters: null,
-  /** Traços de Tribo ligados (ver TRIBE_TRAITS). */
-  tribeTraits: true,
   /** 🛡️ Sobrevida dispara só 1 vez por monstro (corrige o empate infinito Sobrevida + Dreno do Revival Jam). */
   sturdyOnce: true,
   /** Turnos ímpares: o jogador compra/conjura primeiro; turnos pares: o rival (justiça de mesa no PvP). */
@@ -65,39 +62,6 @@ export function maxCopies(id) {
   return 3;
 }
 
-// ------------------------------------------------------------------ traços de tribo
-/**
- * Enquanto a sinergia de um Tipo está ativa (2+ monstros do Tipo em campo), os monstros DESSE Tipo
- * ganham a keyword abaixo (somada às próprias). Usa só keywords que já existem no motor.
- * Perfurante fica de fora de propósito: em 3 monstros ele vira vitória por deck vazio (testado: 99% no orçamento baixo).
- * `name` = nome do traço mostrado na UI.
- */
-export const TRIBE_TRAITS = {
-  Dragon: { name: "Escamas de Dragão", effects: [{ type: "reflect", value: 20 }] },
-  Warrior: { name: "Disciplina", effects: [{ type: "fury", value: 250, trigger: "kill" }] },
-  Spellcaster: { name: "Arcano", effects: [{ type: "grave_power", value: 150, filterType: "Spellcaster" }] },
-  Fiend: { name: "Pacto", effects: [{ type: "lifesteal", value: 50 }] },
-  Zombie: { name: "Horda", effects: [{ type: "recruit", monsterType: "Zombie" }] },
-  Machine: { name: "Blindagem", effects: [{ type: "reflect", value: 35 }] },
-  Fairy: { name: "Bênção", effects: [{ type: "aura", targetType: "Fairy", atk: 0, hp: 250 }] },
-  Insect: { name: "Enxame", effects: [{ type: "deathtouch" }] },
-  Beast: { name: "Instinto", effects: [{ type: "fury", value: 200, trigger: "turn" }] },
-  "Beast-Warrior": { name: "Caçada", effects: [{ type: "fury", value: 300, trigger: "kill" }] },
-  Aqua: { name: "Maré", effects: [{ type: "lifesteal", value: 40 }] },
-  Fish: { name: "Cardume", effects: [{ type: "lifesteal", value: 60 }] },
-  "Sea Serpent": { name: "Abissal", effects: [{ type: "lifesteal", value: 50 }] },
-  Rock: { name: "Rochedo", effects: [{ type: "reflect", value: 30 }] },
-  "Winged Beast": { name: "Voo", effects: [{ type: "direct_strike" }] },
-  Plant: { name: "Raízes", effects: [{ type: "lifesteal", value: 75 }] },
-  Dinosaur: { name: "Predador", effects: [{ type: "fury", value: 350, trigger: "kill" }] },
-  Pyro: { name: "Brasa", effects: [{ type: "fury", value: 200, trigger: "turn" }] },
-  Thunder: { name: "Sobrecarga", effects: [{ type: "fury", value: 200, trigger: "turn" }] },
-  Reptile: { name: "Veneno", effects: [{ type: "deathtouch" }] },
-};
-
-export function traitFor(monsterType) {
-  return RULES.tribeTraits ? TRIBE_TRAITS[monsterType] || null : null;
-}
 
 // ------------------------------------------------------------------ estrelas
 /**

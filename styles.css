@@ -1758,7 +1758,6 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
 
 /* unidade em campo com Estrela / traço de tribo */
 .unit .unit-star { position: absolute; top: 2px; right: 2px; color: var(--gold-hi); font-size: 10px; text-shadow: 1px 1px 0 #000; pointer-events: none; }
-.unit.trait-on { outline: 1px dashed #b9a3ff; outline-offset: -1px; }
 @media (prefers-reduced-motion: reduce) {
   .inspect-frame.star-burst { animation: none; }
 }

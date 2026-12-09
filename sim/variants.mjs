@@ -10,15 +10,15 @@ import { RULES } from "../js/rulesData.js";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
 const DEFAULTS = structuredClone(RULES);
-const OFF = { sturdyOnce: false, alternatePriority: false, limited: false, synergy: { 2: 200, 3: 200 }, synergyPct: { 2: 0, 3: 0 }, tribeTraits: false, equipMult: 1, maxNonMonsters: null };
+const OFF = { sturdyOnce: false, alternatePriority: false, limited: false, synergy: { 2: 200, 3: 200 }, synergyPct: { 2: 0, 3: 0 }, equipMult: 1, maxNonMonsters: null };
 
 export const VARIANTS = {
   V0: { label: "Original (regras de antes)", ...OFF },
   V1: { label: "+ correções (Sobrevida 1x, iniciativa alternada)", ...OFF, sturdyOnce: true, alternatePriority: true },
   V2: { label: "V1 + Limitadas (1 cópia das bombas)", ...OFF, sturdyOnce: true, alternatePriority: true, limited: true },
   V3: { label: "V2 + sinergia ×3 = +400", ...OFF, sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 } },
-  V4: { label: "V3 + Traços de Tribo", ...OFF, sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 }, tribeTraits: true },
-  V5: { label: "V4 + Equip ×1,6", sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 }, synergyPct: { 2: 0, 3: 0 }, tribeTraits: true, equipMult: 1.6, maxNonMonsters: null },
+  V4: { label: "V3 + (antigo: Traços de Tribo, removidos)", ...OFF, sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 } },
+  V5: { label: "V4 + Equip ×1,6", sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 }, synergyPct: { 2: 0, 3: 0 }, equipMult: 1.6, maxNonMonsters: null },
 };
 const V5 = VARIANTS.V5;
 Object.assign(VARIANTS, {

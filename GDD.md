@@ -54,7 +54,6 @@
 
 ### 3.3 Sinergia de Tipo
 - Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** (**`+400`** com os 3 do mesmo Tipo) enquanto a sinergia estiver ativa.
-- **Traço de Tribo:** com a sinergia ativa, os monstros **daquele Tipo** ganham também uma keyword do Tipo (`TRIBE_TRAITS` em `js/rulesData.js`), por exemplo Guerreiro = Disciplina (Fúria por abate), Demônio = Pacto (Dreno), Máquina = Blindagem (Reflexo), Inseto = Enxame (Toque Mortífero), Fada = Bênção (aura de HP). Nenhum traço dá Perfurante (em 3 monstros vira vitória por deck vazio).
 
 ### 3.4 Estrelas (fusão de cópias)
 - Cada carta (todas as cópias do mesmo id) sobe de **★1 a ★7**; cada estrela dá **+5% do ATK e do HP base** (★7 = +30%).
@@ -91,6 +90,7 @@
 - **Equilíbrio dos efeitos:** os decks escolhem mais Espinhos, Vigor e Ímpeto; Santuário só vale contra decks de muitas magias; Ressonância quase não é escolhida.
 - **Custo de subir nível** não foi medido na campanha (quanto tempo até Nv10).
 - **PvP:** limitar nível de campo na ladder (ex.: contar até Nv5).
+- **Traços por campo (ideia do dono):** os antigos Traços de Tribo (keyword do Tipo enquanto a sinergia está ativa — ex.: Guerreiro = Fúria por abate, Demônio = Dreno; removidos do jogo, a tabela está no relatório §2.3) podem voltar como efeito do campo de Tipo, em vez de regra global.
 - Ideias não testadas: campo com 2 efeitos no Lendário; reroll de efeito pagando DP; campos que fortalecem keyword (ex.: todo monstro com Dreno); campo "anti-Tipo" (enfraquece um Tipo rival).
 
 ## 4. Sistema de Magias e Armadilhas Assinatura

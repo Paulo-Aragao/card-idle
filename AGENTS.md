@@ -86,7 +86,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
   - ✅ **`Recrutar` (`recruit`)** — dispara **somente ao morrer**, busca o **monstro mais forte do `monsterType` específico** no deck e coloca em `side.pendingRecruit[lane]` para entrar no **próximo turno**.
   - ✅ **`Ataque Direto` (`direct_strike`)** — enquanto o deck rival tiver cartas (`deck.length > 0`), tira 1 carta do deck inimigo, causa **0 de dano** ao monstro oposto e **sofre o ataque dele normalmente**. Quando o deck rival chegar a `0`, combate normalmente para evitar empate infinito.
   - ✅ **`Sobrevida` (`sturdy`)** — só protege se `hpBefore > 1` (deixando em exatamente `1 HP`); se `hpBefore === 1`, o monstro morre normalmente. **Dispara só 1 vez por monstro** (`RULES.sturdyOnce`): Sobrevida + Dreno (Revival Jam) criava empate infinito.
-- **Keywords efetivas de um monstro** = próprias (`CARD_EFFECTS`) + efeito sorteado do campo (se o campo beneficia o monstro) + Traço de Tribo (enquanto a sinergia do Tipo está ativa). No motor use sempre `getEffects(mon)`/`hasEffect`, nunca `mon.card.effects`.
+- **Keywords efetivas de um monstro** = próprias (`CARD_EFFECTS`) + efeito sorteado do campo (se o campo beneficia o monstro). No motor use sempre `getEffects(mon)`/`hasEffect`, nunca `mon.card.effects`.
 - **Estrelas** multiplicam o ATK/HP **base** em `createMonster` (`starMultiplier`); não mexem no Custo.
 
 ### 3.4 Invariantes de Estabilidade do Combate

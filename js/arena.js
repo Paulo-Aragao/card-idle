@@ -10,7 +10,7 @@ import { affixLabel, tierInfo } from "./fieldsData.js";
 import { ELEMENT_INFO, FIELD_SPELLS, hasElementalAdvantage, elementIcon } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
-import { traitFor, starMultiplier } from "./rulesData.js";
+import { starMultiplier } from "./rulesData.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
 import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
@@ -264,12 +264,6 @@ export class ArenaView {
       if (sturdyBadge) sturdyBadge.classList.toggle("broken", st.hp <= 1);
     }
     unit.el.classList.toggle("synergy", (mon.synBonus || 0) > 0);
-    const traitOn = Boolean(mon.trait);
-    if (unit.traitOn !== traitOn) {
-      unit.traitOn = traitOn;
-      unit.el.classList.toggle("trait-on", traitOn);
-      unit.el.title = traitOn ? `Traço ${mon.trait.name}: ${mon.trait.effects.map((e) => formatEffectTitle(e)).join(", ")}` : "";
-    }
     const gearCards = (mon.gear || []).map((id) => this.engine.cardDb.byId.get(id)).filter(Boolean);
     const nEq = gearCards.length + mon.equips.length;
     if (nEq !== unit.equipCount) {
@@ -328,9 +322,8 @@ export class ArenaView {
       const tag = this.synergyTags[side];
       if (s.synergyTypePt) {
         const bonus = s.zones.find((m) => m && m.synBonus)?.synBonus || 200;
-        const trait = traitFor(s.synergyType);
-        tag.textContent = `Sinergia ${s.synergyTypePt} ×${s.synergyCount || 2} +${bonus}${trait ? ` · ${trait.name}` : ""}`;
-        tag.title = trait ? `Traço ${trait.name}: os monstros ${s.synergyTypePt} ganham ${trait.effects.map((e) => formatEffectTitle(e)).join(" + ")}` : "";
+        tag.textContent = `Sinergia ${s.synergyTypePt} ×${s.synergyCount || 2} +${bonus}`;
+        tag.title = "2 do mesmo Tipo em campo: +200 ATK/HP; 3: +400";
         tag.classList.remove("hidden");
       } else tag.classList.add("hidden");
 
@@ -1379,13 +1372,8 @@ export class ArenaView {
         if (!u) continue;
         const c = this.at(u.el.querySelector(".unit-frame"));
         this.vfx.rise(c.x, c.y + 40, 70, { palette: ELEMENT_PALETTE.Gold, count: 14 });
-        if (mon.trait) {
-          this.vfx.rise(c.x, c.y + 30, 90, { palette: ELEMENT_PALETTE.Dark || ELEMENT_PALETTE.Gold, count: 10 });
-          u.kwRow?.querySelectorAll(".kw").forEach((b) => { b.classList.remove("proc"); void b.offsetWidth; b.classList.add("proc"); });
-        }
       }
       sound.playSynergy();
-      if (ev.trait) setTimeout(() => sound.playKeyword(ev.trait.effects[0].type), t(200));
     }, t(260));
   }
 
