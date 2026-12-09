@@ -693,12 +693,14 @@ export class CollectionView {
       ? `<button class="btn forge-star${chk.ok ? " primary" : ""}" data-act="star" ${chk.ok ? "" : "aria-disabled=\"true\""} title="${escapeHtml(chk.ok ? "Consome as cópias livres e o DP" : chk.reason)}">⭐ Fundir → ★${chk.next} <small>(${chk.copies} cópia${chk.copies > 1 ? "s" : ""} + ${formatNum(chk.dp)} DP)</small></button>`
       : `<span class="forge-max">★ máxima</span>`;
     const cur = this.app.save.crafted?.[c.id];
+    const pick = this.craftPick && this.craftPick !== cur ? this.craftPick : null;
     const opts = Object.keys(CRAFT.recipes)
       .filter((r) => !c.effects.some((e) => e.type === craftEffect(r, c)?.type))
+      .sort((a, b) => (a === cur) - (b === cur))
       .map((r) => {
         const e = craftEffect(r, c);
         const cost = craftCost(r, c);
-        return `<option value="${r}"${r === this.craftPick ? " selected" : ""}${r === cur ? " disabled" : ""}>${KEYWORD_META[e.type]?.icon || "✦"} ${escapeHtml(formatEffectTitle(e))} — ${formatNum(cost.dp)} DP</option>`;
+        return `<option value="${r}"${r === pick ? " selected" : ""}${r === cur ? " disabled" : ""}>${KEYWORD_META[e.type]?.icon || "✦"} ${escapeHtml(formatEffectTitle(e))} — ${formatNum(cost.dp)} DP</option>`;
       })
       .join("");
     return `<div class="forge" role="group" aria-label="Oficina">

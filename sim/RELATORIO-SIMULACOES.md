@@ -185,7 +185,7 @@ Ganho de win% ao gravar a receita nas 3 cartas mais fortes do deck (média de 4 
    - Parear por faixa de Capacidade.
    - Limitar estrelas na ladder (contar até ★3).
    - A iniciativa alternada já resolve o lado da mesa.
-4. **Não testado no navegador:** a UI (barra de Capacidade, Oficina, selos ★/⚒, traço na arena, sons novos) passou no `node --check` e na conferência de IDs do DOM. Abrir o preview foi bloqueado pela permissão do modo automático nesta sessão, então vale clicar em tudo antes do merge.
+4. **Testado no navegador** (preview local, save de teste): barra de Capacidade, Montar automático (que travava antes) dentro do limite, Fundir ★2 (ATK 300→315, toast, cópia consumida), Gravar Dreno 60% (selo ⚒ no Inspetor e na arena), contador ⚒ 1/3, etiqueta `Sinergia Mago ×2 +200 · Arcano` com contorno de traço, e Sobrevida 1x no duelo. Sem erros no console. Não conferi o caso de deck acima da Capacidade pela UI, nem os sons (só que tocam sem erro).
 
 ---
 
