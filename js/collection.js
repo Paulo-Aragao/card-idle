@@ -8,7 +8,7 @@ import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, aut
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
 import { rarityIcon } from "./cardFrame.js";
-import { escapeHtml, formatNum, settle } from "./fx.js";
+import { escapeHtml, formatNum, settle, enableLongPress } from "./fx.js";
 
 const gsap = () => window.gsap || null;
 const DECK_SIZE = 30;
@@ -100,6 +100,7 @@ export class CollectionView {
     const idAt = (e) => e.target.closest("[data-id]")?.dataset.id || null;
     // nenhum menu do navegador sobre cartas do deck editor
     deckPanel.addEventListener("contextmenu", (e) => idAt(e) && e.preventDefault());
+    enableLongPress(deckPanel); // celular: segurar a carta = botão direito (pôr/tirar)
     // prévia ao passar o mouse / focar
     const preview = (e) => {
       const id = idAt(e);

@@ -342,9 +342,13 @@ textarea { width: 100%; font-family: var(--font-text); font-size: 16px; resize: 
 .zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .zone {
   position: relative;
-  min-height: calc(var(--unit-h) + 64px);
+  /* altura FIXA: carta (sprite + nome + ATK/HP + barra) + faixa do chip de buff.
+     Nada que entra ou sai do campo pode mudar o tamanho da arena. */
+  height: calc(var(--unit-h) + 96px);
+  padding-top: 10px;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-items: start;
   border: 2px dashed rgba(230, 184, 76, 0.18);
   background: rgba(0, 0, 0, 0.12);
 }
@@ -499,6 +503,7 @@ textarea { width: 100%; font-family: var(--font-text); font-size: 16px; resize: 
 }
 .unit-stats {
   display: flex;
+  white-space: nowrap;
   gap: 6px;
   font-weight: 700;
   font-size: 14px;
@@ -1208,7 +1213,7 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
    Responsivo
    -------------------------------------------------------------------------- */
 @media (max-width: 1180px) {
-  .stage { grid-template-columns: 1fr; }
+  .stage { grid-template-columns: minmax(0, 1fr); }
   .arena { position: relative; top: 0; max-width: 680px; width: 100%; justify-self: center; }
 }
 @media (max-width: 620px) {
@@ -1535,7 +1540,10 @@ body.motion-reduced .side.field-wave::before, body.motion-reduced .field-pile.fi
 .toast.relic { border-color: #c9a24a; background: linear-gradient(180deg, #3a2a0c, #1a1006); color: #ffe08a; }
 body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .relic-pip.proc { animation: none; }
 @media (max-width: 720px) {
-  .relic-slots { grid-template-columns: 1fr; }
+  .relic-slots { gap: 4px; }
+  .relic-slot { min-height: 96px; padding: 6px 4px; }
+  .relic-slot small { font-size: 10px; }
+  .relic-slot b { font-size: 11px; }
   .deck-analytics { grid-template-columns: 1fr 1fr; grid-template-areas: "comp avg" "els els" "type field"; }
 }
 
@@ -1551,3 +1559,122 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
 }
 .px-icon.x2 { width: calc(16 * var(--pp-t2, 2px)); height: calc(16 * var(--pp-t2, 2px)); }
 .px-icon + .px-icon { margin-left: 2px; }
+
+/* ==========================================================================
+   Celular em retrato (≤ 620px): arena no topo, abas numa barra fixa embaixo
+   ========================================================================== */
+@media (max-width: 620px) {
+  body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .cabinet { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 4px 4px 0; }
+
+  /* HUD: recursos numa linha (3 iguais) e controles na outra */
+  .topbar { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 6px; }
+  .brand { display: none; }
+  .resources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0; }
+  .res { min-width: 0; gap: 4px; padding: 3px 6px; justify-content: center; }
+  .res-value { font-size: 14px; }
+  .res-label { display: none; }
+  .controls { justify-content: space-between; }
+  .speed-group { flex: 1; }
+  .speed-btn { flex: 1; padding: 6px 0; }
+  .icon-btn { width: 40px; height: 36px; }
+
+  /* Arena: pilhas numa fileira, 3 zonas com toda a largura */
+  .arena { position: relative; top: 0; padding: 6px; gap: 6px; }
+  .arena-head { gap: 6px; }
+  .foe { gap: 6px; }
+  .foe-avatar { width: 34px; height: 34px; font-size: 18px; }
+  .foe-name { font-size: 15px; }
+  .foe-sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .turn-label { display: none; }
+  .reward-tag { font-size: 12px; padding: 2px 6px; }
+  .mat { padding: 6px; }
+  .side, .side-enemy { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .pile-col { display: flex; gap: 6px; justify-content: flex-start; align-items: center; }
+  .side-player .pile-col { order: 2; flex-direction: row-reverse; justify-content: flex-start; }
+  .pile { width: 30px; height: 38px; }
+  .pile-count { font-size: 13px; }
+  .gy-pile::before { top: 1px; font-size: 9px; }
+  .field-pile { width: 30px; height: 38px; }
+  .zones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .zone { height: calc(var(--unit-h) + 86px); padding-top: 8px; min-width: 0; }
+  .unit { max-width: 100%; }
+  .unit-name { max-width: 100%; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unit-stats { font-size: 12px; gap: 4px; }
+  .lane-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .lane-strip::before { display: none; }
+  .lane-gem { min-width: 0; font-size: 11px; }
+  .side.has-field > :not(.synergy-tag) { margin: 0; }
+  .momentum { gap: 4px; }
+  .relic-pip { width: 20px; height: 20px; font-size: 12px; }
+  .ticker { min-height: 42px; font-size: 14px; }
+  .proc-callout { max-width: 180px; }
+  .relic-callout { max-width: 92%; }
+
+  /* Console: abas viram barra fixa no rodapé (polegar) */
+  .console { min-height: 0; padding: 8px; }
+  .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    background: var(--wood-800, #2a1a0c);
+    border-top: 2px solid var(--gold-lo);
+    border-bottom: 0;
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.5);
+  }
+  .tab { height: 56px; padding: 0 2px; margin: 0; font-size: 12px; border: 0; border-right: 1px solid var(--wood-600); }
+  .tab:last-child { border-right: 0; }
+  .tab.is-active { border-color: var(--wood-600); box-shadow: inset 0 3px 0 var(--gold); }
+  .tab-dot { top: 8px; right: 8px; }
+  .tab-count { position: absolute; top: 4px; right: 4px; margin: 0; font-size: 10px; }
+  .panel-head h2 { font-size: 18px; }
+  .panel-note { font-size: 16px; }
+
+  /* Campanha, loja */
+  .campaign { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pity { grid-template-columns: 1fr; }
+  .packs { grid-template-columns: 1fr; }
+  .pack { grid-template-columns: 84px minmax(0, 1fr); grid-template-areas: "art name" "art desc" "odds odds" "buy buy"; text-align: left; gap: 4px 10px; padding: 8px; }
+  .pack-art { grid-area: art; height: 84px; font-size: 32px; }
+  .pack-name { grid-area: name; align-self: end; }
+  .pack-desc { grid-area: desc; font-size: 15px; min-height: 0; }
+  .pack-odds { grid-area: odds; justify-content: flex-start; }
+  .pack > .btn { grid-area: buy; }
+  /* Teatro: 5 cartas cabem em 3+2 com sprite x3 */
+  .reveal-row { gap: 8px; padding: 10px 4px; }
+  .flip-slot { width: calc(var(--pp-w3) + 14px); height: calc(var(--pp-h3) + 70px); }
+  .flip-front .card-sprite { width: var(--pp-w3); height: var(--pp-h3); }
+  .flip-art { --lcd-cell: var(--pp-t3, 3px); }
+  .flip-name { font-size: 11px; }
+  .flip-tag { font-size: 10px; gap: 3px; }
+
+  /* Deck: cabeçalho em 2 colunas, lista com altura própria */
+  .deck-analytics { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "comp avg" "els els" "type field"; }
+  html { overflow-x: hidden; }
+  .da-group { padding: 0 6px; gap: 6px; font-size: 12px; overflow: hidden; }
+  .da-cell b, .da-cell:not(:has(img)) b { min-width: 0; }
+  .da-els { gap: 2px; }
+  .da-el { gap: 2px; }
+  .da-el b { min-width: 1.5ch; }
+  .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .filters > * { min-width: 0; width: 100%; }
+  .deck-hint { display: none; }
+  .deck-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .search-list { max-height: 50vh; }
+
+  /* Cartas: sem menu do iOS ao segurar */
+  .card-sprite, .d-slot, .s-row, .tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+  /* Modais ocupam a tela */
+  .modal { padding: 6px; align-items: end; }
+  .modal-box { padding: 14px; max-height: calc(100vh - 12px); }
+  .theater-bar { padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); gap: 6px; }
+  .theater-summary { flex-basis: 100%; text-align: center; margin: 0; }
+}

@@ -156,3 +156,43 @@ export function toast(container, text, kind = "") {
 export function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
+
+/**
+ * Toque longo (celular) = botão direito. Dispara um `contextmenu` no elemento tocado,
+ * então os mesmos handlers de PC funcionam (iOS não gera contextmenu sozinho).
+ * O clique que vem logo depois e o contextmenu nativo do Android são engolidos.
+ */
+export function enableLongPress(root, { ms = 450 } = {}) {
+  let timer = null;
+  let start = null;
+  let swallowUntil = 0;
+  const clear = () => {
+    clearTimeout(timer);
+    timer = null;
+  };
+  root.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    start = { x: e.clientX, y: e.clientY, target: e.target };
+    clear();
+    timer = setTimeout(() => {
+      timer = null;
+      swallowUntil = performance.now() + 700;
+      navigator.vibrate?.(12);
+      start.target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: start.x, clientY: start.y }));
+    }, ms);
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) clear();
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => root.addEventListener(t, clear));
+  const swallow = (e) => {
+    // Android pode gerar o contextmenu nativo antes do nosso timer: aí vale o nativo
+    if (e.type === "contextmenu" && e.isTrusted && timer) return clear();
+    if (performance.now() < swallowUntil && e.isTrusted) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  };
+  root.addEventListener("click", swallow, true);
+  root.addEventListener("contextmenu", swallow, true);
+}

@@ -168,6 +168,11 @@ export class GameUI {
     if (tab === "duel") this.renderCampaign();
     if (tab === "relics") this.app.relics.render();
     const panel = this.$(`panel-${tab}`);
+    // celular: as abas ficam no rodapé; leva a tela até o painel (Duelo volta para a arena)
+    if (window.matchMedia("(max-width: 620px)").matches) {
+      if (tab === "duel") window.scrollTo({ top: 0, behavior: "smooth" });
+      else this.$("console")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     const g = gsap();
     if (g && !this.app.reducedMotion()) g.fromTo(panel, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.18, onComplete: () => settle(panel, "transform,opacity") });
   }
