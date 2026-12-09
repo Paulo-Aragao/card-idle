@@ -13,7 +13,8 @@ import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } 
 import { starMultiplier } from "./rulesData.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
-import { portraitHTML, poseHTML, setPortrait, setMood } from "./portraits.js";
+import { setPortrait, setMood } from "./portraits.js";
+import { FoeBackdrop } from "./backdrop.js";
 import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
 
 const gsap = () => window.gsap || null;
@@ -56,6 +57,8 @@ export class ArenaView {
     this.hpLock = new Map(); // uid -> timestamp até quando o HP não deve ser atualizado
     this.hiddenChips = new Set(); // "side-lane" cuja ficha de recrutamento espera a revelação
     this.callouts = new Map();
+    this.introToken = 0;
+    this.endTimers = [];
     this.$ = (id) => document.getElementById(id);
     this.mat = this.$("mat");
     this.fxLayer = this.$("fx-layer");
@@ -77,6 +80,7 @@ export class ArenaView {
         if (id) this.onInspect?.(id);
       });
     }
+    this.backdrop = new FoeBackdrop(this.mat);
     this.cutin = this.$("cutin");
     this.banner = this.$("match-banner");
     this.calcBadge = null;
@@ -404,6 +408,9 @@ export class ArenaView {
     this.hideCalc();
     this.hideCutin();
     this.hideBanner();
+    this.endTimers?.forEach(clearTimeout);
+    this.endTimers = [];
+    this.backdrop.clearStage();
     this.hiddenChips.clear();
     for (const el of this.callouts.values()) el.remove();
     this.callouts.clear();
@@ -578,32 +585,22 @@ export class ArenaView {
     this.baseMood = "neutral";
     clearTimeout(this.moodTimer);
     setPortrait(this.$("foe-avatar"), d, { mood: "neutral" });
+    this.backdrop.mood("neutral");
     this.$("foe-name").textContent = d.name;
     this.$("foe-title").textContent = d.title;
     this.$("foe-wave").textContent = d.label;
     this.$("reward-tag").textContent = `+${d.reward} DP`;
 
-    this.banner.innerHTML = `
-      <div class="vs-screen">
-        <div class="vs-side"><div class="vs-avatar">🃏</div><div class="vs-name">Você</div></div>
-        <div class="vs-mark">VS</div>
-        <div class="vs-side">${portraitHTML(d, { size: "xl" })}<div class="vs-name">${escapeHtml(d.name)}</div></div>
-      </div>
-      <div class="banner-sub">${escapeHtml(d.infinite ? d.title : `${d.title} · ${d.label}`)} · recompensa ${d.reward} DP</div>`;
-    this.banner.classList.remove("hidden");
-    this.holdClock?.(900);
+    // fundo = arte do rival; a apresentação (faixa diagonal + arte atravessando o campo) roda no palco da arena
+    this.holdClock?.(1000);
     sound.playWhoosh();
-    const g = gsap();
-    const sides = this.banner.querySelectorAll(".vs-side");
-    if (g) {
-      g.fromTo(sides[0], { x: -160, opacity: 0 }, { x: 0, opacity: 1, duration: t(260) / 1000, ease: "power3.out" });
-      g.fromTo(sides[1], { x: 160, opacity: 0 }, { x: 0, opacity: 1, duration: t(260) / 1000, ease: "power3.out" });
-      g.fromTo(this.banner.querySelector(".vs-mark"), { scale: 3, opacity: 0 }, { scale: 1, opacity: 1, delay: t(220) / 1000, duration: t(200) / 1000, ease: "back.out(3)", onStart: () => sound.playHit(1) });
-    }
-    setTimeout(() => {
-      if (g) g.to(this.banner, { opacity: 0, duration: t(200) / 1000, onComplete: () => this.hideBanner() });
-      else this.hideBanner();
-    }, t(1300));
+    const token = ++this.introToken;
+    const ready = this.backdrop.setFoe(d);
+    Promise.race([ready, new Promise((r) => setTimeout(r, 600))]).then(() => {
+      if (token !== this.introToken || this.foe !== d) return;
+      this.backdrop.intro(d);
+      if (!juice.reduced) setTimeout(() => token === this.introToken && sound.playHit(1), t(380));
+    });
   }
 
   /**
@@ -615,6 +612,7 @@ export class ArenaView {
     const slug = this.foe?.portrait;
     if (!slug || !el) return;
     clearTimeout(this.moodTimer);
+    this.backdrop.mood(mood);
     if (setMood(el, slug, mood) && mood !== "neutral" && !juice.reduced) {
       const g = gsap();
       if (g) g.fromTo(el, { y: -3, scale: 1.08 }, { y: 0, scale: 1, duration: 0.28, ease: "back.out(3)", onComplete: () => settle(el, "transform") });
@@ -625,7 +623,11 @@ export class ArenaView {
       }
       sound.playPortraitMood?.(mood);
     }
-    if (ms > 0) this.moodTimer = setTimeout(() => !this.moodLock && setMood(el, slug, this.baseMood || "neutral"), t(ms));
+    if (ms > 0) this.moodTimer = setTimeout(() => {
+      if (this.moodLock) return;
+      setMood(el, slug, this.baseMood || "neutral");
+      this.backdrop.mood(this.baseMood || "neutral");
+    }, t(ms));
   }
 
   /** Reações do rival aos eventos do duelo. */
@@ -642,6 +644,7 @@ export class ArenaView {
 
   hideBanner() {
     this.banner.classList.add("hidden");
+    this.banner.classList.remove("banner-end");
     this.banner.style.opacity = "";
     this.banner.innerHTML = "";
   }
@@ -1428,30 +1431,10 @@ export class ArenaView {
   }
 
   /**
-   * Entrada da pose do rival no fim do duelo. Você venceu (pose derrotada): desliza de lado, treme e perde o brilho.
-   * Você perdeu (pose vitoriosa): cai com um slam e um brilho. GSAP com fallback CSS; movimento reduzido = estático.
-   * Só anima a caixa da pose dentro do banner: a arena e o duelo seguem nos bastidores.
+   * Fim do duelo em tela cheia (FoeBackdrop.endPose): você venceu = pose derrotada do rival cai, a tela dessatura
+   * e vira cacos; você perdeu = pose vitoriosa dá um slam gigante com tremor e tinta vermelha. Depois a pose
+   * recua atrás do banner (título, moedas) e tudo dissolve. Movimento reduzido: fades estáticos.
    */
-  animatePose(box, foeLost) {
-    if (!box || juice.reduced) return;
-    const g = gsap();
-    const cls = foeLost ? "pose-in-lose" : "pose-in-win";
-    if (!g) {
-      box.classList.add(cls);
-      return;
-    }
-    if (foeLost) {
-      g.fromTo(box, { x: 90, opacity: 0, filter: "brightness(2.2)" }, { x: 0, opacity: 1, filter: "brightness(1)", duration: t(380) / 1000, ease: "power3.out", onComplete: () => settle(box, "transform,opacity,filter") });
-      setTimeout(() => shake(box, 4), t(380));
-    } else {
-      g.fromTo(box, { y: -140, scale: 1.25, opacity: 0, filter: "brightness(2.6)" }, { y: 0, scale: 1, opacity: 1, filter: "brightness(1)", duration: t(300) / 1000, ease: "power4.in", onComplete: () => {
-        settle(box, "transform,opacity,filter");
-        shake(this.mat, 5);
-        sound.playHit(2);
-      } });
-    }
-  }
-
   onMatchEnd(ev) {
     this.hideCalc();
     const won = ev.won;
@@ -1459,30 +1442,49 @@ export class ArenaView {
     // rival envergonhado na derrota dele, feliz na sua; a expressão fica até o próximo duelo
     this.mood(won ? "ashamed" : "happy", 0);
     this.moodLock = true;
-    setTimeout(() => {
+    const later = (fn, ms) => this.endTimers.push(setTimeout(fn, t(ms)));
+    const c = () => this.at(this.mat);
+    later(() => {
+      this.backdrop.endPose(d, won);
+      if (juice.reduced) return;
+      // o impacto cai ~34% da duração da pose (900-1100 ms @1x)
+      later(() => {
+        const k = c();
+        if (won) {
+          shake(this.mat, 4);
+          this.vfx.confetti(k.x, k.y, { count: 46, palette: [d?.color || "#c9a45a", "#d9d9d9", "#7a7a7a", "#ffffff"] });
+          this.vfx.flashScreen("#bcbcbc", 0.3);
+        } else {
+          shake(this.mat, 9);
+          this.vfx.flashScreen("#a00000", 0.45, 0.35);
+        }
+        sound.playHit(2);
+      }, won ? 440 : 310);
+    }, 250);
+    later(() => {
       this.banner.innerHTML = `
-        ${d ? poseHTML(d, won ? "lose" : "win", 200, won ? "ashamed" : "happy") : ""}
         <div class="banner-title ${won ? "win" : "lose"}">${won ? "Vitória!" : "Derrota"}</div>
         <div class="banner-sub">${won ? `${escapeHtml(d ? `${d.name} (${d.label})` : "Duelo")} vencido em ${ev.turns} turnos` : "Melhore o deck ou troque de oponente"}</div>
         <div class="banner-reward${ev.earnedDp < 0 ? " loss" : ""}">${ev.earnedDp < 0 ? "−" : "+"}${Math.abs(ev.earnedDp)} DP</div>`;
+      this.banner.classList.add("banner-end");
       this.banner.classList.remove("hidden");
+      this.backdrop.settleEnd(500);
       const g = gsap();
       const title = this.banner.querySelector(".banner-title");
-      if (g) g.fromTo(title, { scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1, duration: t(320) / 1000, ease: "back.out(2.4)" });
-      this.animatePose(this.banner.querySelector(".pose-box"), won);
-      const c = this.at(this.mat);
+      if (g && !juice.reduced) g.fromTo(title, { scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1, duration: t(320) / 1000, ease: "back.out(2.4)", onComplete: () => settle(title, "transform,opacity") });
+      const k = c();
       if (won) {
-        this.vfx.confetti(c.x, c.y + 40, { count: 90 });
+        this.vfx.confetti(k.x, k.y + 40, { count: 90 });
         this.vfx.flashScreen("#fff0a8", 0.35);
         sound.playWin();
       } else {
-        this.vfx.flashScreen("#300000", 0.4, 0.4);
         sound.playLose();
       }
-      setTimeout(() => {
-        if (g) g.to(this.banner, { opacity: 0, duration: t(220) / 1000, onComplete: () => this.hideBanner() });
-        else this.hideBanner();
-      }, t(2300));
-    }, t(450));
+    }, 850);
+    later(() => {
+      this.backdrop.fadeStage(260);
+      if (gsap()) gsap().to(this.banner, { opacity: 0, duration: t(220) / 1000, onComplete: () => this.hideBanner() });
+      else this.hideBanner();
+    }, 2650);
   }
 }

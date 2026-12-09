@@ -82,6 +82,15 @@
         </div>
 
         <div class="mat" id="mat">
+          <!-- fundo: arte grande do rival (js/backdrop.js); intro e poses de fim ficam no palco, acima das cartas -->
+          <div class="backdrop" id="foe-backdrop" aria-hidden="true">
+            <div class="bd-shift">
+              <div class="bd-layer"><span class="portrait bd-face"></span></div>
+              <div class="bd-layer"><span class="portrait bd-face"></span></div>
+            </div>
+            <div class="bd-tint"></div>
+            <div class="bd-vignette"></div>
+          </div>
           <canvas id="arena-vfx" class="vfx-canvas" aria-hidden="true"></canvas>
 
           <!-- Lado do oponente -->
@@ -133,6 +142,8 @@
               <div class="cutin-effect" id="cutin-effect">Raios atingem todos os inimigos</div>
             </div>
           </div>
+
+          <div class="foe-stage" id="foe-stage" aria-hidden="true"></div>
 
           <div class="match-banner hidden" id="match-banner" role="status" aria-live="polite"></div>
         </div>

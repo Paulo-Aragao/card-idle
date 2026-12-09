@@ -42,6 +42,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "akiza-izinski.webp",
+   "artSize": [
+    488,
+    455
+   ],
+   "artPose": {
+    "win": "akiza-izinski.win.webp",
+    "lose": "akiza-izinski.lose.webp"
    }
   },
   "alexis-rhodes": {
@@ -52,6 +61,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "alexis-rhodes.webp",
+   "artSize": [
+    407,
+    421
+   ],
+   "artPose": {
+    "win": "alexis-rhodes.win.webp",
+    "lose": "alexis-rhodes.lose.webp"
    }
   },
   "arkana": {
@@ -62,6 +80,15 @@
     "win": 0,
     "lose": 0,
     "win2": null
+   },
+   "art": "arkana.webp",
+   "artSize": [
+    262,
+    512
+   ],
+   "artPose": {
+    "win": "arkana.win.webp",
+    "lose": "arkana.lose.webp"
    }
   },
   "aster-phoenix": {
@@ -72,6 +99,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "aster-phoenix.webp",
+   "artSize": [
+    393,
+    435
+   ],
+   "artPose": {
+    "win": "aster-phoenix.win.webp",
+    "lose": "aster-phoenix.lose.webp"
    }
   },
   "bakura": {
@@ -82,6 +118,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "bakura.webp",
+   "artSize": [
+    464,
+    434
+   ],
+   "artPose": {
+    "win": "bakura.win.webp",
+    "lose": "bakura.lose.webp"
    }
   },
   "bandit-keith": {
@@ -92,6 +137,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "bandit-keith.webp",
+   "artSize": [
+    498,
+    425
+   ],
+   "artPose": {
+    "win": "bandit-keith.win.webp",
+    "lose": "bandit-keith.lose.webp"
    }
   },
   "bonz": {
@@ -102,6 +156,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "bonz.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "bonz.win.webp",
+    "lose": "bonz.lose.webp"
    }
   },
   "espa-roba": {
@@ -112,6 +175,15 @@
     "win": 0,
     "lose": 0,
     "win2": null
+   },
+   "art": "espa-roba.webp",
+   "artSize": [
+    299,
+    512
+   ],
+   "artPose": {
+    "win": "espa-roba.win.webp",
+    "lose": "espa-roba.lose.webp"
    }
   },
   "ishizu-ishtar": {
@@ -122,6 +194,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "ishizu-ishtar.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "ishizu-ishtar.win.webp",
+    "lose": "ishizu-ishtar.lose.webp"
    }
   },
   "jaden-yuki": {
@@ -132,6 +213,15 @@
     "win": 0,
     "lose": 1,
     "win2": 2
+   },
+   "art": "jaden-yuki.webp",
+   "artSize": [
+    472,
+    455
+   ],
+   "artPose": {
+    "win": "jaden-yuki.win.webp",
+    "lose": "jaden-yuki.lose.webp"
    }
   },
   "jessie-anderson": {
@@ -142,6 +232,15 @@
     "win": 0,
     "lose": 0,
     "win2": null
+   },
+   "art": "jessie-anderson.webp",
+   "artSize": [
+    283,
+    512
+   ],
+   "artPose": {
+    "win": "jessie-anderson.win.webp",
+    "lose": "jessie-anderson.lose.webp"
    }
   },
   "joey-wheeler": {
@@ -152,6 +251,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "joey-wheeler.webp",
+   "artSize": [
+    478,
+    455
+   ],
+   "artPose": {
+    "win": "joey-wheeler.win.webp",
+    "lose": "joey-wheeler.lose.webp"
    }
   },
   "mai-valentine": {
@@ -162,6 +270,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "mai-valentine.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "mai-valentine.win.webp",
+    "lose": "mai-valentine.lose.webp"
    }
   },
   "marik-ishtar": {
@@ -172,6 +289,15 @@
     "win": 1,
     "lose": 1,
     "win2": null
+   },
+   "art": "marik-ishtar.webp",
+   "artSize": [
+    469,
+    455
+   ],
+   "artPose": {
+    "win": "marik-ishtar.win.webp",
+    "lose": "marik-ishtar.lose.webp"
    }
   },
   "maximillion-pegasus": {
@@ -182,6 +308,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "maximillion-pegasus.webp",
+   "artSize": [
+    467,
+    455
+   ],
+   "artPose": {
+    "win": "maximillion-pegasus.win.webp",
+    "lose": "maximillion-pegasus.lose.webp"
    }
   },
   "mokuba-kaiba": {
@@ -192,6 +327,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "mokuba-kaiba.webp",
+   "artSize": [
+    420,
+    455
+   ],
+   "artPose": {
+    "win": "mokuba-kaiba.win.webp",
+    "lose": "mokuba-kaiba.lose.webp"
    }
   },
   "odion": {
@@ -202,6 +346,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "odion.webp",
+   "artSize": [
+    495,
+    455
+   ],
+   "artPose": {
+    "win": "odion.win.webp",
+    "lose": "odion.lose.webp"
    }
   },
   "para": {
@@ -212,6 +365,15 @@
     "win": 1,
     "lose": 1,
     "win2": null
+   },
+   "art": "para.webp",
+   "artSize": [
+    493,
+    448
+   ],
+   "artPose": {
+    "win": "para.win.webp",
+    "lose": "para.lose.webp"
    }
   },
   "rex-raptor": {
@@ -222,6 +384,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "rex-raptor.webp",
+   "artSize": [
+    363,
+    455
+   ],
+   "artPose": {
+    "win": "rex-raptor.win.webp",
+    "lose": "rex-raptor.lose.webp"
    }
   },
   "seto-kaiba": {
@@ -232,13 +403,24 @@
     "win": 0,
     "lose": 1,
     "win2": 2
+   },
+   "art": "seto-kaiba.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "seto-kaiba.win.webp",
+    "lose": "seto-kaiba.lose.webp"
    }
   },
   "shay-obsidian": {
    "name": "Shay Obsidian",
    "row": 20,
    "faces": 8,
-   "poses": null
+   "poses": null,
+   "art": null,
+   "artPose": null
   },
   "solomon-muto": {
    "name": "Solomon Muto",
@@ -248,6 +430,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "solomon-muto.webp",
+   "artSize": [
+    462,
+    455
+   ],
+   "artPose": {
+    "win": "solomon-muto.win.webp",
+    "lose": "solomon-muto.lose.webp"
    }
   },
   "tea-gardner": {
@@ -258,6 +449,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "tea-gardner.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "tea-gardner.win.webp",
+    "lose": "tea-gardner.lose.webp"
    }
   },
   "umbra": {
@@ -268,13 +468,24 @@
     "win": 1,
     "lose": 1,
     "win2": null
+   },
+   "art": "umbra.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "umbra.win.webp",
+    "lose": "umbra.lose.webp"
    }
   },
   "vagabond": {
    "name": "Vagabond",
    "row": 24,
    "faces": 6,
-   "poses": null
+   "poses": null,
+   "art": null,
+   "artPose": null
   },
   "weevil-underwood": {
    "name": "Weevil Underwood",
@@ -284,6 +495,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "weevil-underwood.webp",
+   "artSize": [
+    361,
+    455
+   ],
+   "artPose": {
+    "win": "weevil-underwood.win.webp",
+    "lose": "weevil-underwood.lose.webp"
    }
   },
   "yami-bakura": {
@@ -294,6 +514,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "yami-bakura.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "yami-bakura.win.webp",
+    "lose": "yami-bakura.lose.webp"
    }
   },
   "yami-marik": {
@@ -304,6 +533,15 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "yami-marik.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "yami-marik.win.webp",
+    "lose": "yami-marik.lose.webp"
    }
   },
   "yami-yugi": {
@@ -314,6 +552,15 @@
     "win": 0,
     "lose": 1,
     "win2": 2
+   },
+   "art": "yami-yugi.webp",
+   "artSize": [
+    489,
+    455
+   ],
+   "artPose": {
+    "win": "yami-yugi.win.webp",
+    "lose": "yami-yugi.lose.webp"
    }
   },
   "yugi-muto": {
@@ -324,9 +571,19 @@
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "art": "yugi-muto.webp",
+   "artSize": [
+    434,
+    455
+   ],
+   "artPose": {
+    "win": "yugi-muto.win.webp",
+    "lose": "yugi-muto.lose.webp"
    }
   }
  },
  "poseCell": 200,
- "poseCols": 3
+ "poseCols": 3,
+ "artDir": "art"
 }

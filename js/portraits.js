@@ -149,3 +149,29 @@ export function poseHTML(who, kind = "win", size = 200, fallbackMood = "neutral"
   const name = typeof who === "string" ? who : who?.name || "";
   return `<span class="pose-box pose ps-${px}" data-kind="${kind}" style="--po-col:${cell.col};--po-row:${cell.row}" role="img" aria-label="${esc(name)}"></span>`;
 }
+
+// ==================== ARTE DE FUNDO / POSES GRANDES (lazy, só do rival atual) ====================
+// `ui/duelists/art/<slug>.webp` (busto grande, alpha), `art/<slug>.win|lose.webp` (pose grande).
+// Gerados por build_backdrops.py; `atlas.duelists[slug].art|artPose` = arquivo ou null (→ fallback com o rosto).
+
+const ART_DIR = "./ui/duelists/art/";
+
+/** { art, win, lose } = URLs (ou null) para o duelista. */
+export function artInfo(slug) {
+  const d = atlas?.duelists?.[slug];
+  if (!d) return { art: null, win: null, lose: null };
+  const u = (f) => (f ? ART_DIR + f : null);
+  return { art: u(d.art), win: u(d.artPose?.win), lose: u(d.artPose?.lose) };
+}
+
+/** Pré-carrega uma imagem; resolve com o <img> decodificado ou null (offline/404). */
+export function loadImage(url) {
+  return new Promise((resolve) => {
+    if (!url) return resolve(null);
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
