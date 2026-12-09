@@ -258,18 +258,34 @@ export class BattleEngine {
           bestIdx = i;
         }
       }
+      const typePt = targetType ? TYPE_PT[targetType] || targetType : "Monstro";
+      const base = {
+        type: "keyword",
+        keyword: "recruit",
+        side: sideKey,
+        lane,
+        uid: mon.uid,
+        sourceCard: mon.card,
+        searchType: targetType,
+        typePt,
+      };
       if (best) {
         side.deck.splice(bestIdx, 1);
         side.pendingRecruit[lane] = best;
-        const typePt = targetType ? TYPE_PT[targetType] || targetType : "Monstro";
         this.emit({
-          type: "keyword",
-          keyword: "recruit",
-          side: sideKey,
-          lane,
+          ...base,
           card: best,
-          text: `📣 ${mon.card.name} recrutou ${best.name} (${typePt}) para a zona ${lane + 1} no próximo turno.`,
-          pop: "📣 RECRUTOU",
+          found: true,
+          text: `📣 ${mon.card.name} buscou ${best.name}, o ${typePt} mais forte do deck: entra na zona ${lane + 1} no próximo turno.`,
+          pop: `📣 ${best.name}`,
+        });
+      } else {
+        this.emit({
+          ...base,
+          card: null,
+          found: false,
+          text: `📣 ${mon.card.name} tentou recrutar, mas não há ${typePt} no deck.`,
+          pop: "📣 nada no deck",
         });
       }
     }

@@ -1,7 +1,7 @@
 /**
  * Loja de boosters + Teatro em tela cheia (a arena continua duelando por trás).
  * Antecipação crescente: aura no pacote lacrado pela melhor raridade, auras nas cartas viradas,
- * a melhor carta por último, e a Lendária ganha pausa dramática + raios dourados.
+ * a melhor carta por último; Ultra Rara e Secreta ganham pausa dramática, raios e tremor.
  */
 
 import { BOOSTER_PACKS, PITY_RULES, RARITY, RARITY_ORDER, openBoosterPack } from "./cardData.js";
@@ -9,6 +9,7 @@ import { ArenaVFX, ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
 import { juice, settle, escapeHtml, formatNum } from "./fx.js";
 import { getCell } from "./pixel.js";
+import { rarityIcon } from "./cardFrame.js";
 
 const gsap = () => window.gsap || null;
 
@@ -73,14 +74,20 @@ export class BoosterShop {
         <span>Super Rara garantida em <b>${Math.max(1, PITY_RULES.super - save.pity.super)}</b> pacote(s)</span>
         <div class="pity-bar"><i class="r-super" style="width:${sPct}%"></i></div>
       </div>
-      <div class="pity-meter" title="A cada ${PITY_RULES.legend} pacotes sem Lendária, a próxima vem garantida">
-        <span>Lendária garantida em <b>${Math.max(1, PITY_RULES.legend - save.pity.legend)}</b> pacote(s)</span>
+      <div class="pity-meter" title="A cada ${PITY_RULES.legend} pacotes sem Ultra Rara (ou Secreta), a próxima vem garantida">
+        <span>Ultra Rara garantida em <b>${Math.max(1, PITY_RULES.legend - save.pity.legend)}</b> pacote(s)</span>
         <div class="pity-bar"><i class="r-legend" style="width:${lPct}%"></i></div>
       </div>`;
 
     this.$("packs").innerHTML = BOOSTER_PACKS.map((p) => {
       const total = RARITY_ORDER.reduce((a, r) => a + p.weights[r], 0);
-      const odds = RARITY_ORDER.map((r) => `<span class="r-${r}" style="background:none">${RARITY[r].short} ${Math.round((p.weights[r] / total) * 100)}%</span>`).join("");
+      const pct = (r) => {
+        const v = ((p.weights[r] || 0) / total) * 100;
+        return v >= 1 ? `${Math.round(v)}%` : `${v.toFixed(1).replace(".", ",")}%`;
+      };
+      const odds = RARITY_ORDER.filter((r) => p.weights[r] > 0)
+        .map((r) => `<span class="odd">${rarityIcon(r, RARITY[r].label)} ${pct(r)}</span>`)
+        .join("");
       const can = save.dp >= p.cost;
       return `
         <article class="pack tier-${p.tier}">
@@ -115,7 +122,7 @@ export class BoosterShop {
     this.app.save.pity = res.pity;
     const results = this.app.addCards(res.cards);
     this.app.save.stats.packsOpened++;
-    this.app.save.stats.legendsPulled += res.cards.filter((c) => c.rarity === "legend").length;
+    this.app.save.stats.legendsPulled += res.cards.filter((c) => c.rarityInfo.order >= RARITY.legend.order).length;
     this.app.persist();
     this.current = { pack, cards: res.cards, results, pityTriggered: res.pityTriggered };
     this.render();
@@ -131,8 +138,8 @@ export class BoosterShop {
     this.row.classList.add("hidden");
     this.row.innerHTML = "";
     this.sealed.classList.remove("hidden");
-    this.godrays.classList.remove("legend");
-    this.foil.className = `pack-foil tier-${pack.tier}${best >= 3 ? " aura-legend" : best >= 2 ? " aura-super" : ""}`;
+    this.godrays.classList.remove("legend", "secret");
+    this.foil.className = `pack-foil tier-${pack.tier}${best >= 4 ? " aura-secret" : best >= 3 ? " aura-legend" : best >= 2 ? " aura-super" : ""}`;
     this.$("pack-emblem").textContent = pack.icon;
     this.$("pack-title").textContent = pack.name;
     this.$("theater-summary").textContent = this.current.pityTriggered ? "Garantia ativada neste pacote!" : "";
@@ -207,9 +214,9 @@ export class BoosterShop {
             <div class="flip-face flip-front rar-${card.rarity}">
               ${isNew ? `<span class="flip-new">NOVA</span>` : ""}
               ${dust ? `<span class="flip-dust" title="Você já tem 3 cópias: virou pó estelar">+${dust} ★</span>` : ""}
-              <img class="card-sprite" src="${card.image}" alt="${escapeHtml(card.name)}" />
+              <div class="flip-art rf rar-${card.rarity}"><img class="card-sprite" src="${card.image}" alt="${escapeHtml(card.name)}" /></div>
               <div class="flip-name" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</div>
-              <div class="flip-tag r-${card.rarity}" style="background:none">${card.rarityInfo.label}${card.isMonster ? ` · ${card.atk}/${card.hp}` : ""}</div>
+              <div class="flip-tag">${rarityIcon(card.rarity, card.rarityInfo.label)}${card.isMonster ? `<span>${card.atk}/${card.hp}</span>` : ""}</div>
             </div>
           </div>
         </div>`)
@@ -244,21 +251,29 @@ export class BoosterShop {
       const r = slot.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
-      if (card.rarity === "legend") {
+      if (card.rarity === "secret") {
+        this.godrays.classList.remove("legend");
+        this.godrays.classList.add("secret");
+        this.vfx.flashScreen("#ffffff", 0.9, 0.4);
+        this.vfx.confetti(cx, cy, { count: 160, palette: ["#ff5070", "#ffbe3c", "#78f078", "#46c8ff", "#be6eff", "#ffffff"] });
+        ["#ff5070", "#ffbe3c", "#46c8ff", "#be6eff"].forEach((color, i) => setTimeout(() => this.vfx.ring(cx, cy, { color, maxR: 140 + i * 50, life: 0.8, thickness: 2 }), i * 90));
+        this.shakeTheater(14);
+      } else if (card.rarity === "legend") {
         this.godrays.classList.add("legend");
         this.vfx.flashScreen("#fff5b8", 0.8, 0.3);
-        this.vfx.confetti(cx, cy, { count: 110, palette: ["#ffffff", "#ffe270", "#ff9e2c", "#ffcf4a"] });
-        this.vfx.ring(cx, cy, { color: "#ffcf4a", maxR: 180, life: 0.7, thickness: 2 });
+        this.vfx.confetti(cx, cy, { count: 110, palette: ["#ffffff", "#b452f0", "#3aa8f0", "#e0a8ff", "#8cd0ff"] });
+        this.vfx.ring(cx, cy, { color: "#b452f0", maxR: 180, life: 0.7, thickness: 2 });
+        this.vfx.ring(cx, cy, { color: "#3aa8f0", maxR: 130, life: 0.7, thickness: 2 });
         this.shakeTheater(10);
       } else if (card.rarity === "super") {
-        this.vfx.flashScreen("#e8b8ff", 0.35);
-        this.vfx.burst(cx, cy, { palette: ELEMENT_PALETTE.Neutral, count: 50, speed: 320 });
-        this.vfx.ring(cx, cy, { color: "#d58cff", maxR: 120 });
+        this.vfx.flashScreen("#ffe0a0", 0.35);
+        this.vfx.burst(cx, cy, { palette: ELEMENT_PALETTE.Gold, count: 50, speed: 320 });
+        this.vfx.ring(cx, cy, { color: "#ffa21a", maxR: 120 });
         this.shakeTheater(5);
       } else if (card.rarity === "rare") {
         this.vfx.burst(cx, cy, { palette: ELEMENT_PALETTE.Water, count: 26, speed: 240 });
       } else {
-        this.vfx.burst(cx, cy, { palette: ELEMENT_PALETTE.Earth, count: 10, speed: 150 });
+        this.vfx.burst(cx, cy, { palette: ["#e0e0e6", "#a8a8b0", "#6c6c74"], count: 10, speed: 150 });
       }
       const inner = slot.querySelector(".flip-inner");
       const done = () => slot.classList.add("settled");
@@ -267,14 +282,16 @@ export class BoosterShop {
       this.checkDone();
     };
     // pausa dramática antes das raras
-    if ((card.rarity === "legend" || card.rarity === "super") && !juice.reduced) {
+    const big = card.rarityInfo.order >= RARITY.super.order;
+    if (big && !juice.reduced) {
       slot.dataset.flipping = "1";
-      sound.playAnticipation(card.rarity === "legend" ? 2 : 1);
+      const level = card.rarityInfo.order - 1; // SR 1 · UR 2 · SEC 3
+      sound.playAnticipation(level);
       const g = gsap();
       if (g) {
         g.timeline({ onComplete: () => { settle(slot); doFlip(); } })
           .to(slot, { y: -14, duration: 0.18, ease: "power2.out" })
-          .to(slot, { x: 3, duration: 0.04, repeat: card.rarity === "legend" ? 9 : 5, yoyo: true })
+          .to(slot, { x: 3, duration: 0.04, repeat: [0, 5, 9, 15][level] || 5, yoyo: true })
           .to(slot, { y: 0, x: 0, duration: 0.1 });
         return;
       }
@@ -316,7 +333,7 @@ export class BoosterShop {
       // cartas já estão na coleção; fechar só pula a revelação
     }
     this.theater.classList.add("hidden");
-    this.godrays.classList.remove("legend");
+    this.godrays.classList.remove("legend", "secret");
     this.current = null;
     this.busy = false;
     this.app.onCollectionChanged();

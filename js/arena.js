@@ -15,6 +15,29 @@ import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
 const gsap = () => window.gsap || null;
 const PHASE_LABEL = { draw: "Compra", combat: "Combate", end: "Fim" };
 const SPELL_KIND_LABEL = { Magic: "Magia", Trap: "Armadilha" };
+const OTHER_SIDE = { player: "enemy", enemy: "player" };
+/** Resumo curto (cabe no cartão) de um efeito contínuo. */
+function passiveLine(eff) {
+  switch (eff.type) {
+    case "aura":
+      return `+${eff.atk || 0} ATK${eff.hp ? ` / +${eff.hp} HP` : ""} para aliados`;
+    case "negate_traps":
+      return "Armadilhas rivais não funcionam";
+    case "spellproof":
+      return "Imune a magias e armadilhas";
+    case "grave_power":
+      return `+${eff.value || 100} ATK por monstro no cemitério`;
+    case "dragon_slayer":
+      return `+${eff.value || 500} ATK por Dragão rival`;
+    case "equip_master":
+      return "Equipamentos valem o dobro";
+    default:
+      return formatEffectTitle(eff);
+  }
+}
+
+// efeitos contínuos: não emitem evento próprio, então se anunciam ao entrar em campo
+const PASSIVE_KEYWORDS = new Set(["aura", "negate_traps", "spellproof", "grave_power", "dragon_slayer", "equip_master"]);
 
 export class ArenaView {
   constructor({ engine, vfx, onInspect, onLog, holdClock }) {
@@ -27,6 +50,8 @@ export class ArenaView {
     this.deferred = new Set(); // uids que aparecem só quando a coreografia mandar
     this.moving = new Set(); // uids em animação de troca de zona
     this.hpLock = new Map(); // uid -> timestamp até quando o HP não deve ser atualizado
+    this.hiddenChips = new Set(); // "side-lane" cuja ficha de recrutamento espera a revelação
+    this.callouts = new Map();
     this.$ = (id) => document.getElementById(id);
     this.mat = this.$("mat");
     this.fxLayer = this.$("fx-layer");
@@ -95,7 +120,7 @@ export class ArenaView {
       })
       .join("");
     el.innerHTML = `
-      <div class="unit-frame">
+      <div class="unit-frame rf rar-${card.rarity}">
         <img class="card-sprite" src="${card.image}" alt="" draggable="false" />
         <div class="unit-flash"></div>
         <div class="kw-row">${kw}</div>
@@ -155,9 +180,21 @@ export class ArenaView {
     const c = this.at(unit.el);
     const pal = this.palette(element);
     if (source === "recruit") this.vfx.pillar(c.x, c.y + (c.h || 0) / 2, { palette: ELEMENT_PALETTE.Water, width: 40 });
-    if (rarity === "legend" || rarity === "super") {
-      this.vfx.ring(c.x, c.y, { color: rarity === "legend" ? "#ffcf4a" : "#d58cff", maxR: 70, life: 0.5 });
-      this.vfx.rise(c.x, c.y + 30, 70, { palette: rarity === "legend" ? ELEMENT_PALETTE.Gold : ELEMENT_PALETTE.Neutral, count: 26 });
+    if (rarity === "secret") {
+      // entrada de Deus / fusão extrema: flash, anéis prismáticos, pilar e tremor
+      this.vfx.flashScreen("#ffffff", 0.55, 0.3);
+      ["#ff5070", "#ffbe3c", "#46c8ff", "#be6eff"].forEach((color, i) =>
+        setTimeout(() => this.vfx.ring(c.x, c.y, { color, maxR: 60 + i * 30, life: 0.6, thickness: 2 }), t(i * 70))
+      );
+      this.vfx.pillar(c.x, c.y + (c.h || 0) / 2, { palette: ELEMENT_PALETTE.Gold, width: 56, life: 1 });
+      this.vfx.rise(c.x, c.y + 30, 90, { palette: ["#ff5070", "#ffbe3c", "#78f078", "#46c8ff", "#be6eff"], count: 50 });
+      shake(this.mat, 6);
+      this.holdClock?.(500);
+    } else if (rarity === "legend" || rarity === "super") {
+      const legend = rarity === "legend";
+      this.vfx.ring(c.x, c.y, { color: legend ? "#b452f0" : "#ffa21a", maxR: 70, life: 0.5 });
+      if (legend) this.vfx.ring(c.x, c.y, { color: "#3aa8f0", maxR: 50, life: 0.5 });
+      this.vfx.rise(c.x, c.y + 30, 70, { palette: legend ? ["#b452f0", "#3aa8f0", "#e0a8ff", "#8cd0ff"] : ELEMENT_PALETTE.Gold, count: 26 });
     }
     this.vfx.burst(c.x, c.y + (c.h || 0) / 3, { palette: pal, count: 14, speed: 140, gravity: 200, life: 0.45, spread: Math.PI, angle: -Math.PI / 2 });
     if (!g) return;
@@ -205,7 +242,7 @@ export class ArenaView {
       unit.equipCount = mon.equips.length;
       unit.equipRow.innerHTML = mon.equips
         .slice(-3)
-        .map((eq) => `<div class="equip-chip" title="${escapeHtml(eq.name)}"><img src="${eq.image}" alt="" /></div>`)
+        .map((eq) => `<div class="equip-chip" title="${escapeHtml(eq.name)}"><img src="${eq.artImage || eq.image}" alt="" /></div>`)
         .join("");
     }
   }
@@ -265,8 +302,9 @@ export class ArenaView {
         let html = "";
         let cls = "";
         if (!mon) {
-          if (s.pendingRecruit[lane]) {
-            html = `📣 ${escapeHtml(s.pendingRecruit[lane].name)}`;
+          if (s.pendingRecruit[lane] && !this.hiddenChips.has(`${side}-${lane}`)) {
+            const rc = s.pendingRecruit[lane];
+            html = `<img src="${rc.artImage || rc.image}" alt="" /><span><b>${escapeHtml(rc.name)}</b><small>📣 entra no próximo turno</small></span>`;
             cls = "recruit";
           } else if (s.laneBuffs[lane] > 0) html = `+${s.laneBuffs[lane]} ATK`;
           else if (s.laneBuffs[lane] < 0) {
@@ -328,6 +366,9 @@ export class ArenaView {
     this.hideCalc();
     this.hideCutin();
     this.hideBanner();
+    this.hiddenChips.clear();
+    for (const el of this.callouts.values()) el.remove();
+    this.callouts.clear();
   }
 
   // ==================== eventos ====================
@@ -422,7 +463,32 @@ export class ArenaView {
       this.syncUnit(ev.uid);
       this.appear(unit, { source: ev.source, side: found.side, rarity: ev.card.rarity, element: ev.card.element });
       sound.playSummon(ev.card.rarity);
+      if (ev.source === "recruit") {
+        sound.playRecruitEnter();
+        this.procCallout({ side: found.side, lane: found.lane, card: ev.card, keyword: "recruit", line: "Recrutado: entrou em campo!", ms: 900 });
+      } else {
+        this.introEffects(unit, ev.card, found.side, found.lane);
+      }
     }, t(ev.source === "deck" ? 150 : 40));
+  }
+
+  /** Ao entrar, as keywords da carta piscam; efeitos contínuos (que nunca "disparam") se anunciam. */
+  introEffects(unit, card, side, lane) {
+    if (!card.effects?.length) return;
+    [...unit.kwRow.querySelectorAll(".kw")].forEach((b, i) => {
+      setTimeout(() => {
+        b.classList.remove("proc");
+        void b.offsetWidth;
+        b.classList.add("proc");
+      }, t(260 + i * 140));
+    });
+    const passive = card.effects.find((e) => PASSIVE_KEYWORDS.has(e.type));
+    if (passive) {
+      setTimeout(() => {
+        this.procCallout({ side, lane, card, keyword: passive.type, line: passiveLine(passive), ms: 1100, tone: "passive" });
+        sound.playKeyword(passive.type);
+      }, t(320));
+    }
   }
 
   flyCard(fromEl, toEl, { back = false, img = null, duration = 200, onDone = null } = {}) {
@@ -809,50 +875,164 @@ export class ArenaView {
     }, t(delay));
   }
 
+  // ==================== keywords ====================
+
+  /** Texto curto do cartão de ativação: o que o efeito FEZ agora. */
+  keywordLine(ev) {
+    switch (ev.keyword) {
+      case "recruit":
+        return ev.found ? `Busca o ${ev.typePt} mais forte do deck` : `Nenhum ${ev.typePt} no deck`;
+      case "sturdy":
+        return "Resistiu ao golpe com 1 HP";
+      case "deathtouch":
+        return "Destruiu o alvo de uma vez";
+      case "reflect":
+        return `Devolveu ${ev.amount ?? ""} de dano`;
+      case "lifesteal":
+        return `Recuperou ${ev.amount} HP`;
+      case "fury":
+        return `Abate: +${ev.amount} ATK`;
+      case "piercing":
+        return `Descartou ${ev.amount} carta(s) do deck rival`;
+      case "negate_traps":
+        return `Anulou ${ev.card?.name || "a armadilha"}`;
+      case "direct_strike":
+        return "Atravessou: -1 carta do deck rival";
+      default:
+        return ev.text || "";
+    }
+  }
+
+  /**
+   * Cartão de ativação: art de quem ativou + ícone/nome da keyword + o que aconteceu.
+   * Fica preso à zona (acima no seu lado, abaixo no rival) e some sozinho.
+   */
+  procCallout({ side, lane, card, keyword, line, ms = 1000, tone = "" }) {
+    const zone = this.zones[side]?.[lane];
+    if (!zone || !card) return;
+    const meta = KEYWORD_META[keyword] || { icon: "✦", name: keyword };
+    const key = `${side}-${lane}`;
+    this.callouts = this.callouts || new Map();
+    this.callouts.get(key)?.remove();
+    const el = document.createElement("div");
+    el.className = `proc-callout side-${side} kw-${keyword} ${tone}`;
+    el.innerHTML = `
+      <img class="callout-art" src="${card.artImage || card.image}" alt="" />
+      <div class="callout-text">
+        <div class="callout-title"><span class="callout-icon">${meta.icon}</span> ${escapeHtml(meta.name)}</div>
+        <div class="callout-card">${escapeHtml(card.name)}</div>
+        <div class="callout-line">${escapeHtml(line)}</div>
+      </div>`;
+    this.fxLayer.appendChild(el);
+    this.callouts.set(key, el);
+    const c = this.at(zone);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const maxX = this.mat.clientWidth - w - 4;
+    const left = Math.max(4, Math.min(maxX, Math.round(c.x - w / 2)));
+    const top = side === "player" ? Math.round(c.top - h + 10) : Math.round(c.top + c.h - 10);
+    el.style.left = `${left}px`;
+    el.style.top = `${Math.max(2, top)}px`;
+    const g = gsap();
+    // piso em tempo real: a 4x o duelo acelera, mas o texto do efeito continua legível
+    const lifeMs = Math.max(t(juice.speed >= 4 ? ms * 0.7 : ms), Math.min(ms, 650));
+    const remove = () => {
+      if (this.callouts.get(key) === el) this.callouts.delete(key);
+      el.remove();
+    };
+    if (!g) {
+      setTimeout(remove, lifeMs);
+      return el;
+    }
+    const dy = side === "player" ? 10 : -10;
+    g.timeline({ onComplete: remove })
+      .fromTo(el, { y: dy, opacity: 0 }, { y: 0, opacity: 1, duration: t(140) / 1000, ease: "back.out(2)", onComplete: () => settle(el, "transform") })
+      .to(el, { opacity: 0, y: -dy / 2, duration: t(200) / 1000, delay: lifeMs / 1000 });
+    return el;
+  }
+
+  /** Cópia fantasma do sprite (para quem já saiu de campo, como o Sangan ao morrer). */
+  ghost(card, zone, side) {
+    const g = gsap();
+    if (!g || juice.reduced || !zone || !card) return;
+    const el = document.createElement("div");
+    el.className = "ghost-card";
+    el.innerHTML = `<img class="card-sprite" src="${card.image}" alt="" />`;
+    this.fxLayer.appendChild(el);
+    const c = this.at(zone);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const dir = side === "player" ? -1 : 1;
+    g.timeline({ onComplete: () => el.remove() })
+      .fromTo(el, { x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), opacity: 0 }, { opacity: 0.75, duration: t(160) / 1000 })
+      .to(el, { y: Math.round(c.y - h / 2 + 16 * dir), duration: t(420) / 1000, ease: "sine.out" }, "<")
+      .to(el, { opacity: 0, duration: t(260) / 1000 });
+  }
+
   onKeyword(ev) {
+    if (ev.keyword === "recruit") return this.onRecruit(ev);
     const unit = ev.uid != null ? this.units.get(ev.uid) : null;
     const zone = this.zones[ev.side]?.[ev.lane];
     const anchor = unit ? unit.el.querySelector(".unit-frame") : zone;
     if (!anchor) return;
     const c = this.at(anchor);
+    const srcCard = ev.keyword === "negate_traps" ? this.findMon(this.engine.state, ev.uid)?.mon.card || unit?.card : null;
+    const owner = unit ? this.findMon(this.engine.state, unit.uid)?.mon.card : null;
     const badge = unit?.kwRow.querySelector(`[data-kw="${ev.keyword}"]`);
     if (badge) {
       badge.classList.remove("proc");
       void badge.offsetWidth;
       badge.classList.add("proc");
     }
-    const delay = ev.keyword === "recruit" ? 380 : 120;
+    if (unit) {
+      unit.el.classList.remove("kw-glow");
+      void unit.el.offsetWidth;
+      unit.el.classList.add("kw-glow");
+    }
+    // quem ativou: em reflect/sturdy/deathtouch o evento aponta para o alvo, então buscamos o dono certo
+    const activator = this.keywordOwner(ev) || owner || srcCard;
+    const big = ["negate_traps", "piercing", "direct_strike", "sturdy", "deathtouch", "reflect"].includes(ev.keyword);
     setTimeout(() => {
-      if (ev.pop) this.pop(anchor, ev.pop, "kw", 0, { rise: 60 });
+      if (activator) this.procCallout({ side: this.keywordOwnerSide(ev), lane: ev.lane, card: activator, keyword: ev.keyword, line: this.keywordLine(ev), ms: big ? 1000 : 750 });
+      else if (ev.pop) this.pop(anchor, ev.pop, "kw", 0, { rise: 60 });
       sound.playKeyword(ev.keyword);
       switch (ev.keyword) {
         case "sturdy":
           this.vfx.ring(c.x, c.y, { color: "#ffd65a", maxR: 52, thickness: 2 });
+          this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Gold, count: 18, speed: 160 });
+          this.pop(anchor, "1 HP", "kw", 1, { rise: 40 });
           break;
         case "deathtouch":
           this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Shadow, count: 30, speed: 200 });
+          this.pop(anchor, "☠", "dmg", 2, { rise: 30 });
           break;
-        case "reflect":
+        case "reflect": {
           this.vfx.ring(c.x, c.y, { color: "#8fdcff", maxR: 48, thickness: 2 });
+          const from = this.zones[OTHER_SIDE[ev.side]]?.[ev.lane];
+          if (from) this.vfx.projectile(this.at(from), c, { palette: ELEMENT_PALETTE.Water, duration: t(200) / 1000, size: 2 });
+          if (ev.amount) this.pop(anchor, `-${ev.amount}`, "dmg", tierOf(ev.amount), { delay: 200 });
           break;
+        }
         case "lifesteal":
           this.vfx.rise(c.x, c.y + 30, 60, { palette: ELEMENT_PALETTE.Blood, count: 18 });
+          this.pop(anchor, `+${ev.amount}`, "heal", tierOf(ev.amount), { rise: 50 });
           break;
         case "fury":
           this.vfx.rise(c.x, c.y + 30, 70, { palette: ELEMENT_PALETTE.Fire, count: 24 });
+          this.pop(anchor, `+${ev.amount} ATK`, "buff", 1, { rise: 50 });
           break;
         case "piercing": {
-          const target = this.piles[ev.side === "player" ? "enemy" : "player"].deck;
-          this.vfx.projectile(c, this.at(target), { palette: ELEMENT_PALETTE.Gold, duration: t(220) / 1000, size: 2, onHit: () => this.pulsePile(target) });
+          const target = this.piles[OTHER_SIDE[ev.side]].deck;
+          for (let i = 0; i < Math.min(3, ev.amount || 1); i++) {
+            setTimeout(() => this.vfx.projectile(c, this.at(target), { palette: ELEMENT_PALETTE.Gold, duration: t(220) / 1000, size: 2, onHit: () => this.pulsePile(target) }), t(i * 90));
+          }
           break;
         }
-        case "recruit":
-          this.vfx.ring(c.x, c.y, { color: "#a6f0ff", maxR: 44 });
-          break;
         case "negate_traps":
           this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Neutral, count: 26, speed: 220 });
           this.vfx.ring(c.x, c.y, { color: "#ff5a4f", maxR: 70, thickness: 2 });
           this.vfx.flashScreen("#2a0010", 0.25);
+          this.hideCutin();
           break;
         case "direct_strike":
           this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Shadow, count: 16, speed: 150 });
@@ -860,7 +1040,108 @@ export class ArenaView {
         default:
           break;
       }
-    }, t(delay));
+    }, t(120));
+  }
+
+  /** Lado do monstro que TEM a keyword (sturdy/deathtouch chegam com o lado do alvo). */
+  keywordOwnerSide(ev) {
+    if (ev.keyword === "deathtouch" || ev.keyword === "reflect") return OTHER_SIDE[ev.side];
+    return ev.side;
+  }
+
+  keywordOwner(ev) {
+    const state = this.engine.state;
+    const side = this.keywordOwnerSide(ev);
+    if (ev.keyword === "reflect") return state?.[OTHER_SIDE[ev.side]]?.zones[ev.lane]?.card || null;
+    if (ev.keyword === "negate_traps") {
+      const z = state?.[ev.side]?.zones[ev.lane];
+      return z?.card || null;
+    }
+    return state?.[side]?.zones[ev.lane]?.card || null;
+  }
+
+  /**
+   * 📣 Recrutar em 4 batidas: cartão do efeito → fantasma de quem morreu aponta para o deck →
+   * carta sai do deck e se revela → encolhe na ficha "entra no próximo turno".
+   */
+  onRecruit(ev) {
+    const { side, lane } = ev;
+    const zone = this.zones[side][lane];
+    const deck = this.piles[side].deck;
+    const key = `${side}-${lane}`;
+    if (ev.found) this.hiddenChips.add(key);
+    this.holdClock?.(ev.found ? 1500 : 800);
+    setTimeout(() => {
+      this.procCallout({ side, lane, card: ev.sourceCard, keyword: "recruit", line: this.keywordLine(ev), ms: ev.found ? 1500 : 1100, tone: ev.found ? "" : "fail" });
+      sound.playKeyword("recruit");
+      this.ghost(ev.sourceCard, zone, side);
+      const zc = this.at(zone);
+      const dc = this.at(deck);
+      this.vfx.elementLink(zc, dc, { palette: ELEMENT_PALETTE.Water, life: 0.6 });
+      this.vfx.runeCircle(dc.x, dc.y, { palette: ELEMENT_PALETTE.Water, radius: 30, life: 0.8 });
+      this.pulsePile(deck);
+      if (!ev.found) {
+        setTimeout(() => {
+          this.pop(deck, "✖ nada", "info", 0);
+          sound.playError();
+          const g = gsap();
+          if (g && !juice.reduced) g.timeline({ onComplete: () => settle(deck) }).to(deck, { x: 3, duration: 0.05, repeat: 3, yoyo: true }).to(deck, { x: 0, duration: 0.05 });
+        }, t(380));
+        return;
+      }
+      setTimeout(() => this.revealSearch(ev.card, deck, zone, side, () => {
+        this.hiddenChips.delete(key);
+        this.sync(this.engine.state);
+        const chip = zone.querySelector(".zone-chip");
+        if (chip) {
+          chip.classList.remove("bump-in");
+          void chip.offsetWidth;
+          chip.classList.add("bump-in");
+        }
+      }), t(360));
+    }, t(380));
+  }
+
+  /** Carta virada sai do deck, para sobre a zona, vira revelando o achado e desce para a ficha. */
+  revealSearch(card, deckEl, zoneEl, side, onDone) {
+    const g = gsap();
+    if (!g || juice.reduced) {
+      this.pop(zoneEl, `🔎 ${card.name}`, "info", 0);
+      onDone();
+      return;
+    }
+    sound.playRecruitSearch();
+    const el = document.createElement("div");
+    el.className = "search-card";
+    el.innerHTML = `<div class="search-back"></div><img class="card-sprite search-front" src="${card.image}" alt="" />`;
+    this.fxLayer.appendChild(el);
+    const a = this.at(deckEl);
+    const b = this.at(zoneEl);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const lift = side === "player" ? -18 : 18;
+    const front = el.querySelector(".search-front");
+    const back = el.querySelector(".search-back");
+    g.timeline({
+      onComplete: () => {
+        el.remove();
+        onDone();
+      },
+    })
+      .fromTo(el, { x: Math.round(a.x - w / 2), y: Math.round(a.y - h / 2), rotation: -10 }, { x: Math.round(b.x - w / 2), y: Math.round(b.y - h / 2 + lift), rotation: 0, duration: t(300) / 1000, ease: "power2.out" })
+      .to(el, { scaleX: 0, duration: t(90) / 1000, ease: "power1.in" })
+      .add(() => {
+        back.style.display = "none";
+        front.style.display = "block";
+        sound.playRecruitFound(card.rarity);
+        const c = this.at(el);
+        this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Water, count: 22, speed: 180 });
+        this.vfx.ring(c.x, c.y, { color: "#a6f0ff", maxR: 46 });
+        popText(this.fxLayer, { x: c.x, y: c.top - 10 }, `🔎 ${card.name}`, "info", 0, { rise: 26 });
+      })
+      .to(el, { scaleX: 1, duration: t(110) / 1000, ease: "back.out(2)" })
+      .to({}, { duration: Math.max(t(420), 280) / 1000 })
+      .to(el, { y: Math.round(b.y - h / 2 + lift * -0.4), scale: 0.4, opacity: 0, duration: t(220) / 1000, ease: "power2.in" });
   }
 
   onDirect(ev) {

@@ -7,6 +7,7 @@
 import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, autoBuildDeck } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
+import { rarityIcon } from "./cardFrame.js";
 import { escapeHtml, formatNum, settle } from "./fx.js";
 
 const gsap = () => window.gsap || null;
@@ -244,7 +245,7 @@ export class CollectionView {
           const left = owned - (counts[c.id] || 0);
           return `
             <button class="tile rar-${c.rarity}${left <= 0 ? " maxed" : ""}" data-id="${c.id}" title="${escapeHtml(c.name)} — clique para pôr no deck, botão direito para detalhes">
-              <i class="tile-rar r-${c.rarity}" aria-hidden="true"></i>
+              <span class="tile-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
               <span class="tile-qty">${left}</span>
               <img class="card-sprite" src="${c.image}" alt="" loading="lazy" />
               <span class="tile-name">${escapeHtml(c.name)}</span>
@@ -301,7 +302,7 @@ export class CollectionView {
           if (isNew) this.shownNew.add(c.id);
           return `
             <button class="tile rar-${c.rarity}${qty ? "" : " locked"}${isNew ? " is-new" : ""}" data-id="${c.id}" title="${qty ? escapeHtml(c.name) : "Ainda não obtida"}">
-              <i class="tile-rar r-${c.rarity}" aria-hidden="true"></i>
+              <span class="tile-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
               ${qty ? `<span class="tile-qty">×${qty}</span>` : ""}
               <img class="card-sprite" src="${c.image}" alt="" loading="lazy" />
               <span class="tile-name">${qty ? escapeHtml(c.name) : "???"}</span>
@@ -338,16 +339,16 @@ export class CollectionView {
     }
     const known = qty > 0;
     const frame = this.$("inspect-frame");
-    frame.className = `inspect-frame rar-${c.rarity}`;
+    frame.className = `inspect-frame rf rar-${c.rarity}`;
     const img = this.$("inspect-img");
     img.src = c.image;
     img.alt = c.name;
     img.classList.toggle("silhouette", !known);
-    this.$("inspect-rarity").innerHTML = `<span class="r-${c.rarity}">${c.rarityInfo.label}</span>`;
+    this.$("inspect-rarity").innerHTML = `${rarityIcon(c.rarity, c.rarityInfo.label)} <span class="r-${c.rarity}">${c.rarityInfo.label}</span>`;
     this.$("inspect-owned").textContent = known ? `Você tem ${qty} cópia(s)` : "Ainda não obtida";
     this.$("inspect-name").textContent = c.name;
 
-    const tags = [`<span class="chip">#${c.id}</span>`, `<span class="chip">${CAT_PT[c.category]}</span>`];
+    const tags = [`<span class="chip">#${c.id}</span>`, `<span class="chip frame-chip frame-${c.frame || "normal"}">${c.frameInfo?.label || CAT_PT[c.category]}</span>`];
     if (c.isMonster) {
       tags.push(`<span class="chip">${c.elementInfo?.icon || ""} ${c.elementInfo?.label || c.element}</span>`);
       tags.push(`<span class="chip">${escapeHtml(c.monsterTypePt)}</span>`);

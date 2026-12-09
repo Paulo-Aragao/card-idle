@@ -11,6 +11,7 @@ import { ArenaView } from "./arena.js";
 import { BoosterShop } from "./boosters.js";
 import { CollectionView } from "./collection.js";
 import { GameUI } from "./ui.js";
+import { buildCardImages } from "./cardFrame.js";
 import { sound } from "./sound.js";
 import { initPerfectPixel, getCell } from "./pixel.js";
 import { juice, setSpeed, t } from "./fx.js";
@@ -26,6 +27,8 @@ class SacredCardsIdleApp {
     try {
       status.textContent = "Embaralhando 900 cartas…";
       this.cardDb = await loadCardDatabase();
+      status.textContent = "Montando as molduras…";
+      await buildCardImages(this.cardDb.list);
     } catch (err) {
       console.error(err);
       status.textContent = "Não consegui ler cards.json. Abra o jogo por um servidor local (python -m http.server 8080).";
@@ -79,6 +82,9 @@ class SacredCardsIdleApp {
         this.arena.sync(this.engine.state);
       }
     });
+
+    // gancho de depuração/teste: só existe com ?debug na URL
+    if (new URLSearchParams(location.search).has("debug")) window.sacredDebug = this;
 
     const offline = isNew ? null : this.computeOffline();
     this.persist();

@@ -201,7 +201,7 @@ export class GameUI {
       [`${s.winStreak}`, `Sequência · recorde ${s.bestStreak}`],
       [`${formatNum(s.stats.kills)}`, "Monstros destruídos"],
       [`${s.stats.packsOpened}`, "Pacotes abertos"],
-      [`${s.stats.legendsPulled}`, "Lendárias tiradas"],
+      [`${s.stats.legendsPulled}`, "UR/SEC tiradas"],
       [`${s.stats.crafted}`, "Cartas criadas"],
     ];
     this.$("duel-stats").innerHTML = items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");

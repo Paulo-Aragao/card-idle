@@ -14,6 +14,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
   # Abrir: http://localhost:8080
   ```
 - **Pipeline de dados (Python):** [extract_cards.py](file:///E:/Projetos/Web/ygo-like/extract_cards.py) recorta as 9 folhas `Cards <início>-<fim>.png` em `cards/001.png`..`cards/900.png` (`28 × 32` px) e gera `cards.json` cruzando Yugipedia + YGOProDeck API.
+- **Pipeline de arte (Python):** [build_art.py](file:///E:/Projetos/Web/ygo-like/build_art.py) recorta só a ilustração `22 × 22` (x=3..24, y=3..24) de cada `cards/NNN.png` para `art/NNN.png` + `art/atlas.png` (30 colunas, carregado pelo jogo numa requisição) e converte os ícones `ui/raritys/{N,R,SR,UR}.png` em pixel art `18 × 9` e desenha o SEC no mesmo estilo (`ui/raritys/px/{common,rare,super,legend,secret}.png`). Rode `python build_art.py` sempre que mudar uma folha de `cards/`.
 
 ---
 
@@ -36,16 +37,20 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `js/vfx.js` | Canvas 2D (`ArenaVFX`) com partículas alinhadas à grade física: raios, vórtice, pilar, runa, projétil, shatter do próprio sprite, confete. Descarta efeitos antigos após lacuna de frames e não cria nada com a aba oculta. |
 | `js/sound.js` | Sintetizador Web Audio (`sound`): SFX por categoria/raridade/keyword e música chiptune, com `canPlay()` contra spam. |
 | `js/storage.js` | `localStorage` (`sacred_cards_idle_save_v1`, `version: 2`), `loadSave()` → `{ save, isNew }`, sanitização com defaults, Exportar/Importar Base64. |
-| `cards.json` + `cards/*.png` | Banco com 900 cartas + 900 sprites pixel art `28 × 32` px. |
+| `js/cardFrame.js` | Monta cada carta 28×32 no boot: art do atlas + moldura pixel art desenhada por tipo **no jogo** (`frameTypeOf`: efeito em `effectsData.js` ⇒ laranja; senão Normal/Fusão/Ritual do TCG; Magia; Armadilha) + gemas de elemento e raridade. Gera `card.image` (carta montada) e `card.artImage` (só a ilustração). `rarityIcon()` devolve o ícone pixel art. |
+| `cards.json` + `cards/*.png` | Banco com 900 cartas + 900 folhas originais `28 × 32` (fonte do pipeline e fallback se o atlas não carregar). |
+| `art/` + `ui/raritys/px/` | Gerados por `build_art.py`: ilustrações 22×22, atlas e ícones de raridade pixel art. |
 
 ---
 
 ## 3. Decisões Fechadas e Invariantes (NÃO VIOLAR)
 
 ### 3.1 Identidade Visual & Perfect Pixel (`main`)
-- **Somente Pixel Art na `main`:** Monstros, magias e armadilhas usam exclusivamente `cards/001.png`..`cards/900.png`. Não introduza sprites separados de monstros nem troque para artes cropped/HD na `main` *(o experimento com `image_url_cropped` está isolado na branch `feat/cropped-art-test`)*.
-- **Ordem obrigatória do CSS `image-rendering`:** Em `.card-sprite` e `.equip-chip img`, **`image-rendering: pixelated;` DEVE sempre ser a última declaração** (depois de `-moz-crisp-edges`). Nunca coloque `image-rendering: crisp-edges` depois de `pixelated`, pois o Chromium sobrescreve e borra os sprites.
+- **Somente Pixel Art na `main`:** As ilustrações vêm exclusivamente das folhas `cards/001.png`..`cards/900.png` (recortadas por `build_art.py`); a moldura é desenhada pelo jogo em `js/cardFrame.js` e a carta final continua `28 × 32`. Não introduza sprites separados de monstros nem troque para artes cropped/HD na `main` *(o experimento com `image_url_cropped` está isolado na branch `feat/cropped-art-test`)*.
+- **Ordem obrigatória do CSS `image-rendering`:** Em `.card-sprite`, `.equip-chip img` e `.rar-icon`, **`image-rendering: pixelated;` DEVE sempre ser a última declaração** (depois de `-moz-crisp-edges`). Nunca coloque `image-rendering: crisp-edges` depois de `pixelated`, pois o Chromium sobrescreve e borra os sprites.
 - **Múltiplos inteiros obrigatórios (0 mixels):** Nunca use tamanhos fracionados (ex.: `2.5x = 70×80`, `3.5x = 98×112` ou `22×25`) em sprites de carta. Use sempre as variáveis CSS `--pp-w1..4` / `--pp-h1..4` calculadas por `syncPerfectPixelScale()` em `js/pixel.js` com base em `window.devicePixelRatio`.
+
+- **Raridade = cor do ícone:** N cinza, R azul, SR dourado/laranja, UR azul+roxo, SEC prisma. Use a classe `.rf rar-<raridade>` (borda/aura animada) e os tokens `--r-*` de `styles.css`; não invente cores novas por tela. SEC é `atk >= SECRET_ATK` (4000) em `computeRarity()`.
 
 ### 3.2 Layout "Segunda Tela"
 - A Arena de Combate **nunca** deve ser desmontada ou pausada automaticamente ao trocar de aba (`Duelo`, `Boosters`, `Deck`, `Dex`) ou ao abrir o Teatro Full-Screen de Boosters.

@@ -44,10 +44,15 @@
   --el-water: #3aa0ff;
   --el-neutral: #b58cff;
   /* raridade */
-  --r-common: #b9a888;
-  --r-rare: #5cc8ff;
-  --r-super: #d58cff;
-  --r-legend: #ffcf4a;
+  /* raridade = cores dos ícones N / R / SR / UR / SEC */
+  --r-common: #a8a8b0;
+  --r-rare: #2f8cff;
+  --r-super: #ffa21a;
+  --r-super-hi: #ffd25a;
+  --r-legend: #b452f0;
+  --r-legend-2: #3aa8f0;
+  --r-secret: #ff5ab4;
+  --r-prism: #ff5070, #ffbe3c, #78f078, #46c8ff, #be6eff, #ff5ac8, #ff5070;
 
   --font-ui: "Pixelify Sans", "Courier New", monospace;
   --font-text: "VT323", "Consolas", monospace;
@@ -91,7 +96,8 @@ button { cursor: pointer; background: none; border: 0; }
    Sprites — Perfect Pixel (image-rendering: pixelated SEMPRE por último!)
    -------------------------------------------------------------------------- */
 .card-sprite,
-.equip-chip img {
+.equip-chip img,
+.rar-icon {
   image-rendering: -moz-crisp-edges;
   image-rendering: -webkit-optimize-contrast;
   image-rendering: pixelated;
@@ -354,7 +360,29 @@ textarea { width: 100%; font-family: var(--font-text); font-size: 16px; resize: 
   color: var(--buff);
 }
 .zone-chip.debuff { color: #ffb0a8; border-color: #6d1d18; }
-.zone-chip.recruit { color: #a6f0ff; border-color: #1d5b6d; animation: chip-blink 1s steps(2) infinite; }
+.zone-chip.recruit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  padding: 3px 6px 3px 3px;
+  color: #a6f0ff;
+  border: 2px dashed #3fb6d8;
+  background: rgba(8, 26, 34, 0.92);
+  box-shadow: 0 0 12px rgba(80, 210, 255, 0.35);
+}
+.zone-chip.recruit img {
+  width: calc(22 * var(--pp-t1, 1px));
+  height: calc(22 * var(--pp-t1, 1px));
+  image-rendering: pixelated;
+  animation: chip-blink 1.2s steps(2) infinite;
+}
+.zone-chip.recruit span { display: grid; line-height: 1.1; }
+.zone-chip.recruit b { color: #e6fbff; font-size: 12px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.zone-chip.recruit small { font-size: 10px; color: #7fd6f0; }
+.zone-chip.bump-in { animation: chip-in 0.35s steps(5); }
+@keyframes chip-in { 0% { transform: translate(-50%, 50%) scale(1.5); opacity: 0; } 60% { opacity: 1; } }
 @keyframes chip-blink { 50% { opacity: 0.55; } }
 
 .pile-col { display: grid; gap: 6px; justify-items: center; }
@@ -457,7 +485,7 @@ textarea { width: 100%; font-family: var(--font-text); font-size: 16px; resize: 
 .unit.wounded .unit-frame { box-shadow: 0 3px 0 #000, 0 0 0 2px rgba(255, 60, 60, 0.35); }
 .unit.adv .unit-frame { box-shadow: 0 3px 0 #000, 0 0 14px var(--el); }
 .unit.dying { pointer-events: none; }
-.unit.synergy .unit-frame { background: linear-gradient(135deg, #fff2b0, #b07a1e 50%, #ffe08a); }
+.unit.synergy .unit-frame::after { border-color: #ffe08a; box-shadow: inset 0 0 0 1px #fff2b0, 0 0 10px rgba(255, 224, 138, 0.6); }
 
 .unit-name {
   max-width: calc(var(--unit-w) + 18px);
@@ -518,7 +546,7 @@ textarea { width: 100%; font-family: var(--font-text); font-size: 16px; resize: 
 @keyframes kw-proc { 30% { transform: scale(1.5); border-color: var(--gold-hi); background: #3a2205; } }
 .equip-row { position: absolute; right: -8px; top: 6px; display: grid; gap: 2px; z-index: 3; }
 .equip-chip { padding: 1px; background: #0c1f19; border: 1px solid var(--spell); box-shadow: 0 0 6px rgba(62, 240, 180, 0.6); }
-.equip-chip img { width: var(--pp-w1); height: var(--pp-h1); }
+.equip-chip img { width: calc(22 * var(--pp-t1, 1px)); height: calc(22 * var(--pp-t1, 1px)); }
 .el-badge {
   position: absolute;
   bottom: -6px;
@@ -777,6 +805,8 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
 .pack-desc { font-family: var(--font-text); font-size: 17px; color: var(--ink-2); line-height: 1.1; min-height: 38px; }
 .pack-odds { display: flex; justify-content: center; gap: 6px; font-size: 12px; }
 .pack-odds span { padding: 0 4px; border: 1px solid currentColor; }
+.pack-odds .odd { border: 0; padding: 0; color: var(--ink-2); flex-wrap: nowrap; }
+.pack-odds { flex-wrap: wrap; }
 .pack .btn { width: 100%; }
 
 /* Deck */
@@ -829,7 +859,7 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
 .tile-name { font-size: 11px; color: var(--ink-2); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
 .tile-num { font-size: 11px; color: var(--ink-3); }
 .tile-qty { position: absolute; top: 2px; right: 3px; font-size: 12px; font-weight: 700; color: var(--gold-hi); text-shadow: 1px 1px 0 #000; }
-.tile-rar { position: absolute; top: 2px; left: 3px; width: 8px; height: 8px; }
+.tile-rar { position: absolute; top: 3px; left: 3px; line-height: 0; }
 .tile.maxed { opacity: 0.45; }
 .tile.locked .card-sprite { filter: brightness(0) contrast(0.5); opacity: 0.55; }
 .tile.locked .tile-name { color: var(--ink-3); }
@@ -845,10 +875,9 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
 }
 .r-common { background: var(--r-common); color: var(--r-common); }
 .r-rare { background: var(--r-rare); color: var(--r-rare); }
-.r-super { background: var(--r-super); color: var(--r-super); }
-.r-legend { background: var(--r-legend); color: var(--r-legend); }
-.tile.rar-legend { border-color: #6b5517; }
-.tile.rar-super { border-color: #4f2e66; }
+.r-super { background: linear-gradient(90deg, var(--r-super), var(--r-super-hi)); color: var(--r-super); }
+.r-legend { background: linear-gradient(90deg, var(--r-legend), var(--r-legend-2)); color: var(--r-legend); }
+.r-secret { background: linear-gradient(90deg, var(--r-prism)); color: var(--r-secret); }
 
 .dex-progress { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px; }
 .dex-progress .bar { width: 160px; height: 10px; background: var(--wood-900); border: 1px solid var(--gold-dk); }
@@ -874,7 +903,8 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
   pointer-events: none;
   opacity: 0.5;
 }
-.godrays.legend { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 200, 60, 0.22) 0 8deg, transparent 8deg 22deg); opacity: 1; animation-duration: 8s; }
+.godrays.legend { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(180, 82, 240, 0.24) 0 8deg, transparent 8deg 15deg, rgba(58, 168, 240, 0.22) 15deg 22deg, transparent 22deg 30deg); opacity: 1; animation-duration: 8s; }
+.godrays.secret { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 80, 112, 0.28) 0 6deg, rgba(255, 190, 60, 0.26) 6deg 12deg, rgba(120, 240, 120, 0.24) 12deg 18deg, rgba(70, 200, 255, 0.26) 18deg 24deg, rgba(190, 110, 255, 0.28) 24deg 30deg, transparent 30deg 40deg); opacity: 1; animation-duration: 4s; }
 @keyframes rays-spin { to { transform: rotate(360deg); } }
 .theater-stage { position: relative; display: grid; place-items: center; z-index: 2; perspective: 1000px; }
 .sealed-pack { outline: none; cursor: pointer; }
@@ -904,8 +934,14 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
   mix-blend-mode: screen;
   pointer-events: none;
 }
-.pack-foil.aura-super { box-shadow: 0 0 40px #d58cff, 0 20px 50px rgba(0, 0, 0, 0.7); }
-.pack-foil.aura-legend { box-shadow: 0 0 60px #ffcf4a, 0 0 120px rgba(255, 160, 40, 0.6), 0 20px 50px rgba(0, 0, 0, 0.7); }
+.pack-foil.aura-super { box-shadow: 0 0 40px var(--r-super), 0 20px 50px rgba(0, 0, 0, 0.7); }
+.pack-foil.aura-legend { box-shadow: 0 0 60px var(--r-legend), 0 0 120px rgba(58, 168, 240, 0.55), 0 20px 50px rgba(0, 0, 0, 0.7); }
+.pack-foil.aura-secret { animation: aura-prism 1.6s linear infinite; }
+@keyframes aura-prism {
+  0%, 100% { box-shadow: 0 0 60px #ff5070, 0 0 120px rgba(255, 190, 60, 0.6), 0 20px 50px rgba(0, 0, 0, 0.7); }
+  33% { box-shadow: 0 0 60px #46c8ff, 0 0 120px rgba(120, 240, 120, 0.6), 0 20px 50px rgba(0, 0, 0, 0.7); }
+  66% { box-shadow: 0 0 60px #be6eff, 0 0 120px rgba(255, 90, 200, 0.6), 0 20px 50px rgba(0, 0, 0, 0.7); }
+}
 .pack-tear { position: absolute; top: 0; left: 0; right: 0; height: 40px; background: rgba(0, 0, 0, 0.25); border-bottom: 2px dashed rgba(255, 255, 255, 0.5); }
 .pack-emblem { font-size: 72px; filter: drop-shadow(4px 4px 0 #000); }
 .pack-title { font-size: 20px; font-weight: 700; color: var(--gold-hi); text-shadow: 2px 2px 0 #000; text-align: center; padding: 0 10px; }
@@ -932,17 +968,17 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
 }
 .flip-back { background: repeating-linear-gradient(135deg, #4b2a7a 0 6px, #3a1f61 6px 12px); }
 .flip-back::after { content: "◈"; font-size: 40px; color: var(--gold); text-shadow: 3px 3px 0 #000; }
-.flip-slot.aura-rare .flip-back { box-shadow: 0 0 22px #5cc8ff; }
-.flip-slot.aura-super .flip-back { box-shadow: 0 0 30px #d58cff; animation: aura-shake 0.6s steps(3) infinite; }
-.flip-slot.aura-legend .flip-back { box-shadow: 0 0 40px #ffcf4a, 0 0 80px rgba(255, 150, 40, 0.6); animation: aura-shake 0.35s steps(3) infinite; }
+.flip-slot.aura-common .flip-back { box-shadow: 0 0 10px rgba(168, 168, 176, 0.4); }
+.flip-slot.aura-rare .flip-back { box-shadow: 0 0 22px var(--r-rare); }
+.flip-slot.aura-super .flip-back { box-shadow: 0 0 30px var(--r-super), 0 0 60px rgba(255, 210, 90, 0.4); animation: aura-shake 0.6s steps(3) infinite; }
+.flip-slot.aura-legend .flip-back { box-shadow: 0 0 40px var(--r-legend), 0 0 80px rgba(58, 168, 240, 0.6); animation: aura-shake 0.35s steps(3) infinite; }
+.flip-slot.aura-secret .flip-back { animation: aura-shake 0.25s steps(3) infinite, aura-prism 1.2s linear infinite; }
 @keyframes aura-shake { 33% { transform: translateX(-2px); } 66% { transform: translateX(2px); } }
 .flip-front { transform: rotateY(180deg); background: linear-gradient(180deg, var(--wood-600), var(--wood-900)); }
-.flip-front .card-sprite { width: var(--pp-w4); height: var(--pp-h4); border: 2px solid var(--gold-lo); }
-.flip-front.rar-rare { border-color: var(--r-rare); }
-.flip-front.rar-super { border-color: var(--r-super); box-shadow: 0 0 20px rgba(213, 140, 255, 0.5); }
-.flip-front.rar-legend { border-color: var(--r-legend); box-shadow: 0 0 30px rgba(255, 207, 74, 0.7); }
+.flip-front .card-sprite { width: var(--pp-w4); height: var(--pp-h4); }
+.flip-art { position: relative; padding: 3px; }
 .flip-name { font-size: 13px; font-weight: 700; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.flip-tag { font-size: 12px; }
+.flip-tag { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
 .flip-new { position: absolute; top: -10px; right: -10px; padding: 1px 6px; font-size: 12px; font-weight: 700; background: var(--dmg); color: #fff; border: 2px solid #fff; }
 .flip-dust { position: absolute; top: -10px; left: -10px; padding: 1px 6px; font-size: 12px; font-weight: 700; background: #1d4b6d; color: #cdf1ff; border: 2px solid #9fe6ff; }
 
@@ -971,7 +1007,7 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
 
 .inspect { display: grid; grid-template-columns: auto 1fr; gap: 18px; }
 .inspect-art { display: grid; justify-items: center; align-content: start; gap: 8px; }
-.inspect-frame { padding: 3px; background: linear-gradient(135deg, #f5d376, #6b4513 50%, #d4a13b); box-shadow: 0 0 24px var(--rar, rgba(230, 184, 76, 0.4)); }
+.inspect-frame { position: relative; padding: 3px; background: linear-gradient(135deg, #f5d376, #6b4513 50%, #d4a13b); }
 .inspect-frame .card-sprite { width: var(--pp-w4); height: var(--pp-h4); }
 .inspect-rarity { font-size: 13px; font-weight: 700; }
 .inspect-owned { font-size: 13px; color: var(--ink-2); }
@@ -1069,3 +1105,154 @@ body.is-paused .mat::after {
   z-index: 40;
   pointer-events: none;
 }
+
+/* ===== ícones de raridade pixel art (18×9 texels, escala inteira) ===== */
+.rar-icon { display: inline-block; vertical-align: middle; width: calc(18 * var(--pp-t1, 1px)); height: calc(9 * var(--pp-t1, 1px)); }
+.inspect-rarity .rar-icon, .flip-tag .rar-icon { width: calc(18 * var(--pp-t2, 2px)); height: calc(9 * var(--pp-t2, 2px)); }
+.tile-rar .rar-icon { width: calc(18 * var(--pp-t1, 1px)); height: calc(9 * var(--pp-t1, 1px)); }
+.frame-chip { border-left-width: 4px; }
+.frame-normal { border-left-color: #d9a948; }
+.frame-effect { border-left-color: #d0662a; }
+.frame-fusion { border-left-color: #8e52c4; }
+.frame-ritual { border-left-color: #3f70d2; }
+.frame-spell { border-left-color: #1a9a82; }
+.frame-trap { border-left-color: #b23c88; }
+
+/* ===== cartão de ativação de keyword ===== */
+.proc-callout {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 3px;
+  max-width: 230px;
+  background: linear-gradient(180deg, #2c1b0c, #160d05);
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 0 2px #0a0603, 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 14px rgba(255, 207, 74, 0.35);
+  pointer-events: none;
+}
+.proc-callout.side-player::after,
+.proc-callout.side-enemy::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: inherit;
+  border: inherit;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.proc-callout.side-player::after { bottom: -6px; }
+.proc-callout.side-enemy::after { top: -6px; transform: rotate(225deg); }
+.callout-art {
+  width: calc(22 * var(--pp-t2, 2px));
+  height: calc(22 * var(--pp-t2, 2px));
+  border: 2px solid #0a0603;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+.callout-text { display: grid; min-width: 0; line-height: 1.1; }
+.callout-title { font-size: 13px; font-weight: 700; color: var(--gold-hi); white-space: nowrap; }
+.callout-icon { font-size: 14px; }
+.callout-card { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.callout-line { font-family: var(--font-text); font-size: 17px; color: var(--ink); }
+.proc-callout.kw-recruit { border-color: #3fb6d8; box-shadow: 0 0 0 2px #0a0603, 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 16px rgba(80, 210, 255, 0.5); }
+.proc-callout.kw-recruit .callout-title { color: #a6f0ff; }
+.proc-callout.kw-negate_traps, .proc-callout.kw-deathtouch { border-color: #ff5a4f; }
+.proc-callout.kw-negate_traps .callout-title, .proc-callout.kw-deathtouch .callout-title { color: #ffb0a8; }
+.proc-callout.kw-lifesteal .callout-title, .proc-callout.kw-reflect .callout-title { color: #ffd0e0; }
+.proc-callout.passive { border-style: dashed; }
+.proc-callout.fail { border-color: #6b5a4a; filter: saturate(0.4); }
+
+/* fantasma de quem saiu de campo + carta buscada no deck */
+.ghost-card, .search-card { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; }
+.ghost-card .card-sprite { width: var(--pp-w3); height: var(--pp-h3); filter: sepia(1) hue-rotate(150deg) saturate(2.5) brightness(1.2); opacity: 0.85; }
+.search-card { width: calc(var(--pp-w2) + 4px); height: calc(var(--pp-h2) + 4px); }
+.search-back { width: 100%; height: 100%; background: repeating-linear-gradient(135deg, #4b2a7a 0 4px, #3a1f61 4px 8px); border: 2px solid #3fb6d8; box-shadow: 0 0 12px rgba(80, 210, 255, 0.6); }
+.search-front { display: none; width: var(--pp-w2); height: var(--pp-h2); border: 2px solid #a6f0ff; box-shadow: 0 0 16px rgba(80, 210, 255, 0.8); }
+
+/* brilho no monstro quando uma keyword dispara */
+.unit.kw-glow .unit-frame { animation: kw-glow 0.6s steps(6); }
+@keyframes kw-glow { 30% { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 18px rgba(255, 220, 120, 0.8); } }
+body.motion-reduced .unit.kw-glow .unit-frame { animation: none; }
+
+/* ==========================================================================
+   Bordas/auras por raridade (cores dos ícones) com brilho em movimento
+   .rf = moldura de raridade: o fundo de 3px vira a borda; ::before = aura externa
+   ========================================================================== */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --shine { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
+
+.rf { position: relative; isolation: isolate; }
+.rf::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow: 0 0 0 transparent;
+}
+/* N — cinza metálico, sem brilho */
+.rf.rar-common { background: linear-gradient(135deg, #e2e2e8, #6c6c74 50%, #b8b8c0); }
+/* R — azul com aura pulsando devagar */
+.rf.rar-rare { background: linear-gradient(135deg, #a8d4ff, #1450c8 50%, #4aa0ff); }
+.rf.rar-rare::before { animation: rf-glow-rare 2.6s ease-in-out infinite; }
+/* SR — dourado/laranja com faixa de luz correndo */
+.rf.rar-super {
+  background: linear-gradient(115deg, #b85a00 0%, #ffa21a calc(var(--shine) - 14%), #fff4c0 var(--shine), #ffa21a calc(var(--shine) + 14%), #b85a00 100%);
+  animation: rf-shine 2.4s linear infinite;
+}
+.rf.rar-super::before { animation: rf-glow-super 2.4s ease-in-out infinite; }
+/* UR — azul e roxo girando */
+.rf.rar-legend {
+  background: conic-gradient(from var(--ang), #3aa8f0, #b452f0, #6a2cd8, #3aa8f0, #e07cff, #8cd0ff, #3aa8f0);
+  animation: rf-spin 3.2s linear infinite;
+}
+.rf.rar-legend::before { animation: rf-glow-legend 2s ease-in-out infinite; }
+/* SEC — prisma girando rápido + aura trocando de cor */
+.rf.rar-secret {
+  background: conic-gradient(from var(--ang), var(--r-prism));
+  animation: rf-spin 1.8s linear infinite;
+}
+.rf.rar-secret::before { animation: rf-glow-secret 1.5s linear infinite; }
+
+@keyframes rf-spin { to { --ang: 360deg; } }
+@keyframes rf-shine { 0% { --shine: -40%; } 70%, 100% { --shine: 140%; } }
+@keyframes rf-glow-rare { 50% { box-shadow: 0 0 12px 1px rgba(47, 140, 255, 0.6); } }
+@keyframes rf-glow-super { 0%, 100% { box-shadow: 0 0 8px rgba(255, 162, 26, 0.45); } 50% { box-shadow: 0 0 18px 2px rgba(255, 210, 90, 0.75); } }
+@keyframes rf-glow-legend {
+  0%, 100% { box-shadow: 0 0 14px 2px rgba(180, 82, 240, 0.7), 0 0 26px rgba(58, 168, 240, 0.35); }
+  50% { box-shadow: 0 0 14px 2px rgba(58, 168, 240, 0.7), 0 0 26px rgba(180, 82, 240, 0.45); }
+}
+@keyframes rf-glow-secret {
+  0%, 100% { box-shadow: 0 0 16px 3px rgba(255, 80, 112, 0.8), 0 0 34px rgba(255, 190, 60, 0.45); }
+  25% { box-shadow: 0 0 16px 3px rgba(255, 190, 60, 0.8), 0 0 34px rgba(120, 240, 120, 0.45); }
+  50% { box-shadow: 0 0 16px 3px rgba(70, 200, 255, 0.8), 0 0 34px rgba(190, 110, 255, 0.45); }
+  75% { box-shadow: 0 0 16px 3px rgba(190, 110, 255, 0.8), 0 0 34px rgba(255, 90, 200, 0.45); }
+}
+
+/* tiles da Dex/coleção e linhas do deck: borda na cor da raridade, brilho só UR/SEC */
+.tile.rar-common { border-color: #55555c; }
+.tile.rar-rare { border-color: #1d4f9a; }
+.tile.rar-super { border-color: #b8700f; }
+.tile.rar-legend { border-color: var(--r-legend); animation: tile-glow-legend 2.4s ease-in-out infinite; }
+.tile.rar-secret { border-color: var(--r-secret); animation: tile-glow-secret 1.6s linear infinite; }
+.tile.locked { animation: none; }
+@keyframes tile-glow-legend { 0%, 100% { box-shadow: 0 0 8px rgba(180, 82, 240, 0.55); border-color: var(--r-legend); } 50% { box-shadow: 0 0 8px rgba(58, 168, 240, 0.55); border-color: var(--r-legend-2); } }
+@keyframes tile-glow-secret {
+  0%, 100% { border-color: #ff5070; box-shadow: 0 0 10px rgba(255, 80, 112, 0.6); }
+  33% { border-color: #46c8ff; box-shadow: 0 0 10px rgba(70, 200, 255, 0.6); }
+  66% { border-color: #be6eff; box-shadow: 0 0 10px rgba(190, 110, 255, 0.6); }
+}
+.deck-row.r-edge-common { border-left: 3px solid var(--r-common); }
+.deck-row.r-edge-rare { border-left: 3px solid var(--r-rare); }
+.deck-row.r-edge-super { border-left: 3px solid var(--r-super); }
+.deck-row.r-edge-legend { border-left: 3px solid var(--r-legend); }
+.deck-row.r-edge-secret { border-left: 3px solid var(--r-secret); }
+.odd { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; }
+
+/* movimento reduzido: bordas ficam estáticas (cores mantidas) */
+body.motion-reduced .rf, body.motion-reduced .rf::before, body.motion-reduced .tile { animation: none !important; }

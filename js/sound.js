@@ -146,9 +146,14 @@ class RetroSoundEngine {
   }
   playSummon(rarity = "common") {
     if (!this.canPlay("summon")) return;
-    const base = { common: 60, rare: 64, super: 67, legend: 72 }[rarity] || 60;
+    const base = { common: 60, rare: 64, super: 67, legend: 72, secret: 74 }[rarity] || 60;
     this.arp([base, base + 7, base + 12], { step: 0.04, duration: 0.07, gain: 0.26 });
-    if (rarity === "legend") this.noise({ duration: 0.4, gain: 0.25, filterFreq: 900, sweepTo: 5000 });
+    if (rarity === "legend" || rarity === "secret") this.noise({ duration: 0.4, gain: 0.25, filterFreq: 900, sweepTo: 5000 });
+    if (rarity === "secret") {
+      // fanfarra de entrada dos Deuses / fusões extremas
+      this.arp([62, 69, 74, 78, 81, 86], { type: "triangle", step: 0.07, duration: 0.22, gain: 0.32, delay: 0.12 });
+      this.tone({ type: "sawtooth", freq: NOTE(38), duration: 0.9, gain: 0.18, delay: 0.1 });
+    }
   }
   playSpell() {
     if (!this.canPlay("spell")) return;
@@ -210,10 +215,34 @@ class RetroSoundEngine {
       recruit: [[72, 79], "square"],
       direct_strike: [[81, 69], "triangle"],
       negate_traps: [[50, 50], "square"],
+      aura: [[76, 83], "triangle"],
+      spellproof: [[69, 76], "square"],
+      grave_power: [[52, 59], "sawtooth"],
+      dragon_slayer: [[62, 74], "sawtooth"],
+      equip_master: [[74, 81], "triangle"],
     };
     const [notes, type] = map[kw] || [[72, 76], "square"];
     this.arp(notes, { type, step: 0.06, duration: 0.09, gain: type === "sawtooth" ? 0.16 : 0.26 });
     if (kw === "negate_traps") this.noise({ duration: 0.2, gain: 0.3, filterFreq: 300, filterType: "lowpass" });
+  }
+
+  /** 📣 Recrutar: dedilhado rápido no deck (cartas passando) antes da revelação. */
+  playRecruitSearch() {
+    if (!this.canPlay("rec-search")) return;
+    for (let i = 0; i < 6; i++) this.noise({ duration: 0.03, delay: i * 0.045, gain: 0.16, filterFreq: 5200 - i * 400, filterType: "highpass" });
+    this.tone({ type: "triangle", freq: NOTE(67), freqEnd: NOTE(79), duration: 0.26, gain: 0.14 });
+  }
+  /** Revelação da carta encontrada: acorde que sobe mais alto quanto maior a raridade. */
+  playRecruitFound(rarity = "common") {
+    if (!this.canPlay("rec-found")) return;
+    const top = { common: 79, rare: 83, super: 86, legend: 91, secret: 96 }[rarity] || 79;
+    this.arp([67, 72, 76, top], { type: "square", step: 0.045, duration: 0.1, gain: 0.24 });
+  }
+  /** Entrada do recrutado no turno seguinte: fanfarrinha de "chegou reforço". */
+  playRecruitEnter() {
+    if (!this.canPlay("rec-enter")) return;
+    this.arp([72, 79, 84], { type: "triangle", step: 0.06, duration: 0.14, gain: 0.3 });
+    this.noise({ duration: 0.3, gain: 0.14, filterFreq: 1200, sweepTo: 5000 });
   }
 
   // ---------- magias assinatura ----------
@@ -285,6 +314,13 @@ class RetroSoundEngine {
     if (rarity === "legend") {
       this.arp([72, 76, 79, 84, 88, 91, 96], { step: 0.055, duration: 0.18, gain: 0.34 });
       this.noise({ duration: 0.8, gain: 0.25, filterFreq: 500, sweepTo: 8000 });
+    }
+    if (rarity === "secret") {
+      // acorde "prismático": duas oitavas subindo + brilho longo + grave
+      this.arp([60, 64, 67, 72, 76, 79, 84, 88, 91, 96, 100], { type: "triangle", step: 0.045, duration: 0.22, gain: 0.34 });
+      this.arp([84, 91, 96, 103], { type: "square", step: 0.09, duration: 0.2, gain: 0.16, delay: 0.5 });
+      this.noise({ duration: 1.2, gain: 0.28, filterFreq: 400, sweepTo: 9000 });
+      this.tone({ type: "sawtooth", freq: NOTE(36), duration: 1.0, gain: 0.2 });
     }
   }
   playAnticipation(level = 1) {

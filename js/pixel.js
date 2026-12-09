@@ -13,6 +13,7 @@ export function syncPerfectPixelScale() {
     const css = physPerTexel / dpr;
     root.setProperty(`--pp-w${tier}`, `${(28 * css).toFixed(4)}px`);
     root.setProperty(`--pp-h${tier}`, `${(32 * css).toFixed(4)}px`);
+    root.setProperty(`--pp-t${tier}`, `${css.toFixed(4)}px`);
     if (tier === 3) {
       root.setProperty("--pp-cell", `${css.toFixed(4)}px`);
       cellPx = css;

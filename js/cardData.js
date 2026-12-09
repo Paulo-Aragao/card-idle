@@ -51,12 +51,16 @@ export const TYPE_PT = {
  * weight = peso relativo no sorteio "normal" de um slot de booster.
  */
 export const RARITY = {
-  common: { key: "common", label: "Comum", short: "C", order: 0, craft: 15, dust: 1, color: "#b9a888" },
-  rare: { key: "rare", label: "Rara", short: "R", order: 1, craft: 40, dust: 3, color: "#5cc8ff" },
-  super: { key: "super", label: "Super Rara", short: "SR", order: 2, craft: 120, dust: 8, color: "#d58cff" },
-  legend: { key: "legend", label: "Lendária", short: "UR", order: 3, craft: 400, dust: 25, color: "#ffcf4a" },
+  // cores = ícones N (cinza) / R (azul) / SR (dourado-laranja) / UR (azul + roxo) / SEC (prisma)
+  common: { key: "common", label: "Comum", short: "N", order: 0, craft: 15, dust: 1, color: "#a8a8b0" },
+  rare: { key: "rare", label: "Rara", short: "R", order: 1, craft: 40, dust: 3, color: "#2f8cff" },
+  super: { key: "super", label: "Super Rara", short: "SR", order: 2, craft: 120, dust: 8, color: "#ffa21a" },
+  legend: { key: "legend", label: "Ultra Rara", short: "UR", order: 3, craft: 400, dust: 25, color: "#b452f0" },
+  secret: { key: "secret", label: "Secreta", short: "SEC", order: 4, craft: 1500, dust: 80, color: "#ff5ab4" },
 };
-export const RARITY_ORDER = ["common", "rare", "super", "legend"];
+export const RARITY_ORDER = ["common", "rare", "super", "legend", "secret"];
+/** SEC: monstros de ATK 4000+ (Deuses Egípcios e fusões extremas). */
+export const SECRET_ATK = 4000;
 
 /**
  * Boosters: cada slot sorteia uma raridade pelos pesos e depois uma carta dessa raridade.
@@ -70,7 +74,7 @@ export const BOOSTER_PACKS = [
     icon: "📦",
     cost: 60,
     cardsPerPack: 5,
-    weights: { common: 70, rare: 24, super: 5, legend: 1 },
+    weights: { common: 70, rare: 24, super: 5, legend: 1, secret: 0 },
     guarantee: "rare",
     desc: "5 cartas de todo o acervo. Uma Rara ou melhor garantida.",
   },
@@ -81,7 +85,7 @@ export const BOOSTER_PACKS = [
     icon: "🔥",
     cost: 150,
     cardsPerPack: 5,
-    weights: { common: 46, rare: 38, super: 13, legend: 3 },
+    weights: { common: 46, rare: 38, super: 13, legend: 3, secret: 0.15 },
     guarantee: "super",
     desc: "Mais monstros fortes. Uma Super Rara ou melhor garantida.",
   },
@@ -92,9 +96,9 @@ export const BOOSTER_PACKS = [
     icon: "👑",
     cost: 360,
     cardsPerPack: 5,
-    weights: { common: 20, rare: 42, super: 28, legend: 10 },
+    weights: { common: 20, rare: 42, super: 28, legend: 10, secret: 1.2 },
     guarantee: "legend",
-    desc: "Elite do acervo. Uma Lendária garantida.",
+    desc: "Elite do acervo. Uma Ultra Rara garantida e a melhor chance de Secreta.",
   },
 ];
 
@@ -358,6 +362,7 @@ function computeRarity(card) {
     if (["equip", "field", "ritual", "burn", "mill"].includes(k) && card.spellProfile?.atkBonus >= 700) return "super";
     return card.category === "Trap" || k === "heal" ? "common" : "rare";
   }
+  if (card.atk >= SECRET_ATK) return "secret";
   let tier = card.power >= 4800 ? 3 : card.power >= 3800 ? 2 : card.power >= 2600 ? 1 : 0;
   if (card.effects.length > 0 && tier < 3) tier += 1;
   return RARITY_ORDER[Math.min(3, tier)];
@@ -398,6 +403,7 @@ export async function loadCardDatabase() {
       image: entry.pixelart_image || `cards/${entry.tsc_id}.png`,
       category,
       rawCardType: rawCat,
+      tcgFrame: ygo?.frameType || ygo?.type || "",
       isMonster,
       isRitualSpell,
       isGameOnly: Boolean(entry.is_game_only),
@@ -632,7 +638,7 @@ export function openBoosterPack(pack, cardList, pity = { super: 0, legend: 0 }, 
   }
 
   const cards = rarities.map(pick);
-  if (cards.some((c) => c.rarity === "legend")) {
+  if (cards.some((c) => c.rarityInfo.order >= RARITY.legend.order)) {
     nextPity.legend = 0;
     nextPity.super = 0;
   } else if (cards.some((c) => c.rarity === "super")) {
