@@ -7,12 +7,17 @@
  *  3. Farm: DP por minuto em cada fase, e conferência do ganho offline
  *  4. Progressão completa: jogador virtual começa do zero, duela no motor real, compra boosters
  *     (openBoosterPack com pity real), remonta o deck com autoBuildDeck e equipa relíquias.
+ *
+ * LEGADO: modela a campanha linear antiga (fases 1..13 + Infinito), traduzida para os desafios novos
+ * por legacyWaveToKey (fase N = Nv1 do N-ésimo duelista base). A escada atual de duelistas × níveis
+ * é medida por sim/ladder.mjs (e calibrada por sim/tune_ladder.mjs).
  */
 import { loadDb } from "./lib/load.mjs";
 import { duel } from "./lib/duel.mjs";
 import { DeckLab, deckProfile, TIER_PT } from "./lib/decks.mjs";
 import { BOOSTER_PACKS, openBoosterPack, autoBuildDeck, autoPickField, buildStarterDeck, getDuelistInfo, createRng, CAMPAIGN_LENGTH, RARITY } from "../js/cardData.js";
 import { RELIC_REWARDS, relicSlotsFor, fragmentsForWin, RELIC_UPGRADE } from "../js/relicsData.js";
+import { legacyWaveToKey, migrateLegacyProgress, difficultyOf } from "../js/duelistsData.js";
 import { starCost, STARS } from "../js/rulesData.js";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
@@ -51,7 +56,7 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
   let current = 1;
   let sinceWall = 0;
 
-  const slots = () => relicSlotsFor(st.maxUnlocked - 1);
+  const slots = () => relicSlotsFor(migrateLegacyProgress({ maxUnlockedWave: st.maxUnlocked }).beaten);
   const rebuild = () => {
     const ids = autoBuildDeck(collection, db.byId);
     if (ids) deck.ids = ids;
@@ -157,12 +162,12 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
         st.maxUnlocked++;
         sinceWall = 0;
       }
-      const rid = RELIC_REWARDS[current];
+      const rid = RELIC_REWARDS[legacyWaveToKey(current)];
       if (rid && !relics.owned[rid]) {
         relics.owned[rid] = 1;
         relics.equipped.push(rid);
       }
-      relics.fragments += fragmentsForWin(current, CAMPAIGN_LENGTH);
+      relics.fragments += fragmentsForWin(difficultyOf(legacyWaveToKey(current)));
       equipRelics();
     } else {
       st.dp += consolation(r.reward);

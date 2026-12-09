@@ -135,6 +135,19 @@ export class BoosterShop {
       return;
     }
     sound.playUiClick();
+    this.openPack(pack, again);
+  }
+
+  /** Booster grátis (recompensa de Conquista): mesmo Teatro, sem cobrar DP. */
+  grantFree(packId) {
+    const pack = BOOSTER_PACKS.find((p) => p.id === packId);
+    if (!pack) return false;
+    this.busy = false;
+    this.openPack(pack);
+    return true;
+  }
+
+  openPack(pack, again = false) {
     const res = openBoosterPack(pack, this.app.cardDb.list, this.app.save.pity);
     this.app.save.pity = res.pity;
     const results = this.app.addCards(res.cards);

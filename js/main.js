@@ -1,10 +1,12 @@
 /**
  * Bootstrap do Sacred Cards Idle: carrega as 900 cartas, o save, liga motor ↔ arena ↔ console
- * e cuida da economia (DP, desbloqueio de fases, ganhos offline).
+ * e cuida da economia (DP, desbloqueio de desafios/duelistas secretos, ganhos offline).
  */
 
-import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField, CAMPAIGN_LENGTH } from "./cardData.js";
+import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField, challengePower, playerPower } from "./cardData.js";
 import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
+import { LEVEL_FIRST_CLEAR, MAX_LEVEL, isOpen, nextChallenge, frontier, pendingReveals, parseKey, difficultyOf, challengeKey, BASE_DUELISTS } from "./duelistsData.js";
+import { loadPortraits } from "./portraits.js";
 import { maxCopies, STARS, starCost } from "./rulesData.js";
 import { GEAR_RULES, autoGear, gearUsed, gearTotal } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, rollAffix, affixScore, affixLabel, tierInfo, levelMult } from "./fieldsData.js";
@@ -18,15 +20,13 @@ import { BoosterShop } from "./boosters.js";
 import { CollectionView } from "./collection.js";
 import { GameUI } from "./ui.js";
 import { RelicView } from "./relics.js";
+import { AchievementView } from "./achievements.js";
 import { buildCardImages } from "./cardFrame.js";
 import { sound } from "./sound.js";
 import { initPerfectPixel, getCell } from "./pixel.js";
 import { juice, setSpeed, t, formatNum } from "./fx.js";
 
-const OFFLINE_CAP_MIN = 8 * 60;
-const OFFLINE_MIN_MIN = 3;
-const OFFLINE_EFFICIENCY = 0.2; // fração do DP/min de jogar ativo na maior fase vencida
-const AVG_MATCH_MIN = 1.5;
+import { OFFLINE_CAP_MIN, OFFLINE_MIN_MIN, LOW_RATE, RECENT_MAX, lossPenalty, challengeWinRate, offlineTotal } from "./economy.js";
 
 class SacredCardsIdleApp {
   async init() {
@@ -35,7 +35,7 @@ class SacredCardsIdleApp {
       status.textContent = "Embaralhando 900 cartas…";
       this.cardDb = await loadCardDatabase();
       status.textContent = "Montando as molduras…";
-      await buildCardImages(this.cardDb.list);
+      await Promise.all([buildCardImages(this.cardDb.list), loadPortraits()]);
     } catch (err) {
       console.error(err);
       status.textContent = "Não consegui ler cards.json. Abra o jogo por um servidor local (python -m http.server 8080).";
@@ -47,6 +47,7 @@ class SacredCardsIdleApp {
     this.save = save;
     this.normalizeDeckAndField();
     this.normalizeGear();
+    this.normalizeProgress(true);
     this.paused = false;
 
     this.motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -74,6 +75,7 @@ class SacredCardsIdleApp {
     this.collection = new CollectionView(this);
     this.boosters = new BoosterShop(this);
     this.relics = new RelicView(this);
+    this.achievements = new AchievementView(this);
     this.cloud = new CloudSync(this);
     this.account = new AccountView(this);
     this.market = new MarketView(this);
@@ -143,6 +145,19 @@ class SacredCardsIdleApp {
     if (!save.field) save.field = autoPickField(save.deck, save.collection, byId, (id) => this.fieldInfo(id).level);
   }
 
+  /**
+   * Coerência da campanha: secretos cujas condições já valem são revelados (em silêncio no boot)
+   * e o desafio atual precisa estar aberto (senão vai para o próximo da escada).
+   */
+  normalizeProgress(silent = false) {
+    const s = this.save;
+    const fresh = pendingReveals(s);
+    for (const slug of fresh) s.revealed[slug] = Date.now();
+    if (!isOpen(s, s.challenge)) s.challenge = nextChallenge(s) || challengeKey(BASE_DUELISTS[0].slug, 1);
+    if (!silent) for (const [i, slug] of fresh.entries()) setTimeout(() => this.ui.secretRevealed(slug), t(2600 + i * 2200));
+    return fresh;
+  }
+
   hideLoading() {
     const ov = document.getElementById("loading-overlay");
     ov.classList.add("done");
@@ -154,9 +169,36 @@ class SacredCardsIdleApp {
   startMatch() {
     this.clock.clear();
     this.ui.clearLog();
-    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck, this.playerField(), this.equippedRelics(), this.playerMods());
+    const delay = this.engine.startMatch(this.save.challenge, this.save.deck, this.playerField(), this.equippedRelics(), this.playerMods());
     this.arena.sync(this.engine.state);
+    this.ui.renderPowerStrip();
     if (!this.paused) this.clock.start(delay);
+  }
+
+  // ==================== PODER DO DECK ====================
+
+  /** Poder do rival do desafio (cache por chave em cardData). */
+  foePower(key) {
+    return challengePower(key, this.cardDb);
+  }
+
+  /** Poder do seu deck salvo (Estrelas e Equipamentos incluídos); recalcula só se deck/estrelas/equip mudaram. */
+  myPower() {
+    const s = this.save;
+    const sig = `${s.deck.join()}|${JSON.stringify(s.stars || {})}|${JSON.stringify(s.gear || {})}`;
+    if (this.powerSig !== sig) {
+      this.powerSig = sig;
+      this.powerMine = playerPower(s, this.cardDb);
+    }
+    return this.powerMine;
+  }
+
+  /** Deck, Estrelas ou Equipamentos mudaram: atualiza a faixa da arena, a campanha e o editor (nunca por tick). */
+  refreshPower() {
+    if (!this.ui) return;
+    this.ui.renderPowerStrip();
+    if (this.ui.activeTab === "duel") this.ui.renderCampaign();
+    this.collection?.renderPower?.();
   }
 
   // ==================== ESTRELAS ====================
@@ -195,6 +237,7 @@ class SacredCardsIdleApp {
     if (this.gearFree(eqId) <= 0) return { ok: false, reason: "Todas as cópias deste Equipamento já estão equipadas." };
     (this.save.gear ||= {})[monId] = [...list, eqId];
     this.persist();
+    this.refreshPower();
     return { ok: true };
   }
 
@@ -205,6 +248,7 @@ class SacredCardsIdleApp {
     if (list.length) this.save.gear[monId] = list;
     else delete this.save.gear[monId];
     this.persist();
+    this.refreshPower();
     return { ok: true, eqId };
   }
 
@@ -215,6 +259,7 @@ class SacredCardsIdleApp {
     this.save.gear = autoGear(deckIds, owned, this.cardDb.byId, (id) => this.starLevel(id));
     this.save.gearInit = true;
     this.persist();
+    this.refreshPower();
     return Object.values(this.save.gear).reduce((s, l) => s + l.length, 0);
   }
 
@@ -265,13 +310,14 @@ class SacredCardsIdleApp {
     s.stars[id] = chk.next;
     this.persist();
     this.ui.renderHud();
+    this.refreshPower();
     return chk;
   }
 
   // ==================== RELÍQUIAS ====================
 
   relicSlots() {
-    return relicSlotsFor(this.save.maxUnlockedWave - 1);
+    return relicSlotsFor(this.save.beaten);
   }
 
   equippedRelics() {
@@ -279,26 +325,36 @@ class SacredCardsIdleApp {
     return r.equipped.slice(0, this.relicSlots()).map((id) => ({ id, level: r.owned[id] || 1 }));
   }
 
-  /** 1ª vitória contra o duelista da relíquia + Fragmentos no Torneio Infinito. */
-  grantRelicRewards(wave) {
+  /**
+   * Recompensas de uma vitória: relíquia da 1ª vitória no desafio (RELIC_REWARDS), Fragmentos pela
+   * dificuldade e, na 1ª vitória de um nível ≥ 2, o bônus de DP/Fragmentos de LEVEL_FIRST_CLEAR.
+   */
+  grantChallengeRewards(key, firstClear, reward) {
     const r = this.save.relics;
     const msgs = [];
-    const id = RELIC_REWARDS[wave];
+    const id = RELIC_REWARDS[key];
     if (id && !r.owned[id]) {
       r.owned[id] = 1;
       if (r.equipped.length < this.relicSlots()) r.equipped.push(id);
       msgs.push({ relic: id });
     }
-    const frags = fragmentsForWin(wave, CAMPAIGN_LENGTH);
+    let frags = fragmentsForWin(difficultyOf(key));
+    let bonusDp = 0;
+    if (firstClear) {
+      const fc = LEVEL_FIRST_CLEAR[parseKey(key)?.level || MAX_LEVEL] || {};
+      bonusDp = Math.round((fc.dpMult || 0) * reward);
+      frags += fc.fragments || 0;
+    }
     if (frags) r.fragments += frags;
-    return { msgs, frags };
+    return { msgs, frags, bonusDp };
   }
 
-  /** Clique na campanha: troca de duelista na hora. */
-  challenge(wave) {
-    if (wave > this.save.maxUnlockedWave) return;
+  /** Clique na campanha: troca de desafio na hora (a arena nunca desmonta). */
+  challenge(key) {
+    if (!isOpen(this.save, key)) return;
     sound.playUiClick();
-    this.save.currentWave = wave;
+    this.save.challenge = key;
+    this.lossRun = { key, n: 0 };
     this.persist();
     this.arena.clearBoard();
     this.startMatch();
@@ -307,28 +363,61 @@ class SacredCardsIdleApp {
 
   onEngineEvent(ev, state) {
     // aba oculta: o duelo segue, mas sem enfileirar animações que tocariam todas ao voltar
+    if (ev.type === "match_end" && !ev.won) this.applyLossPenalty(ev);
     if (document.hidden) this.staleArena = true;
     else this.arena.handle(ev, state);
     this.ui.log(ev);
     if (ev.type === "match_end") this.onMatchResult(ev);
   }
 
+  /** Derrota custa DP (20% do prêmio da fase, mín. 10, nunca abaixo de 0). Sobrescreve o valor do motor antes da arena ler. */
+  applyLossPenalty(ev) {
+    const info = getDuelistInfo(ev.wave);
+    const penalty = Math.min(this.save.dp, lossPenalty(info.reward));
+    ev.earnedDp = -penalty;
+    ev.text = `💀 Derrota contra ${info.name} (${info.label}). ${penalty ? `-${penalty} DP.` : "Sem DP para perder."}`;
+  }
+
+  recordChallenge(key, won) {
+    const rec = (this.save.challengeRecord[key] ||= { w: 0, l: 0, recent: [] });
+    if (won) rec.w++;
+    else rec.l++;
+    rec.recent.push(won ? 1 : 0);
+    if (rec.recent.length > RECENT_MAX) rec.recent.splice(0, rec.recent.length - RECENT_MAX);
+  }
+
   onMatchResult(ev) {
     const s = this.save;
     const slotsBefore = this.relicSlots();
-    s.dp += ev.earnedDp;
+    s.dp = Math.max(0, s.dp + ev.earnedDp);
+    const key = ev.wave; // chave do desafio
+    const info = getDuelistInfo(key);
+    this.recordChallenge(key, ev.won);
+    if (!this.lossRun || this.lossRun.key !== key) this.lossRun = { key, n: 0 };
+    this.lossRun.n = ev.won ? 0 : this.lossRun.n + 1;
+    if (!ev.won && this.lossRun.n === 3) {
+      setTimeout(() => this.ui.toast(`Você perdeu 3 vezes seguidas para ${info.name} (${info.label}) — considere trocar de oponente`, "bad"), t(2400));
+    }
     s.stats.kills += ev.stats?.player?.kills || 0;
     if (ev.won) {
       s.totalWins++;
       s.winStreak++;
       s.bestStreak = Math.max(s.bestStreak, s.winStreak);
-      if (ev.wave === s.maxUnlockedWave) {
-        s.maxUnlockedWave++;
-        const next = getDuelistInfo(s.maxUnlockedWave);
-        setTimeout(() => this.ui.toast(`${next.avatar} ${next.name} quer duelar! Fase ${next.wave} liberada.`, "good"), t(1600));
+      const firstClear = !s.beaten[key];
+      const openBefore = new Set(frontier(s));
+      if (firstClear) s.beaten[key] = Date.now();
+      const reward = this.grantChallengeRewards(key, firstClear, info.reward);
+      if (reward.bonusDp) s.dp += reward.bonusDp;
+      if (firstClear) {
+        // desafios que abriram agora (próximo nível, duelistas da faixa de dificuldade, Infinito)
+        const opened = frontier(s).filter((k) => !openBefore.has(k) && k !== key);
+        const lv = parseKey(key)?.level;
+        if (reward.bonusDp) setTimeout(() => this.ui.toast(`1ª vitória no ${info.label}: +${formatNum(reward.bonusDp)} DP de bônus!`, "good"), t(2000));
+        opened.slice(0, 3).forEach((k, i) => setTimeout(() => this.ui.challengeUnlocked(k), t(1600 + i * 1500)));
+        if (lv === MAX_LEVEL && !parseKey(key)?.infinite) sound.playLevelUnlock?.();
       }
-      if (s.autoAdvance && ev.wave === s.currentWave) s.currentWave = Math.min(s.maxUnlockedWave, ev.wave + 1);
-      const reward = this.grantRelicRewards(ev.wave);
+      // avançar sozinho só na 1ª vitória: farmar um desafio já vencido não te tira dele
+      if (s.autoAdvance && firstClear && key === s.challenge) s.challenge = nextChallenge(s) || key;
       const slotsNow = this.relicSlots();
       for (const m of reward.msgs) setTimeout(() => this.ui.relicUnlocked(RELICS[m.relic]), t(2200));
       if (slotsNow > slotsBefore && !reward.msgs.length) setTimeout(() => this.ui.toast(`Novo slot de Relíquia liberado (${slotsNow}/3)!`, "good"), t(2200));
@@ -338,10 +427,17 @@ class SacredCardsIdleApp {
       s.totalLosses++;
       s.winStreak = 0;
     }
+    // secretos por vitórias/sequência/monstros destruídos/desafio vencido
+    this.normalizeProgress(false);
     this.persist();
+    this.achievements.refresh();
     // moedas saem da arena quando o banner aparece
     setTimeout(() => {
-      this.ui.coinsToHud(document.getElementById("match-banner"), ev.earnedDp);
+      if (ev.earnedDp > 0) this.ui.coinsToHud(document.getElementById("match-banner"), ev.earnedDp);
+      else {
+        this.ui.dpLoss(-ev.earnedDp);
+        this.ui.renderHud();
+      }
       this.ui.renderCampaign();
       this.boosters.updateDot();
       if (this.ui.activeTab === "shop") this.boosters.render();
@@ -461,26 +557,35 @@ class SacredCardsIdleApp {
     const s = this.save;
     const minutes = Math.min(OFFLINE_CAP_MIN, Math.floor((Date.now() - s.lastSeen) / 60000));
     if (minutes < OFFLINE_MIN_MIN || s.totalWins === 0) return null;
-    const wave = Math.max(1, s.maxUnlockedWave - 1);
-    const perMin = (getDuelistInfo(wave).reward / AVG_MATCH_MIN) * OFFLINE_EFFICIENCY;
-    const dp = Math.floor(minutes * perMin);
-    return dp > 0 ? { minutes, dp, wave } : null;
+    // vale a fase em que o jogador DEIXOU o jogo, não a maior vencida
+    const key = s.challenge;
+    const reward = getDuelistInfo(key).reward;
+    const { rate, wins, games, estimated } = challengeWinRate(s.challengeRecord, key, s.beaten);
+    const dp = offlineTotal(minutes, reward, rate);
+    return dp > 0 || rate < LOW_RATE ? { minutes, dp, key, rate, wins, games, estimated } : null;
   }
 
   collectOffline(offline, fromEl) {
     this.save.dp += offline.dp;
     this.persist();
-    this.ui.coinsToHud(fromEl, offline.dp);
+    if (offline.dp > 0) this.ui.coinsToHud(fromEl, offline.dp);
     this.boosters.updateDot();
   }
 
   onCollectionChanged() {
+    // condições de secretos por cartas/Fichário/boosters podem ter sido cumpridas
+    if (this.normalizeProgress(false).length) {
+      this.persist();
+      this.ui.renderCampaign();
+    }
     this.ui.renderHud();
     this.collection.refresh(this.ui.activeTab);
     if (this.ui.activeTab === "shop") this.boosters.render();
+    this.achievements.refresh();
   }
 
   onDeckCommitted() {
+    this.refreshPower();
     this.ui.toast("Deck salvo. Ele entra no próximo duelo.", "good");
   }
 
@@ -520,6 +625,7 @@ class SacredCardsIdleApp {
     this.save.stats.sold = (this.save.stats.sold || 0) + items.length;
     this.persistLocal();
     sound.playMarketSold();
+    this.achievements.refresh();
     for (const it of items.slice(0, 4)) {
       const name = this.cardDb.byId.get(String(it.card_id))?.name || "carta";
       this.ui.toast(`💰 ${it.from || "Alguém"} comprou ${name} por ${formatNum(it.dp)} DP.`, "good");

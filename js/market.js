@@ -101,7 +101,7 @@ export class MarketView {
         <button class="btn small" data-mk="reload" title="Atualizar">↻</button>
       </div>
       <ul class="mk-list" id="mk-list"></ul>
-      <p class="mk-note">${this.view === "buy" ? "Toque numa carta para ver os detalhes. Para vender, abra uma carta sua na Dex ou no Deck e use “Anunciar no mercado”." : "Cartas anunciadas saem da sua coleção até venderem. Cancelar devolve a carta."}</p>`;
+      <p class="mk-note">${this.view === "buy" ? "Toque numa carta para ver os detalhes. Para vender, abra uma carta sua no Fichário ou no Deck e use “Anunciar no mercado”." : "Cartas anunciadas saem da sua coleção até venderem. Cancelar devolve a carta."}</p>`;
     this.renderHead();
     this.renderList();
     if (Date.now() - this.lastLoad > 5000) this.load();
@@ -403,7 +403,8 @@ export class AccountView {
   chooseCloudSave(local, cloud) {
     const sum = (s) => {
       const cards = Object.keys(s?.collection || {}).length;
-      return `Fase ${s?.maxUnlockedWave || 1} · ${formatNum(s?.dp || 0)} DP · ${cards} cartas · ${s?.totalWins || 0} vitórias`;
+      const prog = s?.beaten ? `${Object.keys(s.beaten).length} desafios vencidos` : `Fase ${s?.maxUnlockedWave || 1}`;
+      return `${prog} · ${formatNum(s?.dp || 0)} DP · ${cards} cartas · ${s?.totalWins || 0} vitórias`;
     };
     this.choosing = true;
     this.body.innerHTML = `

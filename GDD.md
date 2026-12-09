@@ -2,10 +2,10 @@
 
 ## 1. Visão Geral
 
-**Yu-Gi-Oh! Sacred Cards Idle** é um fan game web de gênero **Idle / Auto-Battler + Colecionador de Cartas (Card Dex)** inspirado em *Yu-Gi-Oh! The Sacred Cards* (Game Boy Advance) e *PokéIdle*, com foco em alto impacto visual (*juiciness*), estética retrô GBA autêntica e progressão contínua sem backend.
+**Yu-Gi-Oh! Sacred Cards Idle** é um fan game web de gênero **Idle / Auto-Battler + Colecionador de Cartas (Fichário, antiga Card Dex)** inspirado em *Yu-Gi-Oh! The Sacred Cards* (Game Boy Advance) e *PokéIdle*, com foco em alto impacto visual (*juiciness*), estética retrô GBA autêntica e progressão contínua sem backend.
 
 ### Pilares de Design
-1. **Arena Sempre Viva ("Segunda Tela"):** O duelo nunca para enquanto o jogador gerencia seu deck, consulta a Card Dex ou abre boosters.
+1. **Arena Sempre Viva ("Segunda Tela"):** O duelo nunca para enquanto o jogador gerencia seu deck, consulta o Fichário ou abre boosters.
 2. **Estética GBA Perfect Pixel:** Todas as 900 cartas são representadas exclusivamente pelos sprites pixel art originais (`28 × 32` px) com escalonamento inteiro nítido (`1x–4x`), sem sprites separados de monstros.
 3. **Leitura Imediata & Alto Feedback (*Juice*):** Cada compra, ativação de magia, cálculo elemental, golpe, quebra de escudo ou abertura de booster tem coreografia visual (Canvas 2D + GSAP) e áudio chiptune sintetizado (Web Audio API).
 4. **Efeitos Base Reutilizáveis (Keywords):** Em vez de regras únicas e verborrágicas do TCG oficial, monstros usam um vocabulário enxuto de **Keywords** inspiradas nos seus efeitos reais, facilitando leitura rápida e criação de arquétipos de deck.
@@ -121,9 +121,11 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 
 | Ícone | Keyword | ID Técnico | Regra Exata |
 |---|---|---|---|
-| 🗡️ | **Perfurante `X`** | `piercing` | Ao derrotar um inimigo em combate, descarta `X` cartas do topo do deck adversário. |
+| 🗡️ | **Perfurante `X`** | `piercing` | Só vale se **vencer a batalha**: abateu o inimigo **e** sobreviveu à troca. Aí descarta `X` cartas do topo do deck adversário (resolvido ao fim da coluna). |
 | ☠️ | **Toque Mortífero** | `deathtouch` | Ao causar dano de combate a um monstro, destrói-o imediatamente (salvo por `Sobrevida`). |
-| 🛡️ | **Sobrevida** | `sturdy` | Ao levar golpe letal estando com `HP > 1`, resiste com **1 HP**. Com `1 HP`, morre no próximo golpe. |
+| 🛡️ | **Sobrevida** | `sturdy` | **Uma única vez por duelo**: ao levar golpe letal com `HP > 1`, resiste com **1 HP**. Depois de usada (ou com `1 HP`), morre normalmente. |
+| ⚡ | **Primeiro Golpe** | `first_strike` | Golpeia antes de receber dano, mesmo sem vantagem elemental; se abater o alvo, não leva contra-ataque. Se o rival também tem prioridade (elemento ou keyword), o golpe é simultâneo. |
+| 🚑 | **Resgate** | `rescue` | Ao morrer, ressuscita do Cemitério o **monstro mais forte do mesmo Tipo sem Resgate**; ele volta no próximo turno com **1 HP**. Todos os Rescue-ACE (#935–#944) têm Resgate. |
 | 📣 | **Recrutar (`Tipo`)** | `recruit` | Ao morrer, busca o **monstro mais forte do Tipo específico** no deck e o coloca na mesma zona no **próximo turno**. |
 | 👻 | **Ataque Direto** | `direct_strike` | Ataca o deck rival diretamente (`-1 carta`), **não causa dano ao monstro oposto**, mas **leva o ataque dele normalmente** *(se deck rival = 0, combate normalmente)*. |
 | 🪞 | **Reflexo `X%`** | `reflect` | Devolve `X%` do dano de combate recebido ao atacante. |
@@ -137,10 +139,10 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 
 ## 6. Progressão Idle, Economia e Telas
 
-1. **Campanha de Duelistas (Ondas):** 13 duelistas clássicos (*Tristan Taylor* até *Marik Ishtar*, cada um com avatar, título, cor e deck temático determinístico de 30 cartas) + **Torneio Infinito** escalável após a Fase 13 (recompensa `650 + 140 × N`).
-   - Vitórias dão **DP (Duel Points)**; as moedas saem do banner de vitória e voam até o HUD, e o contador sobe quando a última chega. Derrotas dão ~15% do DP (mín. 5).
-   - **Avançar sozinho** após vencer (opcional) e clique em qualquer fase liberada para trocar de duelista na hora. Sequência de vitórias e recorde ficam nas estatísticas.
-2. **Raridades (5):** N Comum (cinza), R Rara (azul), SR Super Rara (dourado/laranja), UR Ultra Rara (azul + roxo) e **SEC Secreta** (prisma arco-íris). Comum→UR vêm do poder (ATK+HP), com +1 degrau para quem tem keyword; magias “de tabuleiro” (Raigeki, Dark Hole, Monster Reborn, Change of Heart) são UR. **SEC = monstros com ATK 4000+**: Obelisk, Slifer, Ra, Five-Headed Dragon, Dragon Master Knight e as Blue-Eyes Ultimate Dragon (7 cartas). Ícones pixel art N / R / SR / UR / SEC (adaptados de `ui/raritys`; o SEC foi desenhado no mesmo estilo) aparecem na Dex, no deck, no inspetor, na loja e no teatro.
+1. **Campanha de Duelistas por níveis** (ver §10): 31 duelistas (13 base + 18 secretos), cada um com **5 níveis**, retrato com expressões, título, cor e deck temático determinístico de 30 cartas por nível. Depois de todos os base no Nv 5 abre o **Torneio Infinito** (pós-jogo).
+   - Vitórias dão **DP (Duel Points)**; as moedas saem do banner de vitória e voam até o HUD, e o contador sobe quando a última chega. Derrotas **custam DP**: 20% do prêmio de vitória do desafio (mín. 10, nunca abaixo de 0), com “−N DP” no banner e número vermelho no HUD (sem moedas). Cada desafio guarda o histórico (`save.challengeRecord[chave]`, últimos 10 duelos) e a campanha mostra a taxa recente (⚠ abaixo de 50%). 3 derrotas seguidas no mesmo desafio só geram um aviso.
+   - **Avançar sozinho** (opcional) leva ao próximo desafio da escada só na **1ª vitória** (farmar um desafio vencido não tira você dele). Clique em qualquer desafio liberado troca de rival na hora (a arena nunca desmonta).
+2. **Raridades (5):** N Comum (cinza), R Rara (azul), SR Super Rara (dourado/laranja), UR Ultra Rara (azul + roxo) e **SEC Secreta** (prisma arco-íris). Comum→UR vêm do poder (ATK+HP), com +1 degrau para quem tem keyword; magias “de tabuleiro” (Raigeki, Dark Hole, Monster Reborn, Change of Heart) são UR. **SEC = monstros com ATK 4000+**: Obelisk, Slifer, Ra, Five-Headed Dragon, Dragon Master Knight e as Blue-Eyes Ultimate Dragon (7 cartas). Ícones pixel art N / R / SR / UR / SEC (adaptados de `ui/raritys`; o SEC foi desenhado no mesmo estilo) aparecem no Fichário, no deck, no inspetor, na loja e no teatro.
    - **Bordas e auras seguem as cores dos ícones**, com movimento crescente: N estática, R com aura pulsando, SR com faixa de luz correndo, UR com borda azul↔roxo girando, SEC com prisma girando e aura trocando de cor. Movimento reduzido deixa tudo estático (cores mantidas). Foil nas cartas fica para depois.
    - **SEC no duelo:** entrada com flash, anéis prismáticos, pilar de luz, tremor e fanfarra própria. No teatro: pausa dramática mais longa, raios arco-íris, confete prismático e acorde de duas oitavas.
    - **Cartas montadas pelo jogo:** a ilustração 22×22 recebe uma moldura pixel art pelo tipo **no jogo**: Normal (amarela, sem keyword) e Efeito (laranja, com keyword — mesmo que seja Normal no TCG), Magia (verde-água) e Armadilha (magenta). Fusão e Ritual do TCG **não** têm moldura própria enquanto o jogo não tiver essas mecânicas. A faixa inferior traz a gema do elemento e a da raridade; SR/UR/SEC ganham cantos coloridos na cor da raridade.
@@ -150,10 +152,10 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
    - **Garantia (pity) global:** Super Rara garantida a cada 8 pacotes sem uma; Ultra Rara (ou Secreta) a cada 25. Medidores na loja mostram quanto falta.
    - Teatro (a arena segue duelando atrás): pacote foil que inclina com o mouse e brilha na cor da melhor raridade dentro (SR/UR/SEC), três puxões antes de rasgar, cartas viradas para baixo com aura da raridade, pausa dramática antes de SR/UR/SEC (mais longa quanto mais rara), raios e tremor em UR/SEC, selo **NOVA**, “Virar todas” (vira tudo de uma vez; só a melhor carta mantém a pausa dramática), **Pular abertura** (cartas aparecem já viradas, com um único estouro da melhor raridade), opção **Sempre pular** e “Abrir outro”. Clicar numa carta revelada abre o Inspetor por cima do teatro.
 4. **Mercado entre jogadores:** cópias extras ficam na coleção. Com uma conta (só nome de usuário + senha), o jogador anuncia cópias livres por DP e compra as dos outros; o DP das vendas chega sozinho, mesmo offline. Preço sugerido por raridade: 15/40/120/400/1500 DP (N→SEC). O save também fica na nuvem.
-5. **Ganhos offline:** ao voltar (após ≥ 3 min e com ao menos 1 vitória), o jogo credita 20% do DP/min da maior fase vencida, limitado a 8 h, num modal “Bem-vindo de volta”.
+5. **Ganhos offline:** ao voltar (após ≥ 3 min e com ao menos 1 vitória), o jogo credita 20% do DP/min esperado do **desafio em que o jogador deixou o jogo** (`save.challenge`): taxa de vitória recente × prêmio − (1 − taxa) × penalidade de derrota (sem histórico: 100% se já vencido, 50% se não). Total nunca negativo, teto de 8 h; o modal “Bem-vindo de volta” mostra o retrato do rival (feliz se você perde muito, preocupado se não), a taxa e avisa em vermelho se for < 50%.
 6. **Gerenciador de Deck (estilo deck editor):** o deck aparece em **grid de 30 slots** (monstros → magias → armadilhas; slots vazios tracejados) com o **slot de Campo** ao lado; a coleção fica numa **lista de busca** à direita (busca por nome/número/tipo, filtros de categoria — inclusive Campo —, elemento e ordenação; mostra “no deck/disponíveis”). Um painel de prévia mostra a carta sob o mouse (art, tipo, ATK/HP, keywords, bônus do campo). Clique adiciona/tira, **botão direito ou do meio** abre o Inspetor, e dá para **arrastar** cartas entre a lista e o deck. **Montar automático** também escolhe o campo que mais combina. O deck só é salvo com 30 cartas; o campo salva na hora.
-7. **Card Dex (`X/900`):** 60 por página, filtros em **botões** (todas/obtidas/faltando/novas e raridade por ícone), **ordenação** por Nº, ATK, HP, Poder, Tipo, Raridade ou Novas (com botão para inverter), silhuetas `???` para as não obtidas, selo NOVA e contador na aba. O Inspetor mostra keywords explicadas, atributos, contra quem o elemento vence e as ações de criar/pôr/tirar do deck.
-8. **Persistência:** auto-save no `localStorage` (`sacred_cards_idle_save_v1`, `version: 2`, saves antigos migrados com defaults) + Exportar/Importar em Base64 + Apagar progresso.
+7. **Fichário (antiga Card Dex) (`X/900`):** 60 por página, filtros em **botões** (todas/obtidas/faltando/novas e raridade por ícone), **ordenação** por Nº, ATK, HP, Poder, Tipo, Raridade ou Novas (com botão para inverter), silhuetas `???` para as não obtidas, selo NOVA e contador na aba. O Inspetor mostra keywords explicadas, atributos, contra quem o elemento vence e as ações de criar/pôr/tirar do deck.
+8. **Persistência:** auto-save no `localStorage` (`sacred_cards_idle_save_v1`, `version: 4`, saves antigos migrados com defaults — v4 converte as fases antigas em desafios, ver §10) + Exportar/Importar em Base64 + Apagar progresso.
 9. **Controles:** 1x/2x/4x (teclas 1, 2, 4), pausa (Espaço), efeitos sonoros, música chiptune, filtro LCD e movimento reduzido nas Configurações.
 
 ---
@@ -163,8 +165,8 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 - **Paleta:** Marrom mogno escuro (`#0d0704` / `#28190f`), dourado antigo (`#e6b84c` / `#fff0a8`), feltro verde-esmeralda de duelo (`#162b21`) e bordas duplas estilo menu GBA.
 - **Perfect Pixel:** `image-rendering: pixelated` (declarado por último), escalas exclusivamente inteiras (`1x=28×32`, `2x=56×64`, `3x=84×96`, `4x=112×128`) ajustadas em tempo real pelo `window.devicePixelRatio`, mais filtro opcional **📺 LCD** estilo GBA SP (AGS-101).
 - **Áudio:** Sintetizador 100% Web Audio API ([js/sound.js](file:///E:/Projetos/Web/ygo-like/js/sound.js)), sem arquivos MP3 externos, com controle separado de efeitos e música (loop chiptune em Lá menor) na barra superior.
-- **Filtro LCD em todas as cartas:** quando ligado, a grade de 1 texel vale na arena, no cut-in, no inspetor, no teatro de boosters, no deck editor e na Dex (o período da grade acompanha o tamanho de cada sprite).
-- **Cliques padronizados:** clique esquerdo numa carta sempre abre os detalhes (arena, Dex, booster revelado, deck editor). No deck editor, o **botão direito** põe (lista) ou tira (deck/campo) a carta; arrastar também funciona.
+- **Filtro LCD em todas as cartas:** quando ligado, a grade de 1 texel vale na arena, no cut-in, no inspetor, no teatro de boosters, no deck editor e no Fichário (o período da grade acompanha o tamanho de cada sprite).
+- **Cliques padronizados:** clique esquerdo numa carta sempre abre os detalhes (arena, Fichário, booster revelado, deck editor). No deck editor, o **botão direito** põe (lista) ou tira (deck/campo) a carta; arrastar também funciona.
 
 ---
 
@@ -173,9 +175,9 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 Camada de meio para fim de jogo, no espírito dos *jokers* de Balatro e parecida com o slot de Campo: fica **fora do deck**, já começa ativa e **muda regras**, não só números. A decisão do jogador é *quais* relíquias combinar com *qual* deck. Aba própria **Relíquias** no console.
 
 **Slots e obtenção** (`RELIC_REWARDS`, `relicSlotsFor` em `js/relicsData.js`)
-- 1º slot ao vencer Pegasus (Fase 10), 2º ao vencer Marik (Fase 13), 3º no Torneio Infinito 10 (fase 23).
-- 1ª vitória: Pegasus → 👁️ Olho, Kaiba (11) → ⚖️ Balança, Yugi (12) → 🔺 Enigma, Marik (13) → 🪄 Cetro. Infinito 3 → ⭕ Anel, Infinito 6 → 🗝️ Chave, Infinito 10 → 📿 Colar. Uma relíquia nova entra sozinha num slot livre.
-- Níveis 1→3 com **Fragmentos do Milênio** (1 por vitória no Torneio Infinito, +1 a cada 5 fases) + DP: Nv 2 = 5 🧩 + 600 DP, Nv 3 = 12 🧩 + 1600 DP.
+- Slots (`RELIC_SLOT_KEYS`): 1º ao vencer Pegasus Nv 1, 2º Marik Nv 1, 3º Marik Nv 5.
+- 1ª vitória: Pegasus Nv 1 → 👁️ Olho, Kaiba Nv 1 → ⚖️ Balança, Yami Yugi Nv 1 → 🔺 Enigma, Marik Nv 1 → 🪄 Cetro, Kaiba Nv 3 → ⭕ Anel, Yami Yugi Nv 4 → 🗝️ Chave, Marik Nv 5 → 📿 Colar (mesma dificuldade do Infinito 3/6/10 antigo). Uma relíquia nova entra sozinha num slot livre.
+- Níveis 1→3 com **Fragmentos do Milênio** (`fragmentsForWin(d)`: 1 por vitória acima da dificuldade 13, +1 a cada 5 pontos; +1/+2/+3 na 1ª vitória dos Nv 3/4/5) + DP: Nv 2 = 5 🧩 + 600 DP, Nv 3 = 12 🧩 + 1600 DP.
 
 **As 7 relíquias (valores Nv 1 / 2 / 3)**
 | Relíquia | Regra | Combina com |
@@ -190,7 +192,63 @@ Camada de meio para fim de jogo, no espírito dos *jokers* de Balatro e parecida
 
 **Regras técnicas**
 - Declarativo em `js/relicsData.js`; ganchos em `battleEngine.js` (`getStats`, `executeStrike`, `millDeck`, `stepDraw`, `castSpell`) leem só `relicValue(id, nível)`. O motor segue puro e emite `relics_ready` e `relic_proc`.
-- Rivais do Torneio Infinito usam relíquias (1 a partir do Inf 2, 2 no Inf 8, 3 no Inf 15; nível sobe a cada 10 fases).
+- Rivais usam relíquias pela dificuldade e pelo nível (`relicPlanFor`: no máx. nível − 2; 1 a partir de d 15, 2 de 21, 3 de 28; Nv 2 de relíquia a partir de d 23, Nv 3 de 33), as preferidas do duelista primeiro (Pegasus = Olho, Kaiba = Balança…).
 - Feedback: barra de ícones (rival no cabeçalho, sua ao lado do medidor), ícone pisca + número na unidade a cada disparo, cartão de ativação só no 1º disparo de cada relíquia no duelo, timbre próprio em `sound.playRelic`. Disparos frequentes vão só para o registro (não para o ticker).
 - Balanço (simulação headless, deck espelho fases 11–13, 300–400 duelos): Nv 1 ≈ +4 a +20 pontos, Nv 3 ≈ +10 a +35; Chave e Colar ≈ 0 em decks temáticos mas +6/+11 (mill) e +20/+29 (elementos mistos) nos decks certos. Nenhum empate (máx. 226 batidas).
 - Save: `save.relics = { owned: {id: nível}, equipped: [id…], fragments }`, sanitizado em `storage.js` (ids válidos, nível 1–3, equipadas ⊆ obtidas, ≤ 3).
+
+## 9. Conquistas e Coleções (implementado)
+
+Metas de longo prazo para quem coleciona: aba própria **Troféus** no console (rótulo curto para caber na barra do celular; título do painel "Conquistas e Coleções"). Atende ao pedido "ter os 3 Blue-Eyes; ter os monstros dos protagonistas; assinaturas dos duelistas lendários".
+
+**Tipos** (fonte única declarativa em `js/achievementsData.js`)
+- **Coleções (26):** conjuntos de cartas. Exigência = id ou lista de reimpressões (ex.: Blue-Eyes `001`/`887`, Mago Negro `035`/`865`, cujas cópias somam). `copies` exige várias unidades da mesma carta: o **Trio de Olhos Azuis** pede 3 cópias do Dragão Branco de Olhos Azuis em `save.collection`.
+  - Protagonistas: Trio de Olhos Azuis, Ases do Anime (Blue-Eyes + Mago Negro + Olhos Vermelhos), Legado dos Olhos Azuis, Mestres da Magia Negra, Olhos Vermelhos.
+  - Lendários: Deuses Egípcios, Exodia, Guerreiros Magnéticos, Guardião do Portão, Soldados do Caos, Mil Olhos, Tábua do Destino, Bestas de Cristal, Valquírias.
+  - Assinaturas: Yugi, Kaiba, Joey, Mai, Pegasus, Weevil, Rex, Mako, Bandit Keith, Espa Roba, Bakura, Marik (monstros e cartas marcantes de cada um que existem no acervo).
+- **Conquistas (20):** usam só contadores que já estão no save: cartas diferentes no Fichário (100/300/600/900), 1 de cada raridade, ter uma SEC, 10 UR diferentes, vitórias (50/250), melhor sequência (10/25), monstros destruídos (1.000), vencer Pegasus (Fase 10) e Marik (Fase 13), as 7 Relíquias, boosters abertos (10/50/200), UR/SEC tiradas (10), primeira venda no Mercado.
+
+**Recompensas**
+- DP (300 a 8.000), às vezes um **booster grátis** (abre na hora no Teatro, conta para garantia e estatísticas, sem cobrar DP) e um **título** (🎖️). O primeiro título resgatado vira o ativo; o jogador troca no seletor "Título" da aba.
+- Cada item é resgatado **uma vez**: o resgate grava `save.achievements.claimed[id] = timestamp` e salva **antes** de entregar a recompensa (clique duplo ou recarga não paga de novo).
+
+**UI e feedback**
+- Cartões de altura estável: ícone, descrição (2 linhas fixas), miniaturas das cartas do conjunto (uma por cópia exigida; as que faltam com a arte apagada, classe `silhouette` como no Inspetor; clique abre o Inspetor), barra X/Y, recompensas e botão **Resgatar**.
+- Filtros: Todas · Coleções · Assinaturas · Conquistas · Prontas (N).
+- Ponto na aba (`#ach-dot`) quando há algo para resgatar; toast especial quando um item fica pronto. Ao resgatar: fanfarra `sound.playAchievement` (maior com booster ou ≥ 1.500 DP), moedas voando até o HUD, brilho no cartão e toast.
+- Desempenho: nada roda em tick de combate. `AchievementView.refresh()` só é chamado quando a coleção muda (Teatro fechado, mercado), ao fim de cada duelo e ao vender; a lista só é montada com a aba aberta.
+
+**Regras técnicas**
+- Save: `save.achievements = { claimed: {id: timestamp}, title: id|null }`, sanitizado em `storage.js` por `sanitizeAchievements` (só ids existentes, timestamps positivos, título só se resgatado). Saves antigos ganham o default vazio.
+- Validação: `node sim/achievements_check.mjs` confere todo id de carta contra `cards.json`, reimpressões com o mesmo nome, packs válidos e `progressOf`/`isComplete` com coleções fictícias.
+
+---
+
+## 10. Duelistas, níveis e secretos (implementado)
+
+Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsData.js` (lido por `cardData.getDuelistInfo/getWaveConfig`, `main.js`, `ui.js`, `economy.js`, `relicsData.js`, `achievementsData.js`).
+
+**Desafio = `slug:nível`** (ex. `seto-kaiba:3`), chave estável no save; Torneio Infinito = `inf:N`. Cada duelista tem **5 níveis**. Dificuldade `d = rank + 2,4 × (nível − 1)` (rank 1..13 dos base, secretos em ranks intermediários). Tudo do rival sai de `d`: janela de poder das cartas (a curva das 13 fases antigas até 13; depois piso 4500 sem teto), prêmio (`rewardFor`: fases antigas até 13, depois +140/ponto), equipamentos, relíquias, nível do campo e um **bônus plano de ATK/HP** (`BONUS_CURVE`, calibrado por simulação). Cada nível ainda põe **cartas-assinatura** (`aces`, ex. Kaiba Nv 2 = Blue-Eyes, Marik Nv 5 = Rá) e, a partir do Nv 2, o campo clássico que mais combina se o duelista não tem um próprio. Decks continuam 30 cartas, máx. 3 cópias, Magias 1, sem Campo/Equipamento no deck.
+
+**Regra de desbloqueio (única):** o desafio (k, N) abre quando o duelista está revelado, o Nv N−1 dele foi vencido e a maior dificuldade já vencida é ≥ d − 1. Na prática: vencer o duelista k abre o k+1, e o Nv N+1 de k abre junto com o Nv N de k+2. A escada é monotônica por construção (mesma regra para todos). **Infinito:** abre com os 13 base no Nv 5; Torneio N tem d = 22,6 + N e os base se revezam como rival.
+
+**1ª vitória por nível** (`LEVEL_FIRST_CLEAR`): Nv 2 +1× prêmio, Nv 3 +2× e +1 Fragmento, Nv 4 +3× e +2, Nv 5 +5× e +3. Relíquias e slots ficam em desafios fixos (§8).
+
+**Duelistas base (13, ordem antiga):** Mokuba (substitui Tristan, que não tem retrato), Téa, Joey, Weevil, Rex, Mako (sem retrato no atlas: monograma "M" na cor dele), Mai, Espa Roba, Bandit Keith, Pegasus, Kaiba, Yami Yugi, Marik.
+
+**Secretos (18):** aparecem como “???” com silhueta escura do retrato e a condição com progresso. Ao cumprir: toast com o retrato saindo da silhueta (GSAP com fallback), som próprio (`playSecretReveal`) e a linha ganha cor. Condições declaradas (`unlock`): Bonz — destrua 150 monstros; Yugi Muto — abra 10 boosters; Para — vença Joey Nv 2; Solomon — 150 cartas no Fichário; Umbra — sequência de 10 vitórias; Bakura — 100 vitórias; Arkana — tenha um Mago Negro; Jaden — vença Pegasus Nv 1; Alexis — vença Jaden Nv 1; Odion — vença Kaiba Nv 1; Jessie — 3 Bestas de Cristal diferentes; Ishizu — vença Marik Nv 1; Aster — vença Jaden Nv 2; Akiza — revele 5 secretos; Yami Bakura — vença Bakura Nv 2; Shay — vença Aster Nv 1; Yami Marik — todos os base no Nv 2; Vagabond — todos os base no Nv 3. Decks temáticos só com cartas existentes.
+
+**Retratos** (`js/portraits.js`, `ui/duelists/faces.webp` + `atlas.json`, gerados por `build_duelists.py`): substituem todos os emojis de duelista (cabeçalho da arena, VS, banner de fim, campanha, toasts, modal offline). Tamanho inteiro por contexto (`--pt`), borda dupla mogno/ouro na cor do duelista, desenho suave (sem pixelated). O jogador não tem retrato. **Expressões ao vivo:** neutro; feliz quando o rival invoca SR+ ou vence; bravo quando um monstro dele morre ou leva ≥ 50% do HP num golpe; surpreso quando UR/SEC entra do seu lado; preocupado com o deck dele ≤ 8; envergonhado quando perde. Troca só a posição do fundo (zero layout) + pulinho GSAP e um blip baixo (`playPortraitMood`).
+
+**Campanha (UI):** cartão fixo do desafio atual (retrato grande, pips de nível, prêmio/penalidade, taxa, recompensa única da 1ª vitória, botão “▲ Subir para Nv N” ou a dica do que falta); lista de duelistas com retrato, “Nv x/5”, 5 pips clicáveis (vencido/aberto brilhando/bloqueado), chip “▲ Nv N”, ⚠ de taxa baixa; secretos “???”; linha do Infinito; contador “Duelistas X/31 · Nv 5: Y”. Linhas e cartão com altura fixa; no celular, 1 coluna.
+
+**Save v4:** `challenge`, `beaten {chave: ts}`, `revealed {slug: ts}`, `challengeRecord {chave: {w,l,recent}}`. Saves v1–v3 migram (`migrateLegacyProgress`): fases 1..13 vencidas → Nv 1 dos base; progresso no Infinito antigo (dificuldade 13+N) → todos os desafios base de d ≤ 13+N e os Infinitos novos equivalentes; histórico por fase vira histórico por desafio; relíquias, fragmentos e slots preservados. Secretos cujas condições já valem são revelados em silêncio no carregamento.
+
+**Calibragem** (`sim/tune_ladder.mjs` → `BONUS_CURVE`; relatório `sim/ladder.mjs` → `sim/out/ladder.md`): jogadores virtuais do zero (boosters com pity, montar automático, equipamentos, estrelas, relíquias, derrota custa DP) guardam o deck no momento em que cada desafio abre; o bônus por dificuldade é o que deixa esse deck com ~70% de vitórias (regressão isotônica, não-decrescente em d). Depois, `CHALLENGE_TUNE` (±900 por desafio, `--residual`) corrige temas fortes/fracos. Resultado (6 jogadores, 24 duelos por ponto): win% do deck no momento em que o desafio abre — mediana 79%, quartis 67–88%; 72/155 desafios na faixa 60–80% e 108/155 em 60–90%; Infinito com bônus crescente; nenhuma partida acima de 257 batidas. Ponto de atenção: com a política automática (sempre o próximo desafio, boosters no automático) a escada inteira sai em ~1,1 h a 4x — a economia (1ª vitória por nível, boosters) é generosa.
+
+### 10.1 Poses de fim de duelo e Poder do deck
+
+- **Poses (estilo Duel Links):** no banner de fim de duelo aparece a pose do RIVAL (200×200; 100×100 no celular): `lose` quando você vence (desliza, treme, perde o brilho), `win` (ou `win2` sorteada) quando você perde (slam + tremor da mesa). Também: pose `win` na revelação de secreto (sai da silhueta) e no card da campanha de um desafio já vencido, com selo "Vencido". Sem pose (Shay Obsidian, Vagabond, Mako, Torneio Infinito) usa o rosto grande. Movimento reduzido = estático; o duelo segue nos bastidores.
+- **Poder do deck** = (soma de ATK + soma de HP[DEF] dos monstros) ÷ 2. Rival: stats base + bônus fixo do desafio (`statBonus`, somado a ATK e HP de cada monstro) + Equipamentos da IA. Jogador: Estrelas + Equipamentos. Campo, Relíquias, Sinergia e Magias/Armadilhas ficam fora. Compatibilidade pela razão rival/você: ≤0,85 fácil, ≤1,15 parelho, ≤1,4 difícil, acima brutal. Aparece na faixa da arena, no card/lista da campanha e no editor de Deck.
+- **TODO(poder-magias):** somar o que cada Magia/Armadilha/Campo/Equipamento adiciona de poder ao deck (métrica por arquétipo em `spellProfile`).
+- **Calibração medida** (`node sim/power_check.mjs`, 8 decks × 175 desafios × 40 duelos): a razão prevê o win% (Spearman -0,79 geral; curva: ≤0,85 → 95–100%, 0,85–1,15 → ~55–83%, 1,15–1,4 → 19%, >1,4 → ~0%). Parelho real (win ~50%) em razão ≈ 1,09.

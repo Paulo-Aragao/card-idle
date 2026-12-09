@@ -12,3 +12,6 @@ desktop.ini
 
 # Saves exportados (dados do jogador)
 save_*.txt
+
+# fontes dos retratos (build_duelists.py gera ui/duelists/)
+ui/duelists-src/

@@ -12,7 +12,9 @@
  *   { type: "fury", value: 300, trigger: "turn" }   // 🔥 Fúria +X: ganha +X ATK por turno ("turn") ou por abate ("kill")
  *   { type: "lifesteal", value: 50 }                // 🩸 Dreno X%: cura X% do dano causado no próprio HP
  *   { type: "recruit", monsterType: "Fiend" }       // 📣 Recrutar: ao morrer, puxa o monstro mais forte desse Tipo do deck pro próximo turno
- *   { type: "direct_strike" }                       // 👻 Ataque Direto: tira 1 carta do deck rival (não dá dano no monstro, mas leva o ataque)
+ *   { type: "first_strike" }                        // ⚡ Primeiro Golpe: sempre golpeia antes de receber dano
+ *   { type: "rescue" }                              // 🚑 Resgate: ao morrer, revive do Cemitério um monstro do mesmo Tipo (sem Resgate) com 1 HP
+ *   { type: "direct_strike" }                     // 👻 Ataque Direto: tira 1 carta do deck rival (não dá dano no monstro, mas leva o ataque)
  *   { type: "aura", targetElement: "Fire", atk: 350, hp: 0 }   // 🌟 Aura por Elemento
  *   { type: "aura", targetType: "Dragon", atk: 300, hp: 200 }  // 🌟 Aura por Tipo
  *   { type: "negate_traps" }                        // 🚫 Anula Armadilhas inimigas enquanto vivo
@@ -82,7 +84,26 @@ export const KEYWORD_META = {
     css: "kw-sturdy",
     formatBadge: () => "🛡️",
     formatTitle: () => "Sobrevida",
-    formatDesc: () => "Ao levar dano letal com HP > 1, resiste com 1 de HP. Com 1 de HP, morre normalmente.",
+    formatDesc: () => "Uma única vez por duelo: ao levar dano letal com HP > 1, resiste com 1 de HP. Depois de usada (ou com 1 de HP), morre normalmente.",
+  },
+  first_strike: {
+    id: "first_strike",
+    icon: "⚡",
+    name: "Primeiro Golpe",
+    css: "kw-first",
+    formatBadge: () => "⚡",
+    formatTitle: () => "Primeiro Golpe",
+    formatDesc: () => "Sempre golpeia antes de receber dano, mesmo sem vantagem elemental. Se abater o alvo, não sofre contra-ataque.",
+  },
+  rescue: {
+    id: "rescue",
+    icon: "🚑",
+    name: "Resgate",
+    css: "kw-rescue",
+    formatBadge: () => "🚑",
+    formatTitle: () => "Resgate",
+    formatDesc: () =>
+      "Ao morrer, ressuscita do Cemitério o monstro mais forte do mesmo Tipo que não tenha Resgate. Ele volta no próximo turno com apenas 1 de HP.",
   },
   reflect: {
     id: "reflect",
@@ -344,6 +365,27 @@ export const CARD_EFFECTS = {
   "368": [{ type: "grave_power", value: 100 }],                            // Shadow Ghoul
   "811": [{ type: "dragon_slayer", value: 600 }],                          // Buster Blader
   "493": [{ type: "equip_master" }],                                       // Maha Vailo
+  // 🚒 RESGATE (Rescue-ACE)
+  "962": [{ type: "rescue" }], // Rescue-ACE Air Lifter
+  "963": [{ type: "rescue" }], // Rescue-ACE Arbitrator
+  "964": [{ type: "rescue" }], // Rescue-ACE Fire Attacker
+  "965": [{ type: "rescue" }], // Rescue-ACE Fire Engine
+  "966": [{ type: "rescue" }], // Rescue-ACE Hydrant
+  "967": [{ type: "rescue" }], // Rescue-ACE Impulse
+  "968": [{ type: "rescue" }], // Rescue-ACE Monitor
+  "969": [{ type: "rescue" }, { type: "sturdy" }], // Rescue-ACE Preventer
+  "970": [{ type: "rescue" }, { type: "first_strike" }], // Rescue-ACE Quick Attacker
+
+  // ⚡ PRIMEIRO GOLPE
+  "299": [{ type: "first_strike" }], // Sonic Maid
+  "829": [{ type: "first_strike" }], // Sonic Bird
+  "066": [{ type: "first_strike" }], // Kojikocy
+  "262": [{ type: "first_strike" }], // The Little Swordsman of Aile
+  "293": [{ type: "first_strike" }], // Masaki the Legendary Swordsman
+  "469": [{ type: "first_strike" }], // Armed Ninja
+  "415": [{ type: "first_strike" }], // Mechanicalchaser
+  "015": [{ type: "first_strike" }], // Flame Swordsman
+  "971": [{ type: "rescue" }, { type: "sturdy" }], // Rescue-ACE Turbulence
 };
 
 export function getCardEffects(cardId) {

@@ -61,10 +61,10 @@
       <section class="arena" id="arena" aria-label="Arena do duelo">
         <div class="arena-head">
           <div class="foe">
-            <div class="foe-avatar" id="foe-avatar" aria-hidden="true">🧢</div>
+            <span class="portrait foe-avatar mono" id="foe-avatar" aria-hidden="true">?</span>
             <div class="foe-meta">
-              <div class="foe-name" id="foe-name">Tristan Taylor</div>
-              <div class="foe-sub"><span id="foe-title">Brigão de rua</span> <span class="foe-wave" id="foe-wave">Fase 1</span></div>
+              <div class="foe-name" id="foe-name">Mokuba Kaiba</div>
+              <div class="foe-sub"><span id="foe-title">Irmão do presidente</span> <span class="foe-wave" id="foe-wave">Nv 1</span></div>
             </div>
             <div class="relic-bar" id="enemy-relics" aria-label="Relíquias do oponente"></div>
           </div>
@@ -73,6 +73,12 @@
             <span class="phase-chip" id="phase-chip">Compra</span>
           </div>
           <div class="reward-tag" id="reward-tag" title="Recompensa por vitória">+45 DP</div>
+        </div>
+
+        <div class="power-strip" id="power-strip" aria-label="Poder dos decks">
+          <span class="pw-side" id="foe-power"></span>
+          <span class="pw-mid" id="power-match"></span>
+          <span class="pw-side me" id="my-power"></span>
         </div>
 
         <div class="mat" id="mat">
@@ -147,21 +153,23 @@
           <button class="tab is-active" role="tab" aria-selected="true" aria-controls="panel-duel" data-tab="duel">Duelo</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-shop" data-tab="shop">Boosters <span class="tab-dot hidden" id="shop-dot"></span></button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-deck" data-tab="deck">Deck</button>
-          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-dex" data-tab="dex">Dex <span class="tab-count hidden" id="dex-new-count"></span></button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-dex" data-tab="dex">Fichário <span class="tab-count hidden" id="dex-new-count"></span></button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-relics" data-tab="relics">Relíquias <span class="tab-dot hidden" id="relic-dot"></span></button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-achievements" data-tab="achievements" title="Conquistas e Coleções">Troféus <span class="tab-dot hidden" id="ach-dot"></span></button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-market" data-tab="market">Mercado</button>
         </nav>
 
         <!-- DUELO / CAMPANHA -->
         <div class="panel is-active" id="panel-duel" role="tabpanel">
           <div class="panel-head">
-            <h2>Campanha</h2>
+            <h2>Campanha <span class="camp-count" id="campaign-count"></span></h2>
             <label class="toggle">
               <input type="checkbox" id="auto-advance" checked />
               <span class="toggle-ui" aria-hidden="true"></span>
               Avançar sozinho após vencer
             </label>
           </div>
+          <div class="campaign-focus" id="campaign-focus" aria-live="polite"></div>
           <ol class="campaign" id="campaign"></ol>
 
           <div class="stat-row" id="duel-stats"></div>
@@ -183,7 +191,7 @@
         <!-- DECK -->
         <div class="panel" id="panel-deck" role="tabpanel">
           <div class="panel-head">
-            <h2>Deck <span class="deck-count" id="deck-count">30/30</span></h2>
+            <h2>Deck <span class="deck-count" id="deck-count">30/30</span> <span class="power-slot" id="deck-power"></span></h2>
             <div class="head-actions">
               <button class="btn" id="btn-autodeck">Montar automático</button>
               <button class="btn" id="btn-autogear" title="Distribui seus Equipamentos pelos monstros do deck salvo">🗡 Equipar automático</button>
@@ -253,14 +261,37 @@
           <div class="relic-list" id="relic-list"></div>
         </div>
 
+        <!-- TROFÉUS: CONQUISTAS E COLEÇÕES -->
+        <div class="panel" id="panel-achievements" role="tabpanel">
+          <div class="panel-head">
+            <h2>Conquistas e Coleções</h2>
+            <div class="ach-summary">
+              <span class="chip" title="Itens resgatados">🏆 <b id="ach-count">0/0</b></span>
+              <label class="ach-title-pick">Título
+                <select id="ach-title" aria-label="Título ativo"></select>
+              </label>
+            </div>
+          </div>
+          <div class="dex-controls">
+            <div class="seg" id="ach-filter" role="group" aria-label="Mostrar">
+              <button class="seg-btn on" data-v="all">Todas</button>
+              <button class="seg-btn" data-v="collections">Coleções</button>
+              <button class="seg-btn" data-v="signatures">Assinaturas</button>
+              <button class="seg-btn" data-v="goals">Conquistas</button>
+              <button class="seg-btn" data-v="ready">Prontas (0)</button>
+            </div>
+          </div>
+          <div class="ach-list" id="ach-list"></div>
+        </div>
+
         <!-- DEX -->
         <div class="panel" id="panel-dex" role="tabpanel">
           <div class="panel-head">
-            <h2>Card Dex</h2>
+            <h2>Fichário</h2>
             <div class="dex-progress" id="dex-progress"></div>
           </div>
           <div class="filters">
-            <input type="search" id="dex-search" placeholder="Nome ou número…" aria-label="Buscar na Dex" autocomplete="off" spellcheck="false" />
+            <input type="search" id="dex-search" placeholder="Nome ou número…" aria-label="Buscar no Fichário" autocomplete="off" spellcheck="false" />
           </div>
           <div class="dex-controls">
             <div class="seg" id="dex-filter" role="group" aria-label="Mostrar">
@@ -411,8 +442,10 @@
   <!-- BOAS-VINDAS / GANHO OFFLINE -->
   <div class="modal hidden" id="offline-modal" role="dialog" aria-modal="true" aria-labelledby="offline-title">
     <div class="modal-box offline">
+      <span class="portrait offline-portrait mono hidden" id="offline-portrait" aria-hidden="true">?</span>
       <h3 id="offline-title">Bem-vindo de volta</h3>
       <p id="offline-text"></p>
+      <p class="offline-warn hidden" id="offline-warn" role="alert"></p>
       <div class="offline-amount"><span class="res-icon gold" aria-hidden="true"></span><span id="offline-dp">0</span> DP</div>
       <button class="btn primary" id="btn-offline-collect">Coletar</button>
     </div>

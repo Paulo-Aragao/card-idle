@@ -1,0 +1,332 @@
+{
+ "face": 96,
+ "faceCols": 8,
+ "order": [
+  "akiza-izinski",
+  "alexis-rhodes",
+  "arkana",
+  "aster-phoenix",
+  "bakura",
+  "bandit-keith",
+  "bonz",
+  "espa-roba",
+  "ishizu-ishtar",
+  "jaden-yuki",
+  "jessie-anderson",
+  "joey-wheeler",
+  "mai-valentine",
+  "marik-ishtar",
+  "maximillion-pegasus",
+  "mokuba-kaiba",
+  "odion",
+  "para",
+  "rex-raptor",
+  "seto-kaiba",
+  "shay-obsidian",
+  "solomon-muto",
+  "tea-gardner",
+  "umbra",
+  "vagabond",
+  "weevil-underwood",
+  "yami-bakura",
+  "yami-marik",
+  "yami-yugi",
+  "yugi-muto"
+ ],
+ "duelists": {
+  "akiza-izinski": {
+   "name": "Akiza Izinski",
+   "row": 0,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "alexis-rhodes": {
+   "name": "Alexis Rhodes",
+   "row": 1,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "arkana": {
+   "name": "Arkana",
+   "row": 2,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 0,
+    "win2": null
+   }
+  },
+  "aster-phoenix": {
+   "name": "Aster Phoenix",
+   "row": 3,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "bakura": {
+   "name": "Bakura",
+   "row": 4,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "bandit-keith": {
+   "name": "Bandit Keith",
+   "row": 5,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "bonz": {
+   "name": "Bonz",
+   "row": 6,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "espa-roba": {
+   "name": "Espa Roba",
+   "row": 7,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 0,
+    "win2": null
+   }
+  },
+  "ishizu-ishtar": {
+   "name": "Ishizu Ishtar",
+   "row": 8,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "jaden-yuki": {
+   "name": "Jaden Yuki",
+   "row": 9,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": 2
+   }
+  },
+  "jessie-anderson": {
+   "name": "Jessie Anderson",
+   "row": 10,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 0,
+    "win2": null
+   }
+  },
+  "joey-wheeler": {
+   "name": "Joey Wheeler",
+   "row": 11,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "mai-valentine": {
+   "name": "Mai Valentine",
+   "row": 12,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "marik-ishtar": {
+   "name": "Marik Ishtar",
+   "row": 13,
+   "faces": 6,
+   "poses": {
+    "win": 1,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "maximillion-pegasus": {
+   "name": "Maximillion Pegasus",
+   "row": 14,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "mokuba-kaiba": {
+   "name": "Mokuba Kaiba",
+   "row": 15,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "odion": {
+   "name": "Odion",
+   "row": 16,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "para": {
+   "name": "Para",
+   "row": 17,
+   "faces": 6,
+   "poses": {
+    "win": 1,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "rex-raptor": {
+   "name": "Rex Raptor",
+   "row": 18,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "seto-kaiba": {
+   "name": "Seto Kaiba",
+   "row": 19,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": 2
+   }
+  },
+  "shay-obsidian": {
+   "name": "Shay Obsidian",
+   "row": 20,
+   "faces": 8,
+   "poses": null
+  },
+  "solomon-muto": {
+   "name": "Solomon Muto",
+   "row": 21,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "tea-gardner": {
+   "name": "Téa Gardner",
+   "row": 22,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "umbra": {
+   "name": "Umbra",
+   "row": 23,
+   "faces": 6,
+   "poses": {
+    "win": 1,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "vagabond": {
+   "name": "Vagabond",
+   "row": 24,
+   "faces": 6,
+   "poses": null
+  },
+  "weevil-underwood": {
+   "name": "Weevil Underwood",
+   "row": 25,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "yami-bakura": {
+   "name": "Yami Bakura",
+   "row": 26,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "yami-marik": {
+   "name": "Yami Marik",
+   "row": 27,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  },
+  "yami-yugi": {
+   "name": "Yami Yugi",
+   "row": 28,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": 2
+   }
+  },
+  "yugi-muto": {
+   "name": "Yugi Muto",
+   "row": 29,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   }
+  }
+ },
+ "poseCell": 200,
+ "poseCols": 3
+}

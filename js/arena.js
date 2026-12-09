@@ -13,6 +13,7 @@ import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } 
 import { starMultiplier } from "./rulesData.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
+import { portraitHTML, poseHTML, setPortrait, setMood } from "./portraits.js";
 import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
 
 const gsap = () => window.gsap || null;
@@ -261,7 +262,7 @@ export class ArenaView {
       unit.trail.style.width = `${pct}%`;
       unit.el.classList.toggle("wounded", pct <= 35);
       const sturdyBadge = unit.kwRow.querySelector('[data-kw="sturdy"]');
-      if (sturdyBadge) sturdyBadge.classList.toggle("broken", st.hp <= 1);
+      if (sturdyBadge) sturdyBadge.classList.toggle("broken", Boolean(mon.sturdyUsed) || st.hp <= 1);
     }
     unit.el.classList.toggle("synergy", (mon.synBonus || 0) > 0);
     const gearCards = (mon.gear || []).map((id) => this.engine.cardDb.byId.get(id)).filter(Boolean);
@@ -311,6 +312,12 @@ export class ArenaView {
     }
 
     // pilhas
+    // rival preocupado com o deck acabando (só troca a posição do fundo, sem layout)
+    const low = state.enemy.deck.length <= 8 && state.turn > 1;
+    if (low !== (this.baseMood === "worried") && !this.moodLock) {
+      this.baseMood = low ? "worried" : "neutral";
+      if (["neutral", "worried"].includes(this.$("foe-avatar").dataset.mood)) this.mood(this.baseMood, 0);
+    }
     for (const side of ["player", "enemy"]) {
       const p = this.piles[side];
       const s = state[side];
@@ -405,6 +412,7 @@ export class ArenaView {
   // ==================== eventos ====================
 
   handle(ev, state) {
+    if (ev.type === "summon" || ev.type === "destroyed" || ev.type === "strike") this.moodFor(ev);
     switch (ev.type) {
       case "match_start":
         return this.onMatchStart(ev, state);
@@ -565,21 +573,23 @@ export class ArenaView {
     this.renderRelicBar("player", []);
     this.renderRelicBar("enemy", []);
     const d = ev.duelist;
-    const avatar = this.$("foe-avatar");
-    avatar.textContent = d.avatar;
-    avatar.style.setProperty("--foe-color", d.color);
+    this.foe = d;
+    this.moodLock = false;
+    this.baseMood = "neutral";
+    clearTimeout(this.moodTimer);
+    setPortrait(this.$("foe-avatar"), d, { mood: "neutral" });
     this.$("foe-name").textContent = d.name;
     this.$("foe-title").textContent = d.title;
-    this.$("foe-wave").textContent = d.infinite ? `Torneio ${d.wave - 13}` : `Fase ${d.wave}`;
+    this.$("foe-wave").textContent = d.label;
     this.$("reward-tag").textContent = `+${d.reward} DP`;
 
     this.banner.innerHTML = `
       <div class="vs-screen">
         <div class="vs-side"><div class="vs-avatar">🃏</div><div class="vs-name">Você</div></div>
         <div class="vs-mark">VS</div>
-        <div class="vs-side"><div class="vs-avatar" style="border-color:${d.color}">${escapeHtml(d.avatar)}</div><div class="vs-name">${escapeHtml(d.name)}</div></div>
+        <div class="vs-side">${portraitHTML(d, { size: "xl" })}<div class="vs-name">${escapeHtml(d.name)}</div></div>
       </div>
-      <div class="banner-sub">${d.infinite ? "Torneio Infinito" : `Fase ${d.wave}`} · recompensa ${d.reward} DP</div>`;
+      <div class="banner-sub">${escapeHtml(d.infinite ? d.title : `${d.title} · ${d.label}`)} · recompensa ${d.reward} DP</div>`;
     this.banner.classList.remove("hidden");
     this.holdClock?.(900);
     sound.playWhoosh();
@@ -594,6 +604,40 @@ export class ArenaView {
       if (g) g.to(this.banner, { opacity: 0, duration: t(200) / 1000, onComplete: () => this.hideBanner() });
       else this.hideBanner();
     }, t(1300));
+  }
+
+  /**
+   * Expressão do rival no cabeçalho (retratos). `ms` = volta ao neutro depois disso (0 = fica).
+   * Só muda background-position + um pulinho GSAP (classe CSS se offline); nunca re-renderiza nada.
+   */
+  mood(mood, ms = 2500) {
+    const el = this.$("foe-avatar");
+    const slug = this.foe?.portrait;
+    if (!slug || !el) return;
+    clearTimeout(this.moodTimer);
+    if (setMood(el, slug, mood) && mood !== "neutral" && !juice.reduced) {
+      const g = gsap();
+      if (g) g.fromTo(el, { y: -3, scale: 1.08 }, { y: 0, scale: 1, duration: 0.28, ease: "back.out(3)", onComplete: () => settle(el, "transform") });
+      else {
+        el.classList.remove("mood-bump");
+        void el.offsetWidth;
+        el.classList.add("mood-bump");
+      }
+      sound.playPortraitMood?.(mood);
+    }
+    if (ms > 0) this.moodTimer = setTimeout(() => !this.moodLock && setMood(el, slug, this.baseMood || "neutral"), t(ms));
+  }
+
+  /** Reações do rival aos eventos do duelo. */
+  moodFor(ev) {
+    if (this.moodLock) return;
+    const rank = { common: 0, rare: 1, super: 2, legend: 3, secret: 4 };
+    const r = rank[ev.card?.rarity] ?? 0;
+    if (ev.type === "summon" && ev.card?.isMonster !== false) {
+      if (ev.side === "enemy" && r >= 2) this.mood("happy");
+      else if (ev.side === "player" && r >= 3) this.mood("surprised");
+    } else if (ev.type === "destroyed" && ev.side === "enemy") this.mood("angry");
+    else if (ev.type === "strike" && ev.defenderSide === "enemy" && ev.maxHp && ev.dmg >= ev.maxHp * 0.5 && !ev.lethal) this.mood("angry", 1600);
   }
 
   hideBanner() {
@@ -619,7 +663,10 @@ export class ArenaView {
       this.syncUnit(ev.uid);
       this.appear(unit, { source: ev.source, side: found.side, rarity: ev.card.rarity, element: ev.card.element });
       sound.playSummon(ev.card.rarity);
-      if (ev.source === "recruit") {
+      if (ev.source === "rescue") {
+        sound.playRecruitEnter();
+        this.procCallout({ side: found.side, lane: found.lane, card: ev.card, keyword: "rescue", line: "Resgatado: volta com 1 HP!", ms: 900 });
+      } else if (ev.source === "recruit") {
         sound.playRecruitEnter();
         this.procCallout({ side: found.side, lane: found.lane, card: ev.card, keyword: "recruit", line: "Recrutado: entrou em campo!", ms: 900 });
       } else {
@@ -940,7 +987,7 @@ export class ArenaView {
       const [w, l] = adv === "player" ? [pI, eI] : [eI, pI];
       badge.className = "calc-badge";
       const verb = ev.opposed ? "mais forte que" : "vence";
-      badge.innerHTML = `${elementIcon(w.key, false)} ${verb} ${elementIcon(l.key, false)} <span class="arrow">${adv === "player" ? "▲ você ataca primeiro" : "▼ rival ataca primeiro"}</span>`;
+      badge.innerHTML = `${ev.viaFirst ? "⚡ Primeiro Golpe" : `${elementIcon(w.key, false)} ${verb} ${elementIcon(l.key, false)}`} <span class="arrow">${adv === "player" ? "▲ você ataca primeiro" : "▼ rival ataca primeiro"}</span>`;
     } else {
       badge.className = "calc-badge neutral";
       badge.innerHTML = `${elementIcon(pI.key, false)} = ${elementIcon(eI.key, false)} golpes simultâneos`;
@@ -1039,6 +1086,8 @@ export class ArenaView {
     switch (ev.keyword) {
       case "recruit":
         return ev.found ? `Busca o ${ev.typePt} mais forte do deck` : `Nenhum ${ev.typePt} no deck`;
+      case "rescue":
+        return ev.found ? `Resgata ${ev.card.name} do Cemitério` : `Nenhum ${ev.typePt} sem Resgate no Cemitério`;
       case "sturdy":
         return "Resistiu ao golpe com 1 HP";
       case "deathtouch":
@@ -1127,7 +1176,7 @@ export class ArenaView {
   }
 
   onKeyword(ev) {
-    if (ev.keyword === "recruit") return this.onRecruit(ev);
+    if (ev.keyword === "recruit" || ev.keyword === "rescue") return this.onRecruit(ev);
     const unit = ev.uid != null ? this.units.get(ev.uid) : null;
     const zone = this.zones[ev.side]?.[ev.lane];
     const anchor = unit ? unit.el.querySelector(".unit-frame") : zone;
@@ -1224,13 +1273,14 @@ export class ArenaView {
   onRecruit(ev) {
     const { side, lane } = ev;
     const zone = this.zones[side][lane];
-    const deck = this.piles[side].deck;
+    const kw = ev.keyword;
+    const deck = kw === "rescue" ? this.piles[side].gy : this.piles[side].deck;
     const key = `${side}-${lane}`;
     if (ev.found) this.hiddenChips.add(key);
     this.holdClock?.(ev.found ? 1500 : 800);
     setTimeout(() => {
-      this.procCallout({ side, lane, card: ev.sourceCard, keyword: "recruit", line: this.keywordLine(ev), ms: ev.found ? 1500 : 1100, tone: ev.found ? "" : "fail" });
-      sound.playKeyword("recruit");
+      this.procCallout({ side, lane, card: ev.sourceCard, keyword: kw, line: this.keywordLine(ev), ms: ev.found ? 1500 : 1100, tone: ev.found ? "" : "fail" });
+      sound.playKeyword(kw);
       this.ghost(ev.sourceCard, zone, side);
       const zc = this.at(zone);
       const dc = this.at(deck);
@@ -1377,18 +1427,49 @@ export class ArenaView {
     }, t(260));
   }
 
+  /**
+   * Entrada da pose do rival no fim do duelo. Você venceu (pose derrotada): desliza de lado, treme e perde o brilho.
+   * Você perdeu (pose vitoriosa): cai com um slam e um brilho. GSAP com fallback CSS; movimento reduzido = estático.
+   * Só anima a caixa da pose dentro do banner: a arena e o duelo seguem nos bastidores.
+   */
+  animatePose(box, foeLost) {
+    if (!box || juice.reduced) return;
+    const g = gsap();
+    const cls = foeLost ? "pose-in-lose" : "pose-in-win";
+    if (!g) {
+      box.classList.add(cls);
+      return;
+    }
+    if (foeLost) {
+      g.fromTo(box, { x: 90, opacity: 0, filter: "brightness(2.2)" }, { x: 0, opacity: 1, filter: "brightness(1)", duration: t(380) / 1000, ease: "power3.out", onComplete: () => settle(box, "transform,opacity,filter") });
+      setTimeout(() => shake(box, 4), t(380));
+    } else {
+      g.fromTo(box, { y: -140, scale: 1.25, opacity: 0, filter: "brightness(2.6)" }, { y: 0, scale: 1, opacity: 1, filter: "brightness(1)", duration: t(300) / 1000, ease: "power4.in", onComplete: () => {
+        settle(box, "transform,opacity,filter");
+        shake(this.mat, 5);
+        sound.playHit(2);
+      } });
+    }
+  }
+
   onMatchEnd(ev) {
     this.hideCalc();
     const won = ev.won;
+    const d = this.foe;
+    // rival envergonhado na derrota dele, feliz na sua; a expressão fica até o próximo duelo
+    this.mood(won ? "ashamed" : "happy", 0);
+    this.moodLock = true;
     setTimeout(() => {
       this.banner.innerHTML = `
+        ${d ? poseHTML(d, won ? "lose" : "win", 200, won ? "ashamed" : "happy") : ""}
         <div class="banner-title ${won ? "win" : "lose"}">${won ? "Vitória!" : "Derrota"}</div>
-        <div class="banner-sub">${won ? `Fase ${ev.wave} vencida em ${ev.turns} turnos` : "Melhore o deck e tente de novo"}</div>
-        <div class="banner-reward">+${ev.earnedDp} DP</div>`;
+        <div class="banner-sub">${won ? `${escapeHtml(d ? `${d.name} (${d.label})` : "Duelo")} vencido em ${ev.turns} turnos` : "Melhore o deck ou troque de oponente"}</div>
+        <div class="banner-reward${ev.earnedDp < 0 ? " loss" : ""}">${ev.earnedDp < 0 ? "−" : "+"}${Math.abs(ev.earnedDp)} DP</div>`;
       this.banner.classList.remove("hidden");
       const g = gsap();
       const title = this.banner.querySelector(".banner-title");
       if (g) g.fromTo(title, { scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1, duration: t(320) / 1000, ease: "back.out(2.4)" });
+      this.animatePose(this.banner.querySelector(".pose-box"), won);
       const c = this.at(this.mat);
       if (won) {
         this.vfx.confetti(c.x, c.y + 40, { count: 90 });
@@ -1401,7 +1482,7 @@ export class ArenaView {
       setTimeout(() => {
         if (g) g.to(this.banner, { opacity: 0, duration: t(220) / 1000, onComplete: () => this.hideBanner() });
         else this.hideBanner();
-      }, t(1900));
+      }, t(2300));
     }, t(450));
   }
 }

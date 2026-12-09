@@ -6,8 +6,11 @@ import { isGearId } from "./gearData.js";
  * A chave continua `sacred_cards_idle_save_v1` (saves antigos são migrados: campos novos recebem default).
  */
 
+import { sanitizeAchievements } from "./achievementsData.js";
+import { BASE_DUELISTS, DUELIST_BY_SLUG, challengeKey, isValidKey, migrateLegacyProgress } from "./duelistsData.js";
+
 const SAVE_KEY = "sacred_cards_idle_save_v1";
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4; // v4: fases lineares → desafios `slug:nível` (duelistsData.js)
 
 const DEFAULT_SETTINGS = {
   sfxMuted: false,
@@ -24,14 +27,16 @@ export function createDefaultSave(starterDeckIds) {
   return {
     version: SAVE_VERSION,
     dp: 80,
-    currentWave: 1,
-    maxUnlockedWave: 1,
+    challenge: challengeKey(BASE_DUELISTS[0].slug, 1), // desafio atual (`slug:nível` ou `inf:N`)
+    beaten: {}, // desafios vencidos: { chave: timestamp da 1ª vitória }
+    revealed: {}, // duelistas secretos revelados: { slug: timestamp }
     totalWins: 0,
     totalLosses: 0,
     winStreak: 0,
     bestStreak: 0,
     speed: 1,
     autoAdvance: true,
+    challengeRecord: {}, // histórico por desafio: { [chave]: { w, l, recent } }
     collection,
     seen: Object.fromEntries(Object.keys(collection).map((id) => [id, true])),
     deck: [...starterDeckIds],
@@ -41,6 +46,7 @@ export function createDefaultSave(starterDeckIds) {
     fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
     gear: {}, // Equipamentos de inventário: { monsterId: [equipIds] }
     gearInit: false, // já equipou sozinho uma vez (saves de antes dos Equipamentos)
+    achievements: { claimed: {}, title: null }, // Conquistas/Coleções resgatadas (id → timestamp) + título ativo
     pity: { super: 0, legend: 0 },
     stats: { packsOpened: 0, kills: 0, legendsPulled: 0, sold: 0, bought: 0 },
     settings: { ...DEFAULT_SETTINGS },
@@ -106,6 +112,44 @@ function sanitizeRelics(raw) {
   return out;
 }
 
+/** { [chave]: { w, l, recent: [0/1 × até 10] } } — 1 = vitória. */
+function sanitizeChallengeRecord(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!isValidKey(k) || !v || typeof v !== "object") continue;
+    const recent = Array.isArray(v.recent) ? v.recent.filter((x) => x === 0 || x === 1).slice(-10) : [];
+    out[k] = { w: int(v.w), l: int(v.l), recent };
+  }
+  return out;
+}
+
+/** { chave válida: timestamp } */
+function sanitizeKeyMap(raw, valid) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, v] of Object.entries(raw)) {
+    const t = Number(v);
+    if (valid(k) && Number.isFinite(t) && t > 0) out[k] = t;
+  }
+  return out;
+}
+
+/**
+ * Progresso da campanha: v4 lê `beaten`/`challenge`/`challengeRecord`; saves v1–v3 (fases 1..13 +
+ * Torneio Infinito) migram por duelistsData.migrateLegacyProgress sem perder o que já foi vencido.
+ */
+function sanitizeProgress(parsed) {
+  const legacy = !parsed.beaten && (parsed.maxUnlockedWave != null || parsed.currentWave != null);
+  const m = legacy ? migrateLegacyProgress(parsed) : null;
+  const beaten = sanitizeKeyMap(m ? m.beaten : parsed.beaten, isValidKey);
+  const revealed = sanitizeKeyMap(parsed.revealed, (slug) => DUELIST_BY_SLUG.get(slug)?.secret === true);
+  const record = sanitizeChallengeRecord(m ? m.record : parsed.challengeRecord);
+  const cur = m ? m.current : parsed.challenge;
+  const challenge = typeof cur === "string" && isValidKey(cur) ? cur : challengeKey(BASE_DUELISTS[0].slug, 1);
+  return { challenge, beaten, revealed, challengeRecord: record };
+}
+
 function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const base = createDefaultSave(starterDeckIds);
   if (!parsed || typeof parsed !== "object") return base;
@@ -141,7 +185,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const rawSeen = parsed.seen && typeof parsed.seen === "object" ? parsed.seen : null;
   for (const id of Object.keys(collection)) seen[id] = rawSeen ? Boolean(rawSeen[id]) : true;
 
-  const maxUnlockedWave = int(parsed.maxUnlockedWave, 1, 1);
+  const progress = sanitizeProgress(parsed);
   const settingsIn = parsed.settings && typeof parsed.settings === "object" ? parsed.settings : {};
   const statsIn = parsed.stats && typeof parsed.stats === "object" ? parsed.stats : {};
   const pityIn = parsed.pity && typeof parsed.pity === "object" ? parsed.pity : {};
@@ -150,8 +194,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     version: SAVE_VERSION,
     // v3: o Pó estelar acabou; o que sobrou vira DP 1:1
     dp: int(parsed.dp) + int(parsed.starChips),
-    currentWave: Math.min(maxUnlockedWave, int(parsed.currentWave, 1, 1)),
-    maxUnlockedWave,
+    ...progress, // challenge, beaten, revealed, challengeRecord (main.js confere se o desafio está aberto)
     totalWins: int(parsed.totalWins),
     totalLosses: int(parsed.totalLosses),
     winStreak: int(parsed.winStreak),
@@ -166,6 +209,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     fields: sanitizeFields(parsed.fields, validCardIds),
     gear: sanitizeGear(parsed.gear, validCardIds),
     gearInit: parsed.gearInit === true,
+    achievements: sanitizeAchievements(parsed.achievements),
     field: typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null,
     pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
     stats: {

@@ -3,11 +3,11 @@
  * Só re-renderiza quando a aba abre ou algo muda (nunca em tick de combate).
  */
 
-import { RELICS, RELIC_ORDER, RELIC_MAX_LEVEL, RELIC_REWARDS, RELIC_UPGRADE, relicValue } from "./relicsData.js";
+import { RELICS, RELIC_ORDER, RELIC_MAX_LEVEL, RELIC_REWARDS, RELIC_UPGRADE, RELIC_SLOT_LABELS, relicValue } from "./relicsData.js";
 import { sound } from "./sound.js";
 import { escapeHtml, formatNum } from "./fx.js";
 
-const SLOT_REQ = ["Vença Maximillion Pegasus (Fase 10)", "Vença Marik Ishtar (Fase 13)", "Vença o Torneio Infinito 10"];
+const SLOT_REQ = RELIC_SLOT_LABELS;
 
 export class RelicView {
   constructor(app) {
@@ -79,11 +79,11 @@ export class RelicView {
     const slots = this.app.relicSlots();
     this.$("relic-dot")?.classList.add("hidden");
     this.$("relic-currency").innerHTML = `
-      <span class="chip" title="Ganhos vencendo o Torneio Infinito">🧩 Fragmentos <b>${d.fragments}</b></span>
+      <span class="chip" title="Ganhos vencendo desafios difíceis (dificuldade acima de Marik Nv1) e na 1ª vitória dos Nv3–5">🧩 Fragmentos <b>${d.fragments}</b></span>
       <span class="chip" title="Duel Points">DP <b>${formatNum(this.app.save.dp)}</b></span>`;
     this.$("relic-note").textContent = slots
       ? "Relíquias ficam fora do deck, já começam ativas e mudam regras do duelo. Escolha quais combinam com o seu deck."
-      : "As Relíquias do Milênio aparecem no meio do jogo: vença Maximillion Pegasus (Fase 10) para liberar o primeiro slot.";
+      : "As Relíquias do Milênio aparecem no meio do jogo: vença Maximillion Pegasus (Nv 1) para liberar o primeiro slot.";
 
     let slotHtml = "";
     for (let i = 0; i < 3; i++) {

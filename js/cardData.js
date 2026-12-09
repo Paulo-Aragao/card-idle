@@ -5,9 +5,10 @@
 
 import { getCardEffects } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
-import { maxCopies, registerSpellIds } from "./rulesData.js";
+import { maxCopies, registerSpellIds, starMultiplier } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
-import { isGearId, autoGear } from "./gearData.js";
+import { isGearId, autoGear, gearTotal } from "./gearData.js";
+import { BASE_DUELISTS, challengeConfig, challengeInfo, legacyWaveToKey } from "./duelistsData.js";
 
 export const ELEMENT_INFO = {
   Fire: { key: "Fire", label: "Fogo", icon: "🔥", img: "ui/icons/attr-fire.png", css: "el-fire" },
@@ -139,23 +140,8 @@ export const BOOSTER_PACKS = [
 /** Garantia acumulada entre pacotes: a cada N pacotes sem a raridade, ela vem com certeza. */
 export const PITY_RULES = { super: 8, legend: 25 };
 
-const DUELIST_WAVES = [
-  { name: "Tristan Taylor", avatar: "🧢", title: "Brigão de rua", color: "#c98a3a", minP: 450, maxP: 1100, prefTypes: ["Warrior", "Beast"], prefEl: null, reward: 45 },
-  { name: "Téa Gardner", avatar: "🌸", title: "Amiga fiel", color: "#f08fb6", minP: 850, maxP: 1550, prefTypes: ["Fairy", "Spellcaster"], prefEl: null, reward: 65 },
-  { name: "Joey Wheeler", avatar: "🎲", title: "Duelista da sorte", color: "#e7a33c", minP: 1200, maxP: 2100, prefTypes: ["Warrior", "Beast-Warrior", "Dragon"], prefEl: "Fire", reward: 85 },
-  { name: "Weevil Underwood", avatar: "🐛", title: "Campeão regional", color: "#7fbf4a", minP: 1500, maxP: 2500, prefTypes: ["Insect", "Plant"], prefEl: "Earth", reward: 110, field: "330" },
-  { name: "Rex Raptor", avatar: "🦖", title: "Domador de dinos", color: "#a8743c", minP: 1600, maxP: 2850, prefTypes: ["Dinosaur", "Dragon"], prefEl: "Earth", reward: 130, field: "331" },
-  { name: "Mako Tsunami", avatar: "🌊", title: "Lobo do mar", color: "#3f9fe0", minP: 1900, maxP: 3150, prefTypes: ["Fish", "Aqua", "Sea Serpent"], prefEl: "Water", reward: 160, field: "334" },
-  { name: "Mai Valentine", avatar: "🦅", title: "Rainha das harpias", color: "#c86bd8", minP: 2200, maxP: 3500, prefTypes: ["Winged Beast"], prefEl: "Wind", reward: 195, field: "332" },
-  { name: "Espa Roba", avatar: "🔮", title: "Vidente", color: "#e0d04a", minP: 2500, maxP: 3850, prefTypes: ["Machine", "Thunder"], prefEl: "Thunder", reward: 235 },
-  { name: "Bandit Keith", avatar: "🇺🇸", title: "Trapaceiro", color: "#d0473f", minP: 2800, maxP: 4200, prefTypes: ["Machine", "Fiend"], prefEl: "Fire", reward: 280 },
-  { name: "Maximillion Pegasus", avatar: "👁️", title: "Criador do jogo", color: "#e8c25a", minP: 3100, maxP: 4700, prefTypes: ["Spellcaster", "Fairy", "Fiend"], prefEl: null, reward: 340, field: "335" },
-  { name: "Seto Kaiba", avatar: "🐉", title: "Mestre dos dragões", color: "#7fd0ff", minP: 3500, maxP: 5600, prefTypes: ["Dragon", "Machine"], prefEl: "Thunder", reward: 420, field: "332" },
-  { name: "Yami Yugi", avatar: "🔺", title: "Rei dos jogos", color: "#b06cf0", minP: 3800, maxP: 6200, prefTypes: ["Spellcaster", "Warrior", "Fiend"], prefEl: null, reward: 520, field: "333" },
-  { name: "Marik Ishtar", avatar: "☥", title: "Mestre das sombras", color: "#f0a03c", minP: 4200, maxP: 9999, prefTypes: ["Fiend", "Pyro", "Dragon"], prefEl: "Fire", reward: 650, field: "335" },
-];
-
-export const CAMPAIGN_LENGTH = DUELIST_WAVES.length;
+/** Duelistas, níveis e curva de dificuldade: fonte única em duelistsData.js. */
+export const CAMPAIGN_LENGTH = BASE_DUELISTS.length;
 
 /**
  * Magias de Campo (slot próprio, fora dos 30): bônus contínuo para os monstros DO DONO cujos tipos combinam.
@@ -194,22 +180,15 @@ export function bestFieldFor(deckCards, fieldCards, levelOf = () => 1) {
   return best;
 }
 
-export function getDuelistInfo(waveNumber) {
-  const wave = Math.max(1, Math.floor(waveNumber));
-  if (wave <= DUELIST_WAVES.length) {
-    const d = DUELIST_WAVES[wave - 1];
-    return { wave, name: d.name, avatar: d.avatar, title: d.title, color: d.color, reward: d.reward, infinite: false };
-  }
-  const extra = wave - DUELIST_WAVES.length;
-  return {
-    wave,
-    name: `Torneio Infinito ${extra}`,
-    avatar: "🏆",
-    title: "Desafiante sem fim",
-    color: "#ffcf4a",
-    reward: 650 + extra * 140,
-    infinite: true,
-  };
+/**
+ * Quem é o rival de um desafio (`slug:nível`, `inf:N` ou número de fase antigo):
+ * { key, wave (= key, compatível), slug, portrait, monogram, name, title, color, level, label, reward, infinite, d }.
+ * Não há mais emoji: o retrato vem de js/portraits.js pelo `portrait` (slug do atlas) ou o monograma.
+ */
+export function getDuelistInfo(challenge) {
+  const key = typeof challenge === "number" ? legacyWaveToKey(challenge) : challenge;
+  const info = challengeInfo(key);
+  return { ...info, wave: info.key };
 }
 
 export function hasElementalAdvantage(attackerEl, defenderEl) {
@@ -471,6 +450,16 @@ const RARITY_OVERRIDE = {
   "924": "super", // Crystal Beast Sapphire Pegasus
   "925": "legend", // Crystal Beast Rainbow Dragon
   "933": "secret", // Valkyrie Sigrun (a mais forte das Valquírias)
+  "962": "rare", // Rescue-ACE Air Lifter
+  "963": "legend", // Rescue-ACE Arbitrator
+  "964": "super", // Rescue-ACE Fire Attacker
+  "965": "super", // Rescue-ACE Fire Engine
+  "966": "common", // Rescue-ACE Hydrant
+  "967": "rare", // Rescue-ACE Impulse
+  "968": "rare", // Rescue-ACE Monitor
+  "969": "legend", // Rescue-ACE Preventer
+  "970": "rare", // Rescue-ACE Quick Attacker
+  "971": "legend", // Rescue-ACE Turbulence
 };
 
 function computeRarity(card) {
@@ -657,111 +646,187 @@ export function createRng(seed) {
   };
 }
 
-export function getWaveConfig(waveNumber, cardList) {
-  const wave = Math.max(1, Math.floor(waveNumber));
-  let cfg;
-  let infiniteBonus = 0;
-
-  if (wave <= DUELIST_WAVES.length) {
-    cfg = DUELIST_WAVES[wave - 1];
-  } else {
-    const extra = wave - DUELIST_WAVES.length;
-    infiniteBonus = extra * 150;
-    cfg = {
-      name: `Torneio Infinito Nv.${extra}`,
-      minP: 4500,
-      maxP: 99999,
-      prefTypes: [],
-      prefEl: null,
-      reward: 650 + extra * 140,
-    };
-  }
-
-  const rng = createRng(wave * 7919 + 1337);
+/**
+ * Deck e equipamento do rival de um desafio (`slug:nível`, `inf:N` ou número de fase antigo).
+ * Regras em duelistsData.challengeConfig: janela de poder pela dificuldade, tema do duelista,
+ * cartas-assinatura do nível (`aces`), campo, relíquias, equipamentos e bônus plano.
+ * Determinístico por desafio (mesma chave = mesmo deck).
+ */
+export function getWaveConfig(challenge, cardList) {
+  const cfg = challengeConfig(challenge);
+  const rng = createRng(cfg.seed);
+  const byId = new Map(cardList.map((c) => [c.id, c]));
   const monsters = cardList.filter((c) => c.isMonster);
   const spells = cardList.filter((c) => c.category === "Magic" && !c.offDeck);
   const traps = cardList.filter((c) => c.category === "Trap");
+  const center = (cfg.minP + Math.min(cfg.maxP, 9000)) / 2;
 
   let tierMonsters = monsters.filter((c) => c.power >= cfg.minP && c.power <= cfg.maxP);
   if (tierMonsters.length < 15) {
     tierMonsters = monsters
       .slice()
-      .sort((a, b) => Math.abs(a.power - (cfg.minP + cfg.maxP) / 2) - Math.abs(b.power - (cfg.minP + cfg.maxP) / 2))
+      .sort((a, b) => Math.abs(a.power - center) - Math.abs(b.power - center))
       .slice(0, 40);
   }
 
-  // Prioriza tipos/elementos temáticos do duelista
-  const themed = tierMonsters.filter(
-    (c) =>
-      (cfg.prefTypes.length > 0 && cfg.prefTypes.includes(c.monsterType)) ||
-      (cfg.prefEl && c.element === cfg.prefEl)
-  );
+  // Tema do duelista: até 13 a janela é a mesma das fases antigas; acima, o tema aceita cartas um pouco
+  // mais fracas (o bônus plano compensa) para Plantas/Zumbis/etc. não virarem um deck genérico.
+  const isThemed = (c) => (cfg.prefTypes.length > 0 && cfg.prefTypes.includes(c.monsterType)) || (cfg.prefEl && c.element === cfg.prefEl);
+  const themedAll = monsters.filter(isThemed);
+  let themed = cfg.d <= 13 ? tierMonsters.filter(isThemed) : themedAll.filter((c) => c.power >= cfg.minP * 0.7 && c.power <= cfg.maxP);
+  if (cfg.d > 13 && themed.length < 8) themed = themedAll.slice().sort((a, b) => b.power - a.power).slice(0, 10);
 
   const deck = [];
   const counts = new Map();
+  const push = (id) => {
+    const cur = counts.get(id) || 0;
+    if (!byId.get(id) || byId.get(id).offDeck || cur >= maxCopies(id) || deck.length >= 30) return false;
+    deck.push(id);
+    counts.set(id, cur + 1);
+    return true;
+  };
   const tryAdd = (pool, targetLen) => {
     let guard = 0;
     while (deck.length < targetLen && guard < 400 && pool.length > 0) {
       guard++;
-      const c = pool[Math.floor(rng() * pool.length)];
-      const cur = counts.get(c.id) || 0;
-      if (cur < maxCopies(c.id)) {
-        deck.push(c.id);
-        counts.set(c.id, cur + 1);
-      }
+      push(pool[Math.floor(rng() * pool.length)].id);
     }
   };
 
-  // 14 monstros temáticos + 11 do tier + 3 magias + 2 armadilhas = 30
-  if (themed.length > 0) tryAdd(themed, 14);
-  tryAdd(tierMonsters, 25);
-  tryAdd(spells, 28);
+  // cartas-assinatura do nível + 14 temáticos + tier até 25 + magias + armadilhas = 30
+  const nonMon = Math.max(0, Math.min(10, cfg.spells + cfg.traps));
+  const monTarget = 30 - nonMon;
+  for (const id of cfg.aces) push(id);
+  if (themed.length > 0) tryAdd(themed, Math.max(deck.length, 14));
+  tryAdd(tierMonsters, monTarget);
+  tryAdd(spells, monTarget + cfg.spells);
   tryAdd(traps, 30);
   tryAdd(tierMonsters, 30);
 
-  // Campo do duelista: temático na campanha; no Torneio Infinito, o que mais combina com o deck
-  // a IA usa só os 6 campos clássicos; no Torneio Infinito o campo dela sobe 1 nível a cada 10 fases
+  // Campo: o clássico do duelista; sem campo próprio, a partir do Nv2 o clássico que mais combina.
+  // A IA usa só os 6 campos clássicos; o nível sobe com o nível do duelista.
   const fields = cardList.filter((c) => c.isField && FIELD_DEFS[c.id]?.kind === "classic");
   let fieldId = cfg.field || null;
-  const fieldLevel = wave > DUELIST_WAVES.length ? Math.min(10, 1 + Math.floor((wave - DUELIST_WAVES.length) / 10)) : 1;
-  if (!fieldId && wave > DUELIST_WAVES.length) {
-    const best = bestFieldFor(deck.map((id) => cardList.find((c) => c.id === id)), fields);
+  if (!fieldId && cfg.autoField) {
+    const best = bestFieldFor(deck.map((id) => byId.get(id)), fields);
     if (best && best.score >= 6) fieldId = best.card.id;
   }
 
-  // Relíquias do rival no Torneio Infinito: 1 a partir do Nv.2, 2 no Nv.8, 3 no Nv.15
+  // Relíquias do rival: as preferidas do duelista primeiro, o resto sorteado
   const relics = [];
-  if (wave > DUELIST_WAVES.length) {
-    const extra = wave - DUELIST_WAVES.length;
-    const count = extra >= 15 ? 3 : extra >= 8 ? 2 : extra >= 2 ? 1 : 0;
-    const level = Math.min(3, 1 + Math.floor(extra / 10));
-    const pool = [...RELIC_ORDER];
-    while (relics.length < count && pool.length) {
-      const [id] = pool.splice(Math.floor(rng() * pool.length), 1);
-      relics.push({ id, level });
+  const pool = [...RELIC_ORDER];
+  for (const id of cfg.relicPrefs) {
+    if (relics.length >= cfg.relicPlan.count) break;
+    if (pool.includes(id)) {
+      pool.splice(pool.indexOf(id), 1);
+      relics.push({ id, level: cfg.relicPlan.level });
     }
+  }
+  while (relics.length < cfg.relicPlan.count && pool.length) {
+    const [id] = pool.splice(Math.floor(rng() * pool.length), 1);
+    relics.push({ id, level: cfg.relicPlan.level });
   }
 
   return {
-    wave,
-    name: cfg.name,
+    wave: cfg.key,
+    key: cfg.key,
+    d: cfg.d,
+    level: cfg.level,
+    name: cfg.duelist.name,
     reward: cfg.reward,
-    infiniteBonus,
+    infiniteBonus: cfg.statBonus,
     deckIds: deck,
     fieldId,
-    fieldLevel,
+    fieldLevel: fieldId ? cfg.fieldLevel : 1,
     relics,
-    gear: aiGear(wave, deck, cardList, rng),
+    gear: aiGear(cfg.gearCount, deck, cardList, rng),
   };
 }
 
+// ==================== PODER DO DECK ====================
+
 /**
- * Equipamentos da IA: 1 a cada 4 fases da campanha; no Torneio Infinito 2 + 1 a cada 3 fases (até 9).
+ * Poder do deck = (soma de ATK + soma de HP[DEF]) dos monstros do deck ÷ 2, arredondado.
+ * Usa os mesmos números que o motor põe em campo (createMonster): ATK/HP base × multiplicador de Estrela
+ * + Equipamentos (gearTotal) + bônus plano por monstro. Magias/Armadilhas/Campo/Equipamentos contam 0 por enquanto.
+ *
+ * TODO(poder-magias): somar o que cada Magia/Armadilha/Campo/Equipamento adiciona de poder ao deck
+ * (métrica por arquétipo de magia em spellProfile: dano em área, cura, cópias de equip, bônus de Campo…).
+ *
+ * @param {string[]} cardIds cartas do deck (ids)
+ * @param {{byId:Map}|Map} cardDb banco (`{ byId }`) ou o próprio Map id → carta
+ * @param {{stars?:object, gear?:object, bonusAtk?:number, bonusHp?:number}} opts
+ *   stars/gear: Estrelas e Equipamentos do dono; bonusAtk/bonusHp: bônus fixo aplicado a TODO monstro (rival: `statBonus`).
+ * @returns {{power:number, atk:number, hp:number, monsters:number, size:number}}
+ */
+export function deckPowerDetail(cardIds, cardDb, opts = {}) {
+  const byId = cardDb?.byId || cardDb;
+  const { stars = {}, gear = {}, bonusAtk = 0, bonusHp = 0 } = opts;
+  let atk = 0;
+  let hp = 0;
+  let monsters = 0;
+  for (const id of cardIds || []) {
+    const c = byId.get(id);
+    if (!c?.isMonster) continue;
+    monsters++;
+    const mult = starMultiplier(stars[id] || 1);
+    const g = gear[id]?.length ? gearTotal(gear[id].filter((e) => byId.get(e)?.isGear), c, byId) : { atk: 0, hp: 0 };
+    atk += Math.round(c.atk * mult) + g.atk + bonusAtk;
+    hp += Math.round(c.hp * mult) + g.hp + bonusHp;
+  }
+  return { power: Math.round((atk + hp) / 2), atk, hp, monsters, size: (cardIds || []).length };
+}
+
+/** Só o número (ver `deckPowerDetail`). Função pura usada pela UI e pelas simulações. */
+export function deckPower(cardIds, cardDb, opts = {}) {
+  return deckPowerDetail(cardIds, cardDb, opts).power;
+}
+
+const challengePowerCache = new WeakMap();
+
+/**
+ * Poder do rival de um desafio: deck real de `getWaveConfig` + bônus plano do desafio (`statBonus` =
+ * dificuldade/Infinito, somado a ATK e a HP de todo monstro) + Equipamentos da IA.
+ * Fórmula: Σ (ATK base + gear + statBonus) + Σ (HP base + gear + statBonus), ÷ 2. Fora: Campo, Relíquias, Magias, Sinergia.
+ */
+export function challengePower(challenge, cardDb) {
+  let cache = challengePowerCache.get(cardDb);
+  if (!cache) challengePowerCache.set(cardDb, (cache = new Map()));
+  const cfg = getWaveConfig(challenge, cardDb.list);
+  if (cache.has(cfg.key)) return cache.get(cfg.key);
+  const r = deckPowerDetail(cfg.deckIds, cardDb, { bonusAtk: cfg.infiniteBonus, bonusHp: cfg.infiniteBonus, gear: cfg.gear || {} });
+  cache.set(cfg.key, r);
+  return r;
+}
+
+/** Poder do deck do jogador (`save.deck`, Estrelas e Equipamentos do save). `incomplete` = menos de 30 cartas. */
+export function playerPower(save, cardDb) {
+  const r = deckPowerDetail(save.deck, cardDb, { stars: save.stars || {}, gear: save.gear || {} });
+  return { ...r, incomplete: r.size < 30 };
+}
+
+/** Compatibilidade rival ÷ você: razão ≤0.85 fácil, ≤1.15 parelho, ≤1.4 difícil, acima brutal. */
+export function powerMatchup(foePower, myPower) {
+  if (!foePower || !myPower) return null;
+  const ratio = foePower / myPower;
+  const tier = ratio <= 0.85 ? "easy" : ratio <= 1.15 ? "even" : ratio <= 1.4 ? "hard" : "brutal";
+  const label = { easy: "fácil", even: "parelho", hard: "difícil", brutal: "brutal" }[tier];
+  const icon = { easy: "▼", even: "◆", hard: "▲", brutal: "☠" }[tier];
+  return { ratio, tier, label, icon };
+}
+
+/** 38400 → "38.4k"; abaixo de 1000 inteiro. */
+export function formatPower(n) {
+  if (n < 1000) return String(Math.round(n));
+  if (n < 100000) return `${(n / 1000).toFixed(1)}k`;
+  return `${Math.round(n / 1000)}k`;
+}
+
+/**
+ * Equipamentos da IA: quantidade pela dificuldade (duelistsData.gearCountFor).
  * Sorteados entre as Equip Spells e distribuídos com autoGear (slots de ★1: 1 por monstro).
  */
-function aiGear(wave, deck, cardList, rng) {
-  const extra = wave - DUELIST_WAVES.length;
-  const n = extra > 0 ? Math.min(9, 2 + Math.floor(extra / 3)) : Math.floor(wave / 4);
+function aiGear(n, deck, cardList, rng) {
   if (!n) return {};
   const pool = cardList.filter((c) => c.isGear);
   const owned = {};

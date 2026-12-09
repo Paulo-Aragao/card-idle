@@ -4,7 +4,7 @@
  * Nada aqui roda em tick de combate: só re-renderiza quando a coleção/aba muda.
  */
 
-import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, autoBuildDeck, autoPickField, fieldBonusFor, TYPE_PT, elementIcon, typeIcon, categoryIcon } from "./cardData.js";
+import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, autoBuildDeck, autoPickField, fieldBonusFor, deckPowerDetail, powerMatchup, formatPower, TYPE_PT, elementIcon, typeIcon, categoryIcon } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
 import { maxCopies, isSpellId, starMultiplier, STARS } from "./rulesData.js";
@@ -352,8 +352,21 @@ export class CollectionView {
 
     const uniq = Object.keys(counts).map((id) => this.cardById(id)).filter(Boolean);
     this.renderAnalytics(uniq, counts, field);
+    this.renderPower();
     this.renderPool();
     if (!this.previewId || !this.cardById(this.previewId)) this.renderPreview(sorted[0]?.id || null);
+  }
+
+  /** Poder do deck em edição (rascunho) no cabeçalho de largura fixa + compatibilidade com o rival atual. */
+  renderPower() {
+    const el = this.$("deck-power");
+    if (!el) return;
+    const save = this.app.save;
+    const me = { ...deckPowerDetail(this.draft, this.db, { stars: save.stars || {}, gear: save.gear || {} }), incomplete: this.draft.length < DECK_SIZE };
+    const foe = this.app.foePower(save.challenge);
+    const m = powerMatchup(foe.power, me.power);
+    const tip = escapeHtml(this.app.ui.powerTip(foe, me, m));
+    el.innerHTML = `<span class="pw" title="${tip}">⚡ Poder <span class="pw-n">${formatPower(me.power)}</span>${me.incomplete ? ' <small>incompleto</small>' : ""}${m ? ` <span class="pw-${m.tier}"><i>${m.icon}</i> <em class="pw-word">${m.label}</em></span>` : ""}</span>`;
   }
 
   renderAnalytics(cards, counts, field) {
@@ -583,7 +596,7 @@ export class CollectionView {
     img.alt = c.name;
     img.classList.toggle("silhouette", !showArt);
     this.$("inspect-rarity").innerHTML = `${rarityIcon(c.rarity, c.rarityInfo.label)} <span class="rar-text rar-text-${c.rarity}">${c.rarityInfo.label}</span>`;
-    this.$("inspect-owned").textContent = known ? `Você tem ${qty} cópia(s)` : "Ainda não obtida";
+    this.$("inspect-owned").textContent = known ? `Você tem ${qty} cópia(s)` : "NÃO OBTIDA";
     this.$("inspect-name").textContent = c.name;
 
     const tags = [`<span class="chip">#${c.id}</span>`, `<span class="chip frame-chip frame-${c.frame || "normal"}">${c.frameInfo?.label || CAT_PT[c.category]}</span>`];

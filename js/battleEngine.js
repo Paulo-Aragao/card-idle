@@ -12,7 +12,7 @@
  * Cada monstro em campo tem `uid` único para a UI manter o mesmo nó DOM entre eventos
  * (inclusive quando troca de lado no Controle Mental).
  *
- * Keywords (declaradas em effectsData.js): piercing, deathtouch, sturdy, reflect, fury, lifesteal,
+ * Keywords (declaradas em effectsData.js): rescue, first_strike, piercing, deathtouch, sturdy, reflect, fury, lifesteal,
  * recruit, direct_strike, aura, negate_traps, spellproof, grave_power, dragon_slayer, equip_master.
  */
 
@@ -48,6 +48,7 @@ function createSide(deckIds, rng, field = null, relics = [], { stars = null, gea
     fieldEq, // { def, level, affix, purity } — nível e efeito sorteado do campo (fieldsData.js)
     zones: [null, null, null],
     pendingRecruit: [null, null, null],
+    pendingRescue: [false, false, false], // a vaga recebe um monstro resgatado (volta com 1 HP)
     laneBuffs: [0, 0, 0],
     laneEquips: [[], [], []],
     graveyard: 0,
@@ -73,11 +74,13 @@ export class BattleEngine {
 
   /** @param {string|null} playerFieldId carta do slot de Campo do jogador (fora dos 30) */
   /** @param {{stars?:object}} playerMods Estrelas da coleção do jogador */
-  startMatch(waveNumber, playerDeckIds, playerFieldId = null, playerRelics = [], playerMods = {}) {
-    const waveCfg = getWaveConfig(waveNumber, this.cardDb.list);
-    const duelist = getDuelistInfo(waveCfg.wave);
+  /** @param {string|number} challenge desafio `slug:nível` / `inf:N` (número = fase antiga, para saves/simulações velhas) */
+  startMatch(challenge, playerDeckIds, playerFieldId = null, playerRelics = [], playerMods = {}) {
+    const waveCfg = getWaveConfig(challenge, this.cardDb.list);
+    const duelist = getDuelistInfo(waveCfg.key);
     this.state = {
-      wave: waveCfg.wave,
+      wave: waveCfg.key, // chave estável do desafio (o nome ficou por compatibilidade)
+      challengeLabel: `${duelist.name} · ${duelist.label}`,
       duelist,
       opponentName: duelist.name,
       rewardDp: waveCfg.reward,
@@ -94,9 +97,9 @@ export class BattleEngine {
     };
     this.emit({
       type: "match_start",
-      wave: duelist.wave,
+      wave: duelist.key,
       duelist,
-      text: `Fase ${duelist.wave}: duelo contra ${duelist.name} (+${waveCfg.reward} DP).`,
+      text: `Duelo contra ${duelist.name} (${duelist.label}, +${waveCfg.reward} DP).`,
     });
     let delay = 600;
     for (const side of ["player", "enemy"]) {
@@ -238,6 +241,7 @@ export class BattleEngine {
       sturdyUsed: false,
       equips: [...equips],
       dead: false,
+      pendingPierce: false,
     };
   }
 
@@ -359,6 +363,32 @@ export class BattleEngine {
       cause,
       text: `${mon.card.name} foi destruído.`,
     });
+
+    const rescueEff = this.getEffect(mon, "rescue");
+    if (rescueEff && !side.pendingRecruit[lane]) {
+      // 🚑 Resgate: revive o mais forte do mesmo Tipo no Cemitério que não tenha Resgate (volta com 1 HP)
+      let best = null;
+      let bestIdx = -1;
+      side.graveyardMonsters.forEach((c, i) => {
+        if (!c || c === mon.card || c.monsterType !== mon.card.monsterType) return;
+        if ((c.effects || []).some((ef) => ef.type === "rescue")) return;
+        if (!best || c.power > best.power) {
+          best = c;
+          bestIdx = i;
+        }
+      });
+      const typePt = TYPE_PT[mon.card.monsterType] || mon.card.monsterType;
+      const base = { type: "keyword", keyword: "rescue", side: sideKey, lane, uid: mon.uid, sourceCard: mon.card, typePt };
+      if (best) {
+        side.graveyardMonsters.splice(bestIdx, 1);
+        side.graveyard = Math.max(0, side.graveyard - 1);
+        side.pendingRecruit[lane] = best;
+        side.pendingRescue[lane] = true;
+        this.emit({ ...base, card: best, found: true, text: `🚑 ${mon.card.name} resgatou ${best.name} do Cemitério: volta na zona ${lane + 1} com 1 HP no próximo turno.`, pop: `🚑 ${best.name}` });
+      } else {
+        this.emit({ ...base, card: null, found: false, text: `🚑 ${mon.card.name} tentou resgatar, mas não há ${typePt} sem Resgate no Cemitério.`, pop: "🚑 ninguém" });
+      }
+    }
 
     const recruitEff = this.getEffect(mon, "recruit");
     if (recruitEff && !side.pendingRecruit[lane]) {
@@ -856,15 +886,18 @@ export class BattleEngine {
           const q = takeQueue();
           const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf + this.scaleBonus(sideKey), q.equips);
           mon.scaleHp = this.lastScale;
+          const rescued = side.pendingRescue[lane];
+          side.pendingRescue[lane] = false;
           side.zones[lane] = mon;
+          if (rescued) mon.damageTaken = Math.max(0, this.getStats(mon).maxHp - 1);
           this.emit({
             type: "summon",
             side: sideKey,
             lane,
             uid: mon.uid,
             card,
-            source: "recruit",
-            text: `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
+            source: rescued ? "rescue" : "recruit",
+            text: rescued ? `🚑 ${card.name} voltou do Cemitério na zona ${lane + 1} com 1 HP.` : `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
           });
           this.recalcSynergy(sideKey);
           return 460;
@@ -931,12 +964,22 @@ export class BattleEngine {
           pAdv = pa > ea;
           eAdv = ea > pa;
         }
+        // ⚡ Primeiro Golpe dá prioridade; se os dois têm prioridade (elemento ou keyword), vira simultâneo
+        const pFirst = this.hasEffect(p, "first_strike");
+        const eFirst = this.hasEffect(e, "first_strike");
+        const pPri = pAdv || pFirst;
+        const ePri = eAdv || eFirst;
+        const viaFirst = (pPri && !ePri && !pAdv) || (ePri && !pPri && !eAdv);
+        pAdv = pPri && !ePri;
+        eAdv = ePri && !pPri;
         s.advantageSide = pAdv ? "player" : eAdv ? "enemy" : null;
         this.emit({
           type: "combat_calc",
           lane: s.lane,
           advantageSide: s.advantageSide,
           opposed,
+          viaFirst,
+          firstStrike: pFirst || eFirst ? (pFirst && !eFirst ? "player" : eFirst && !pFirst ? "enemy" : "both") : null,
           player: { uid: p.uid, card: p.card, ...this.getStats(p) },
           enemy: { uid: e.uid, card: e.card, ...this.getStats(e) },
         });
@@ -1101,13 +1144,8 @@ export class BattleEngine {
         const total = own.rodStacks * relicValue("rod", rodLv);
         this.emitRelic(attackerSide, "rod", { lane, uid: attacker.uid, stacks: own.rodStacks, pop: `🪄 +${total}`, text: `🪄 Cetro do Milênio: ${own.rodStacks} abate(s), seus monstros têm +${total} ATK.` });
       }
-      const pierce = this.getEffect(attacker, "piercing");
-      if (pierce) {
-        const milled = this.millDeck(defenderSide, pierce.value || 1);
-        if (milled.length) {
-          this.emit({ type: "keyword", keyword: "piercing", side: attackerSide, lane, uid: attacker.uid, amount: milled.length, pop: `🗡️ -${milled.length} DECK`, text: `🗡️ Perfurante: -${milled.length} carta(s) do deck rival.` });
-        }
-      }
+      // Perfurante: só vale se vencer a batalha (abateu e continua vivo); resolvido em resolvePierce()
+      if (this.getEffect(attacker, "piercing")) attacker.pendingPierce = true;
       const fury = this.getEffect(attacker, "fury");
       if (fury && fury.trigger === "kill" && !attacker.dead) {
         attacker.bonusAtk += fury.value;
@@ -1145,11 +1183,27 @@ export class BattleEngine {
     return 440;
   }
 
+  /** 🗡️ Perfurante: venceu a batalha = abateu o inimigo e sobreviveu à troca. */
+  resolvePierce(sideKey, lane) {
+    const mon = this.state[sideKey].zones[lane];
+    if (!mon || !mon.pendingPierce) return;
+    mon.pendingPierce = false;
+    if (mon.dead) return;
+    const pierce = this.getEffect(mon, "piercing");
+    if (!pierce) return;
+    const milled = this.millDeck(OTHER[sideKey], pierce.value || 1);
+    if (milled.length) {
+      this.emit({ type: "keyword", keyword: "piercing", side: sideKey, lane, uid: mon.uid, amount: milled.length, pop: `🗡️ -${milled.length} DECK`, text: `🗡️ Perfurante: venceu a batalha, -${milled.length} carta(s) do deck rival.` });
+    }
+  }
+
   stepResolve() {
     const s = this.state;
     const lane = s.lane;
     const e = s.enemy.zones[lane];
     const p = s.player.zones[lane];
+    this.resolvePierce("player", lane);
+    this.resolvePierce("enemy", lane);
     if (e?.dead) this.destroyMonster("enemy", lane, "combat");
     if (p?.dead) this.destroyMonster("player", lane, "combat");
     this.recalcAllSynergy();
@@ -1193,8 +1247,8 @@ export class BattleEngine {
       turns: s.turn,
       stats: s.stats,
       text: won
-        ? `🏆 Vitória na fase ${s.wave} contra ${s.opponentName}. +${earnedDp} DP.`
-        : `💀 Derrota na fase ${s.wave}. +${earnedDp} DP de consolação.`,
+        ? `🏆 Vitória contra ${s.challengeLabel}. +${earnedDp} DP.`
+        : `💀 Derrota contra ${s.challengeLabel}. +${earnedDp} DP de consolação.`,
     });
   }
 }

@@ -127,6 +127,12 @@ class RetroSoundEngine {
     this.tone({ freq: 196, duration: 0.09, gain: 0.3 });
     this.tone({ freq: 185, duration: 0.12, delay: 0.09, gain: 0.3 });
   }
+  /** DP perdido: duas notas descendo, graves. */
+  playDpLoss() {
+    if (!this.canPlay("dploss")) return;
+    this.tone({ type: "triangle", freq: NOTE(76), duration: 0.07, gain: 0.25 });
+    this.tone({ type: "triangle", freq: NOTE(69), duration: 0.16, delay: 0.07, gain: 0.25 });
+  }
   playCoin() {
     if (!this.canPlay("coin")) return;
     this.tone({ freq: NOTE(83), duration: 0.05, gain: 0.25 });
@@ -153,6 +159,16 @@ class RetroSoundEngine {
     this.tone({ type: "square", freq: NOTE(88), duration: 0.06, gain: 0.22 });
     this.tone({ type: "square", freq: NOTE(95), duration: 0.3, delay: 0.06, gain: 0.22 });
     this.noise({ duration: 0.18, delay: 0.1, gain: 0.16, filterFreq: 7000, filterType: "highpass" });
+  }
+
+  // ---------- conquistas ----------
+  /** Resgatou conquista/coleção: fanfarra curta (arpejo maior + acorde final com brilho). */
+  playAchievement(big = false) {
+    if (!this.canPlay("achievement")) return;
+    this.arp([67, 72, 76, 79], { type: "square", step: 0.07, duration: 0.1, gain: 0.26 });
+    [84, 88, 91].forEach((n) => this.tone({ type: "triangle", freq: NOTE(n), duration: big ? 0.6 : 0.4, delay: 0.3, gain: 0.2 }));
+    this.noise({ duration: 0.25, delay: 0.3, gain: 0.1, filterFreq: 8000, filterType: "highpass" });
+    if (big) this.arp([96, 100, 103, 108], { type: "square", step: 0.05, duration: 0.07, gain: 0.14, delay: 0.55 });
   }
 
   // ---------- duelo ----------
@@ -230,6 +246,8 @@ class RetroSoundEngine {
       lifesteal: [[64, 71], "triangle"],
       fury: [[55, 67], "sawtooth"],
       recruit: [[72, 79], "square"],
+      rescue: [[67, 76], "triangle"],
+      first_strike: [[88, 95], "square"],
       direct_strike: [[81, 69], "triangle"],
       negate_traps: [[50, 50], "square"],
       aura: [[76, 83], "triangle"],
@@ -352,6 +370,28 @@ class RetroSoundEngine {
     if (!this.canPlay("relic-unlock")) return;
     this.arp([57, 60, 61, 64, 69, 72, 73, 76], { type: "triangle", step: 0.07, duration: 0.25, gain: 0.3 });
     this.noise({ duration: 0.8, gain: 0.18, filterFreq: 600, sweepTo: 6000 });
+  }
+  /** Duelista secreto revelado: grave misterioso subindo até um acorde brilhante. */
+  playSecretReveal() {
+    if (!this.canPlay("secret-reveal")) return;
+    this.noise({ duration: 0.6, gain: 0.16, filterFreq: 200, sweepTo: 3000 });
+    this.arp([45, 48, 51, 54], { type: "sawtooth", step: 0.1, duration: 0.2, gain: 0.12 });
+    this.arp([69, 73, 76, 81, 85], { type: "triangle", step: 0.06, duration: 0.3, gain: 0.26, delay: 0.45 });
+  }
+  /** Desafio/nível novo liberado: fanfarra curta. */
+  playLevelUnlock() {
+    if (!this.canPlay("level-unlock")) return;
+    this.arp([67, 71, 74, 79], { type: "square", step: 0.06, duration: 0.12, gain: 0.14 });
+    this.tone({ type: "triangle", freq: NOTE(83), duration: 0.35, delay: 0.26, gain: 0.16 });
+  }
+  /** Expressão do rival mudou (bem baixinho; throttle de 600 ms para não competir com o combate). */
+  playPortraitMood(mood) {
+    const now = performance.now();
+    if (now - (this.lastMood || 0) < 600 || !this.canPlay("portrait-mood")) return;
+    this.lastMood = now;
+    const notes = { happy: [76, 81], angry: [52, 51], surprised: [72, 84], worried: [64, 62], ashamed: [60, 55] }[mood];
+    if (!notes) return;
+    this.arp(notes, { type: mood === "angry" ? "sawtooth" : "triangle", step: 0.06, duration: 0.09, gain: 0.07 });
   }
   playRelicEquip() {
     if (!this.canPlay("relic-equip")) return;
