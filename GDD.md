@@ -1,0 +1,122 @@
+# Game Design Document (GDD) — Yu-Gi-Oh! Sacred Cards Idle
+
+## 1. Visão Geral
+
+**Yu-Gi-Oh! Sacred Cards Idle** é um fan game web de gênero **Idle / Auto-Battler + Colecionador de Cartas (Card Dex)** inspirado em *Yu-Gi-Oh! The Sacred Cards* (Game Boy Advance) e *PokéIdle*, com foco em alto impacto visual (*juiciness*), estética retrô GBA autêntica e progressão contínua sem backend.
+
+### Pilares de Design
+1. **Arena Sempre Viva ("Segunda Tela"):** O duelo nunca para enquanto o jogador gerencia seu deck, consulta a Card Dex ou abre boosters.
+2. **Estética GBA Perfect Pixel:** Todas as 900 cartas são representadas exclusivamente pelos sprites pixel art originais (`28 × 32` px) com escalonamento inteiro nítido (`1x–4x`), sem sprites separados de monstros.
+3. **Leitura Imediata & Alto Feedback (*Juice*):** Cada compra, ativação de magia, cálculo elemental, golpe, quebra de escudo ou abertura de booster tem coreografia visual (Canvas 2D + GSAP) e áudio chiptune sintetizado (Web Audio API).
+4. **Efeitos Base Reutilizáveis (Keywords):** Em vez de regras únicas e verborrágicas do TCG oficial, monstros usam um vocabulário enxuto de **Keywords** inspiradas nos seus efeitos reais, facilitando leitura rápida e criação de arquétipos de deck.
+
+---
+
+## 2. Banco de Cartas e Dados (`cards.json`)
+
+- **Total de Cartas:** `900` (numeração oficial `#001`–`#900` de *Yu-Gi-Oh! The Sacred Cards*, extraída via [extract_cards.py](file:///E:/Projetos/Web/ygo-like/extract_cards.py)).
+  - **773 Monstros** | **83 Magias** | **25 Rituais** | **19 Armadilhas**.
+  - **876 cartas** linkadas à **YGOProDeck API** (nome TCG atualizado, descrição oficial, URLs de imagem).
+  - **24 cartas exclusivas de GBA** marcadas com `is_game_only: true`, utilizando os status oficiais do jogo.
+- **Normalização de Atributos e HP ([js/cardData.js](file:///E:/Projetos/Web/ygo-like/js/cardData.js)):**
+  - `ATK` = `sacred_cards.atk` (fallback `ygoprodeck.atk`).
+  - `HP (Resistência)` = `sacred_cards.def`. Monstros com `DEF = 0` (ex.: *Armored Zombie*, *Relinquished*) recebem piso funcional `max(300, floor(ATK / 2))` para não morrerem ao entrar.
+  - `Elemento` = derivado de `sacred_cards.alignment`: `Fire` → 🔥 Fogo, `Wind` → 🌪️ Vento, `Earth`/`Forest` → 🪨 Terra, `Thunder` → ⚡ Trovão, `Water` → 💧 Água; demais alinhamentos GBA (`Light`, `Dark`, `Fiend`, `Dreams`, `Divine`) → ✨ Neutro.
+
+---
+
+## 3. Regras do Auto-Battler (Loop de Combate)
+
+### 3.1 Estrutura da Partida
+- **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta).
+- **Tabuleiro:** `3 zonas` para o jogador e `3 zonas` para o oponente, em confronto **1v1 por coluna**.
+- **Velocidades:** `1x`, `2x`, `4x` + botão **Pausar/Retomar**.
+- **Condição de Vitória:** A partida termina apenas quando um dos lados fica com **0 cartas no deck**, **0 monstros em campo** e **0 recrutamentos pendentes**. Em caso de destruição mútua simultânea no último monstro, o desempate favorece o jogador.
+
+### 3.2 Fluxo de Turno (Ritmo Passo-a-Passo)
+1. **Início do Turno (`TURN_BEGIN`):** Dispara efeitos de início de turno (ex.: `🔥 Fúria` por turno).
+2. **Fase de Compra (`DRAW_STEP`):** Preenche as zonas vazias **uma ação por batida** para preservar legibilidade:
+   - Se a zona possuir um monstro agendado por **`📣 Recrutar`**, ele entra diretamente nessa zona.
+   - Caso contrário, compra do topo do deck:
+     - **Monstro:** entra na zona recebendo eventuais buffs/equipamentos pendentes naquela coluna.
+     - **Magia / Ritual / Armadilha:** voa do deck ao centro, ativa seu efeito assinatura com cut-in + VFX e vai ao Cemitério (exceto Equipamentos acoplados, que acompanham o monstro até sua morte), continuando a compra até preencher a zona com um monstro ou acabar o deck.
+3. **Fase de Combate (`COMBAT_CALC` → `COMBAT_STRIKE` por coluna `0 → 1 → 2`):**
+   - **Tempo 1 (Cálculo Elemental):** Destaca a coluna ativa, ilumina os elementos e exibe o banner de vantagem (`VENCE ▶ INICIATIVA` ou `NEUTRO • SIMULTÂNEO`).
+   - **Tempo 2 (Impacto):**
+     - O `ATK` bate no `HP (DEF)` do oponente. **Todo dano persiste entre turnos.**
+     - **Vantagem Elemental (Iniciativa / First Strike):**
+       $$\text{Fogo} > \text{Vento} > \text{Terra} > \text{Trovão} > \text{Água} > \text{Fogo}$$
+       Quem possui vantagem ataca primeiro; se abater o alvo, **não sofre contra-ataque**.
+     - **Zona Oposta Vazia:** O monstro faz **Ataque Direto**, descartando **1 carta** do topo do deck adversário. Se o deck adversário já estiver vazio (`0`), o monstro **flanqueia** o primeiro monstro inimigo ainda vivo em outra coluna (regra anti-empate infinito).
+
+### 3.3 Sinergia de Tipo
+- Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** enquanto a sinergia estiver ativa.
+
+---
+
+## 4. Sistema de Magias e Armadilhas Assinatura
+
+Todas as 127 cartas não-monstro são mapeadas em [js/cardData.js](file:///E:/Projetos/Web/ygo-like/js/cardData.js) para 13 arquétipos automáticos com coreografia dedicada:
+
+| Arquétipo | Exemplos Reais | Efeito no Jogo & Visual |
+|---|---|---|
+| **Raigeki** | `Raigeki` (#337) | Raios caem do céu em todos os inimigos (`-1400 HP`) + tremor forte. |
+| **Board Wipe** | `Dark Hole`, `Torrential Tribute` | Vórtice negro / onda gigante atinge todo o campo. |
+| **Ressurreição** | `Monster Reborn` (#895) | Feixe dourado puxa o **monstro mais forte morto no Cemitério** e o ressuscita na zona. |
+| **Controle Mental** | `Change of Heart`, `Brain Control` | Rouba o monstro inimigo mais forte para sua zona vazia. |
+| **Equipamentos** | `Legendary Sword`, `Axe of Despair`, `Megamorph`, `7 Completed` | A carta voa e **se acopla fisicamente no monstro aliado**, deixando mini-ícone preso na carta + bônus de ATK/HP. |
+| **Campos** | `Forest`, `Mountain`, `Umi`, `Yami`, `Sogen` | Fortalece todos os aliados (`+250 ATK / +250 HP`). |
+| **Curas** | `Red Medicine`, `Dian Keto` | Colunas de luz esmeralda curam todos os aliados feridos. |
+| **Bolas de Fogo** | `Sparks`, `Hinotama`, `Ookazi`, `Tremendous Fire` | Cometa flamejante atinge o inimigo mais forte (`-350` a `-850 HP`). |
+| **Mill / Pot** | `Pot of Greed` (#789) | Descarta cartas do deck inimigo e buffa um aliado. |
+| **Selos / Luz** | `Swords of Revealing Light`, `Crush Card Virus` | Reduz ATK de todos os inimigos em campo. |
+| **Dano em Área** | `Harpie's Feather Duster`, `Acid Rain`, `Heavy Storm` | Rajada causa `-550 HP` em todos os inimigos. |
+| **Rituais** | Rituais GBA (#665–#700, etc.) | Abençoa aliado (`+400 ATK/HP`) ou revive do Cemitério se vazio. |
+| **Armadilhas** | `Acid Trap Hole`, `Widespread Ruin`, `Bear Trap` | Explode o inimigo mais forte (`-750 HP`) ou reduz ATK + dano. |
+
+---
+
+## 5. Sistema de Efeitos Base (Keywords de Monstros)
+
+Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-like/js/effectsData.js). **Decisão fechada:** não existe keyword de `Entrada` (*Battlecry*).
+
+| Ícone | Keyword | ID Técnico | Regra Exata |
+|---|---|---|---|
+| 🗡️ | **Perfurante `X`** | `piercing` | Ao derrotar um inimigo em combate, descarta `X` cartas do topo do deck adversário. |
+| ☠️ | **Toque Mortífero** | `deathtouch` | Ao causar dano de combate a um monstro, destrói-o imediatamente (salvo por `Sobrevida`). |
+| 🛡️ | **Sobrevida** | `sturdy` | Ao levar golpe letal estando com `HP > 1`, resiste com **1 HP**. Com `1 HP`, morre no próximo golpe. |
+| 📣 | **Recrutar (`Tipo`)** | `recruit` | Ao morrer, busca o **monstro mais forte do Tipo específico** no deck e o coloca na mesma zona no **próximo turno**. |
+| 👻 | **Ataque Direto** | `direct_strike` | Ataca o deck rival diretamente (`-1 carta`), **não causa dano ao monstro oposto**, mas **leva o ataque dele normalmente** *(se deck rival = 0, combate normalmente)*. |
+| 🪞 | **Reflexo `X%`** | `reflect` | Devolve `X%` do dano de combate recebido ao atacante. |
+| 🔥 | **Fúria `+X`** | `fury` | Ganha `+X ATK` permanente por turno (`trigger: "turn"`) ou por abate (`trigger: "kill"`). |
+| 🩸 | **Dreno `X%`** | `lifesteal` | Cura o próprio HP em `X%` do dano causado em combate. |
+| 🌟 | **Aura** | `aura` | Enquanto vivo, buffa aliados do mesmo Elemento ou Tipo (`+atk`/`+hp`). |
+| 🚫 / ✨ | **Anula Armadilhas / Imune** | `negate_traps` / `spellproof` | `Jinzo` anula todas as Armadilhas inimigas; `Imune` ignora dano/debuff de Magias e Armadilhas rivais. |
+| ⚰️ / 🐉 / ⚔️ | **Escala Especial** | `grave_power` / `dragon_slayer` / `equip_master` | Ganha ATK por Cemitério, por Dragões inimigos ou dobra bônus de Equipamentos. |
+
+---
+
+## 6. Progressão Idle, Economia e Telas
+
+1. **Campanha de Duelistas (Ondas):** 13 duelistas clássicos (*Tristan Taylor* até *Marik Ishtar*, cada um com avatar, título, cor e deck temático determinístico de 30 cartas) + **Torneio Infinito** escalável após a Fase 13 (recompensa `650 + 140 × N`).
+   - Vitórias dão **DP (Duel Points)**; as moedas saem do banner de vitória e voam até o HUD, e o contador sobe quando a última chega. Derrotas dão ~15% do DP (mín. 5).
+   - **Avançar sozinho** após vencer (opcional) e clique em qualquer fase liberada para trocar de duelista na hora. Sequência de vitórias e recorde ficam nas estatísticas.
+2. **Raridades:** Comum, Rara, Super Rara e ★ Lendária ★, calculadas pelo poder (ATK+HP) do monstro, com +1 degrau para quem tem keyword; magias “de tabuleiro” (Raigeki, Dark Hole, Monster Reborn, Change of Heart) são Lendárias.
+3. **Loja de Boosters + Teatro Full-Screen:**
+   - 3 pacotes de **5 cartas**: *Cidade das Batalhas* 60 DP (garante 1 Rara), *Duelista Veterano* 150 DP (garante 1 Super), *Cartas Sagradas* 360 DP (garante 1 Lendária). As chances por carta aparecem no pacote.
+   - **Garantia (pity) global:** Super Rara garantida a cada 8 pacotes sem uma; Lendária a cada 25. Medidores na loja mostram quanto falta.
+   - Teatro (a arena segue duelando atrás): pacote foil que inclina com o mouse e brilha mais se houver Super/Lendária dentro, três puxões antes de rasgar, cartas viradas para baixo com aura da raridade, pausa dramática antes de Super/Lendária, raios dourados e tremor na Lendária, selo **NOVA**, “Virar todas” e “Abrir outro”.
+4. **Pó estelar (★):** cópias além da 3ª viram Pó (1/3/8/25 por raridade). Na Dex, o Inspetor cria uma cópia de qualquer carta por 15/40/120/400 ★ — o azar no booster sempre vira progresso.
+5. **Ganhos offline:** ao voltar (após ≥ 3 min e com ao menos 1 vitória), o jogo credita 20% do DP/min da maior fase vencida, limitado a 8 h, num modal “Bem-vindo de volta”.
+6. **Gerenciador de Deck:** rascunho com busca, filtros (categoria, elemento, com efeito), ordenação, limite de 3 cópias, **Montar automático** e painel de análise (monstros/magias/armadilhas, ATK/HP médios, tipo principal, elementos). O deck só é salvo quando tem 30 cartas; até lá o duelo usa o último deck completo.
+7. **Card Dex (`X/900`):** 60 por página, filtros (obtidas, faltando, novas, raridade), silhuetas `???` para as não obtidas, selo NOVA e contador na aba. O Inspetor mostra keywords explicadas, atributos, contra quem o elemento vence e as ações de criar/pôr/tirar do deck.
+8. **Persistência:** auto-save no `localStorage` (`sacred_cards_idle_save_v1`, `version: 2`, saves antigos migrados com defaults) + Exportar/Importar em Base64 + Apagar progresso.
+9. **Controles:** 1x/2x/4x (teclas 1, 2, 4), pausa (Espaço), efeitos sonoros, música chiptune, filtro LCD e movimento reduzido nas Configurações.
+
+---
+
+## 7. Direção Audiovisual & Perfect Pixel
+
+- **Paleta:** Marrom mogno escuro (`#0d0704` / `#28190f`), dourado antigo (`#e6b84c` / `#fff0a8`), feltro verde-esmeralda de duelo (`#162b21`) e bordas duplas estilo menu GBA.
+- **Perfect Pixel:** `image-rendering: pixelated` (declarado por último), escalas exclusivamente inteiras (`1x=28×32`, `2x=56×64`, `3x=84×96`, `4x=112×128`) ajustadas em tempo real pelo `window.devicePixelRatio`, mais filtro opcional **📺 LCD** estilo GBA SP (AGS-101).
+- **Áudio:** Sintetizador 100% Web Audio API ([js/sound.js](file:///E:/Projetos/Web/ygo-like/js/sound.js)), sem arquivos MP3 externos, com controle separado de efeitos e música (loop chiptune em Lá menor) na barra superior.

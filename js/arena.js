@@ -1,0 +1,969 @@
+/**
+ * ArenaView — traduz os eventos do motor em coreografia (DOM + GSAP + Canvas VFX + som).
+ *
+ * Cada monstro em campo é um nó DOM persistente indexado pelo `uid` da instância do motor:
+ * nada é recriado a cada evento, então as animações nunca são cortadas no meio.
+ * `sync(state)` (chamado após cada batida) atualiza números, pilhas e destaques sem recriar nós.
+ */
+
+import { ELEMENT_INFO } from "./cardData.js";
+import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
+import { ELEMENT_PALETTE } from "./vfx.js";
+import { sound } from "./sound.js";
+import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
+
+const gsap = () => window.gsap || null;
+const PHASE_LABEL = { draw: "Compra", combat: "Combate", end: "Fim" };
+const SPELL_KIND_LABEL = { Magic: "Magia", Trap: "Armadilha" };
+
+export class ArenaView {
+  constructor({ engine, vfx, onInspect, onLog, holdClock }) {
+    this.engine = engine;
+    this.vfx = vfx;
+    this.onInspect = onInspect;
+    this.onLog = onLog;
+    this.holdClock = holdClock;
+    this.units = new Map(); // uid -> unit
+    this.deferred = new Set(); // uids que aparecem só quando a coreografia mandar
+    this.moving = new Set(); // uids em animação de troca de zona
+    this.hpLock = new Map(); // uid -> timestamp até quando o HP não deve ser atualizado
+    this.$ = (id) => document.getElementById(id);
+    this.mat = this.$("mat");
+    this.fxLayer = this.$("fx-layer");
+    this.zones = {
+      player: [0, 1, 2].map((i) => this.$(`zone-player-${i}`)),
+      enemy: [0, 1, 2].map((i) => this.$(`zone-enemy-${i}`)),
+    };
+    this.piles = {
+      player: { deck: this.$("player-deck"), gy: this.$("player-gy"), deckCount: this.$("player-deck-count"), gyCount: this.$("player-gy-count") },
+      enemy: { deck: this.$("enemy-deck"), gy: this.$("enemy-gy"), deckCount: this.$("enemy-deck-count"), gyCount: this.$("enemy-gy-count") },
+    };
+    this.gems = [0, 1, 2].map((i) => this.$(`lane-gem-${i}`));
+    this.synergyTags = { player: this.$("player-synergy"), enemy: this.$("enemy-synergy") };
+    this.cutin = this.$("cutin");
+    this.banner = this.$("match-banner");
+    this.calcBadge = null;
+  }
+
+  // ==================== utilidades ====================
+
+  at(el) {
+    return this.vfx.centerOf(el);
+  }
+
+  pop(el, text, kind, tier = 0, opts) {
+    const c = this.at(el);
+    popText(this.fxLayer, { x: c.x, y: c.y - (c.h || 0) * 0.15 }, text, kind, tier, opts);
+  }
+
+  palette(element) {
+    return ELEMENT_PALETTE[element] || ELEMENT_PALETTE.Neutral;
+  }
+
+  lockHp(uid, ms) {
+    if (uid == null) return;
+    this.hpLock.set(uid, performance.now() + t(ms));
+  }
+
+  unlockHp(uid) {
+    this.hpLock.delete(uid);
+    this.syncUnit(uid);
+  }
+
+  pulsePile(el) {
+    if (!el) return;
+    el.classList.remove("pulse");
+    void el.offsetWidth;
+    el.classList.add("pulse");
+  }
+
+  // ==================== unidades ====================
+
+  createUnit(mon) {
+    const card = mon.card;
+    const el = document.createElement("div");
+    el.className = `unit side-${mon.sideKey}`;
+    el.dataset.uid = mon.uid;
+    el.style.setProperty("--el", `var(--el-${card.element.toLowerCase()})`);
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", `${card.name}, ver detalhes`);
+    const kw = card.effects
+      .map((eff) => {
+        const meta = KEYWORD_META[eff.type];
+        return `<span class="kw" data-kw="${eff.type}" title="${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
+      })
+      .join("");
+    el.innerHTML = `
+      <div class="unit-frame">
+        <img class="card-sprite" src="${card.image}" alt="" draggable="false" />
+        <div class="unit-flash"></div>
+        <div class="kw-row">${kw}</div>
+        <div class="equip-row"></div>
+        <span class="el-badge" title="${ELEMENT_INFO[card.element].label}">${ELEMENT_INFO[card.element].icon}</span>
+      </div>
+      <div class="unit-name">${escapeHtml(card.name)}</div>
+      <div class="unit-stats"><span class="unit-atk">⚔0</span><span class="unit-hp">♥0</span></div>
+      <div class="hpbar"><i class="trail"></i><i class="fill"></i></div>`;
+    const open = () => this.onInspect?.(card.id);
+    el.addEventListener("click", open);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
+    });
+    const unit = {
+      uid: mon.uid,
+      el,
+      img: el.querySelector(".card-sprite"),
+      atkEl: el.querySelector(".unit-atk"),
+      hpEl: el.querySelector(".unit-hp"),
+      fill: el.querySelector(".fill"),
+      trail: el.querySelector(".trail"),
+      equipRow: el.querySelector(".equip-row"),
+      kwRow: el.querySelector(".kw-row"),
+      side: mon.sideKey,
+      lastAtk: null,
+      lastHp: null,
+      equipCount: 0,
+    };
+    this.units.set(mon.uid, unit);
+    return unit;
+  }
+
+  findMon(state, uid) {
+    for (const side of ["player", "enemy"]) {
+      const lane = state[side].zones.findIndex((m) => m && m.uid === uid);
+      if (lane !== -1) return { mon: state[side].zones[lane], side, lane };
+    }
+    return null;
+  }
+
+  placeUnit(unit, side, lane) {
+    const zone = this.zones[side][lane];
+    if (unit.el.parentElement !== zone) zone.appendChild(unit.el);
+    unit.side = side;
+    unit.el.classList.toggle("side-player", side === "player");
+    unit.el.classList.toggle("side-enemy", side === "enemy");
+  }
+
+  /** Animação de entrada de um monstro. */
+  appear(unit, { source = "deck", side = "player", rarity = "common", element = "Neutral" } = {}) {
+    const g = gsap();
+    const dir = side === "player" ? 1 : -1;
+    const c = this.at(unit.el);
+    const pal = this.palette(element);
+    if (source === "recruit") this.vfx.pillar(c.x, c.y + (c.h || 0) / 2, { palette: ELEMENT_PALETTE.Water, width: 40 });
+    if (rarity === "legend" || rarity === "super") {
+      this.vfx.ring(c.x, c.y, { color: rarity === "legend" ? "#ffcf4a" : "#d58cff", maxR: 70, life: 0.5 });
+      this.vfx.rise(c.x, c.y + 30, 70, { palette: rarity === "legend" ? ELEMENT_PALETTE.Gold : ELEMENT_PALETTE.Neutral, count: 26 });
+    }
+    this.vfx.burst(c.x, c.y + (c.h || 0) / 3, { palette: pal, count: 14, speed: 140, gravity: 200, life: 0.45, spread: Math.PI, angle: -Math.PI / 2 });
+    if (!g) return;
+    g.fromTo(
+      unit.el,
+      { y: -26 * dir, opacity: 0 },
+      { y: 0, opacity: 1, duration: t(240) / 1000, ease: "back.out(2.2)", onComplete: () => settle(unit.el, "transform,opacity") }
+    );
+  }
+
+  /** Atualiza números/barra de um uid a partir do estado atual. */
+  syncUnit(uid, state = this.engine.state) {
+    const unit = this.units.get(uid);
+    if (!unit || !state) return;
+    const found = this.findMon(state, uid);
+    if (!found) return;
+    const { mon } = found;
+    const st = this.engine.getStats(mon);
+    if (unit.lastAtk !== st.atk) {
+      unit.atkEl.textContent = `⚔${st.atk}`;
+      unit.atkEl.classList.toggle("up", st.atk > mon.card.atk);
+      unit.atkEl.classList.toggle("down", st.atk < mon.card.atk);
+      if (unit.lastAtk !== null) this.tick(unit.atkEl);
+      unit.lastAtk = st.atk;
+    }
+    const locked = (this.hpLock.get(uid) || 0) > performance.now();
+    if (!locked) {
+      const pct = Math.max(0, Math.min(100, (st.hp / st.maxHp) * 100));
+      if (unit.lastHp !== st.hp) {
+        unit.hpEl.textContent = `♥${st.hp}`;
+        if (unit.lastHp !== null) this.tick(unit.hpEl);
+        unit.lastHp = st.hp;
+      }
+      unit.fill.style.width = `${pct}%`;
+      unit.fill.classList.toggle("mid", pct <= 60 && pct > 30);
+      unit.fill.classList.toggle("low", pct <= 30);
+      // trilha branca só recua depois (transition com atraso no CSS); nunca fica menor que o HP
+      unit.trail.style.width = `${pct}%`;
+      unit.el.classList.toggle("wounded", pct <= 35);
+      const sturdyBadge = unit.kwRow.querySelector('[data-kw="sturdy"]');
+      if (sturdyBadge) sturdyBadge.classList.toggle("broken", st.hp <= 1);
+    }
+    unit.el.classList.toggle("synergy", mon.hasSynergy);
+    if (mon.equips.length !== unit.equipCount) {
+      unit.equipCount = mon.equips.length;
+      unit.equipRow.innerHTML = mon.equips
+        .slice(-3)
+        .map((eq) => `<div class="equip-chip" title="${escapeHtml(eq.name)}"><img src="${eq.image}" alt="" /></div>`)
+        .join("");
+    }
+  }
+
+  tick(el) {
+    el.classList.remove("tick");
+    void el.offsetWidth;
+    el.classList.add("tick");
+  }
+
+  // ==================== sincronização geral ====================
+
+  sync(state) {
+    if (!state) return;
+    const live = new Set();
+    for (const side of ["player", "enemy"]) {
+      state[side].zones.forEach((mon, lane) => {
+        if (!mon) return;
+        live.add(mon.uid);
+        if (this.deferred.has(mon.uid)) return;
+        let unit = this.units.get(mon.uid);
+        if (!unit) {
+          unit = this.createUnit(mon);
+          this.placeUnit(unit, side, lane);
+          this.appear(unit, { side, rarity: mon.card.rarity, element: mon.card.element });
+        } else if (!this.moving.has(mon.uid)) {
+          this.placeUnit(unit, side, lane);
+        }
+        this.syncUnit(mon.uid, state);
+      });
+    }
+    for (const [uid, unit] of this.units) {
+      if (!live.has(uid) && !unit.dying) {
+        unit.el.remove();
+        this.units.delete(uid);
+      }
+    }
+
+    // pilhas
+    for (const side of ["player", "enemy"]) {
+      const p = this.piles[side];
+      const s = state[side];
+      p.deckCount.textContent = s.deck.length;
+      p.gyCount.textContent = s.graveyard;
+      p.deck.classList.toggle("empty", s.deck.length === 0);
+      p.deck.classList.toggle("low", s.deck.length > 0 && s.deck.length <= 8);
+      const tag = this.synergyTags[side];
+      if (s.synergyTypePt) {
+        tag.textContent = `Sinergia ${s.synergyTypePt} +200`;
+        tag.classList.remove("hidden");
+      } else tag.classList.add("hidden");
+
+      // fichas de zona vazia (buff pendente / recrutamento)
+      s.zones.forEach((mon, lane) => {
+        const zone = this.zones[side][lane];
+        let chip = zone.querySelector(".zone-chip");
+        let html = "";
+        let cls = "";
+        if (!mon) {
+          if (s.pendingRecruit[lane]) {
+            html = `📣 ${escapeHtml(s.pendingRecruit[lane].name)}`;
+            cls = "recruit";
+          } else if (s.laneBuffs[lane] > 0) html = `+${s.laneBuffs[lane]} ATK`;
+          else if (s.laneBuffs[lane] < 0) {
+            html = `${s.laneBuffs[lane]} ATK`;
+            cls = "debuff";
+          }
+        }
+        if (!html) chip?.remove();
+        else {
+          if (!chip) {
+            chip = document.createElement("div");
+            zone.appendChild(chip);
+          }
+          chip.className = `zone-chip ${cls}`;
+          chip.innerHTML = html;
+        }
+      });
+    }
+
+    // colunas
+    for (let lane = 0; lane < 3; lane++) {
+      const p = state.player.zones[lane];
+      const e = state.enemy.zones[lane];
+      const gem = this.gems[lane];
+      const pAdv = p && e && this.hasAdv(p, e);
+      const eAdv = p && e && this.hasAdv(e, p);
+      gem.className = `lane-gem${pAdv ? " adv-player" : eAdv ? " adv-enemy" : ""}${state.activeLane === lane ? " is-active" : ""}`;
+      gem.textContent = pAdv ? "▲ 1º" : eAdv ? "▼ 1º" : "VS";
+      for (const side of ["player", "enemy"]) this.zones[side][lane].classList.toggle("is-active", state.activeLane === lane);
+      if (p) this.units.get(p.uid)?.el.classList.toggle("adv", Boolean(pAdv));
+      if (e) this.units.get(e.uid)?.el.classList.toggle("adv", Boolean(eAdv));
+    }
+
+    this.$("turn-label").textContent = `Turno ${state.turn}`;
+    const chip = this.$("phase-chip");
+    chip.textContent = PHASE_LABEL[state.phase] || "";
+    chip.classList.toggle("combat", state.phase === "combat");
+
+    const score = (s) => s.deck.length + s.zones.filter(Boolean).length * 2.5;
+    const ps = score(state.player);
+    const es = score(state.enemy);
+    const pct = Math.max(4, Math.min(96, Math.round((ps / Math.max(1, ps + es)) * 100)));
+    this.$("momentum-fill").style.width = `${pct}%`;
+  }
+
+  hasAdv(a, b) {
+    const beats = { Fire: "Wind", Wind: "Earth", Earth: "Thunder", Thunder: "Water", Water: "Fire" };
+    return beats[a.card.element] === b.card.element;
+  }
+
+  clearBoard() {
+    for (const unit of this.units.values()) unit.el.remove();
+    this.units.clear();
+    this.deferred.clear();
+    this.moving.clear();
+    this.hpLock.clear();
+    this.fxLayer.innerHTML = "";
+    for (const side of ["player", "enemy"]) for (const z of this.zones[side]) z.innerHTML = "";
+    this.hideCalc();
+    this.hideCutin();
+    this.hideBanner();
+  }
+
+  // ==================== eventos ====================
+
+  handle(ev, state) {
+    switch (ev.type) {
+      case "match_start":
+        return this.onMatchStart(ev, state);
+      case "turn_start":
+        return this.hideCalc();
+      case "summon":
+        return this.onSummon(ev, state);
+      case "spell_cast":
+        return this.onSpell(ev, state);
+      case "combat_calc":
+        return this.onCalc(ev, state);
+      case "strike":
+        return this.onStrike(ev, state);
+      case "keyword":
+        return this.onKeyword(ev, state);
+      case "destroyed":
+        return this.onDestroyed(ev, state);
+      case "direct_attack":
+        return this.onDirect(ev, state);
+      case "flank_attack":
+        return this.onFlank(ev, state);
+      case "mill":
+        return this.onMill(ev, state);
+      case "synergy":
+        return this.onSynergy(ev, state);
+      case "match_end":
+        return this.onMatchEnd(ev, state);
+      default:
+        return null;
+    }
+  }
+
+  onMatchStart(ev) {
+    this.clearBoard();
+    const d = ev.duelist;
+    const avatar = this.$("foe-avatar");
+    avatar.textContent = d.avatar;
+    avatar.style.setProperty("--foe-color", d.color);
+    this.$("foe-name").textContent = d.name;
+    this.$("foe-title").textContent = d.title;
+    this.$("foe-wave").textContent = d.infinite ? `Torneio ${d.wave - 13}` : `Fase ${d.wave}`;
+    this.$("reward-tag").textContent = `+${d.reward} DP`;
+
+    this.banner.innerHTML = `
+      <div class="vs-screen">
+        <div class="vs-side"><div class="vs-avatar">🃏</div><div class="vs-name">Você</div></div>
+        <div class="vs-mark">VS</div>
+        <div class="vs-side"><div class="vs-avatar" style="border-color:${d.color}">${escapeHtml(d.avatar)}</div><div class="vs-name">${escapeHtml(d.name)}</div></div>
+      </div>
+      <div class="banner-sub">${d.infinite ? "Torneio Infinito" : `Fase ${d.wave}`} · recompensa ${d.reward} DP</div>`;
+    this.banner.classList.remove("hidden");
+    this.holdClock?.(900);
+    sound.playWhoosh();
+    const g = gsap();
+    const sides = this.banner.querySelectorAll(".vs-side");
+    if (g) {
+      g.fromTo(sides[0], { x: -160, opacity: 0 }, { x: 0, opacity: 1, duration: t(260) / 1000, ease: "power3.out" });
+      g.fromTo(sides[1], { x: 160, opacity: 0 }, { x: 0, opacity: 1, duration: t(260) / 1000, ease: "power3.out" });
+      g.fromTo(this.banner.querySelector(".vs-mark"), { scale: 3, opacity: 0 }, { scale: 1, opacity: 1, delay: t(220) / 1000, duration: t(200) / 1000, ease: "back.out(3)", onStart: () => sound.playHit(1) });
+    }
+    setTimeout(() => {
+      if (g) g.to(this.banner, { opacity: 0, duration: t(200) / 1000, onComplete: () => this.hideBanner() });
+      else this.hideBanner();
+    }, t(1300));
+  }
+
+  hideBanner() {
+    this.banner.classList.add("hidden");
+    this.banner.style.opacity = "";
+    this.banner.innerHTML = "";
+  }
+
+  onSummon(ev, state) {
+    const pile = this.piles[ev.side].deck;
+    if (ev.source === "deck") {
+      this.flyCard(pile, this.zones[ev.side][ev.lane], { back: true, duration: 160 });
+      sound.playDraw();
+    }
+    // a unidade é criada no sync (logo após a batida); aqui só preparamos som/raridade
+    this.deferred.add(ev.uid);
+    setTimeout(() => {
+      this.deferred.delete(ev.uid);
+      const found = this.findMon(this.engine.state, ev.uid);
+      if (!found) return;
+      const unit = this.units.get(ev.uid) || this.createUnit(found.mon);
+      this.placeUnit(unit, found.side, found.lane);
+      this.syncUnit(ev.uid);
+      this.appear(unit, { source: ev.source, side: found.side, rarity: ev.card.rarity, element: ev.card.element });
+      sound.playSummon(ev.card.rarity);
+    }, t(ev.source === "deck" ? 150 : 40));
+  }
+
+  flyCard(fromEl, toEl, { back = false, img = null, duration = 200, onDone = null } = {}) {
+    const g = gsap();
+    if (!g || !fromEl || !toEl || juice.reduced) {
+      onDone?.();
+      return;
+    }
+    const a = this.at(fromEl);
+    const b = this.at(toEl);
+    const el = document.createElement("div");
+    el.className = `flying-card${back ? " back" : ""}`;
+    if (img) el.innerHTML = `<img class="card-sprite" src="${img}" alt="" />`;
+    this.fxLayer.appendChild(el);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    g.fromTo(
+      el,
+      { x: Math.round(a.x - w / 2), y: Math.round(a.y - h / 2), rotation: -8, opacity: 0.9 },
+      {
+        x: Math.round(b.x - w / 2),
+        y: Math.round(b.y - h / 2),
+        rotation: 0,
+        opacity: 1,
+        duration: t(duration) / 1000,
+        ease: "power2.inOut",
+        onComplete: () => {
+          el.remove();
+          onDone?.();
+        },
+      }
+    );
+  }
+
+  // ---------- magias ----------
+
+  onSpell(ev, state) {
+    const isTrap = ev.isTrap;
+    const prof = ev.profile;
+    const pile = this.piles[ev.side].deck;
+    const mid = this.mat;
+    // pede tempo extra no relógio para a coreografia não atropelar a próxima batida
+    this.holdClock?.(150);
+
+    // trava HP dos alvos até o impacto da magia
+    const IMPACT = 430;
+    for (const tg of ev.targets) this.lockHp(tg.uid, IMPACT + 60);
+    if (ev.summoned) this.deferred.add(ev.summoned.uid);
+    if (ev.stolen) this.moving.add(ev.stolen.uid);
+
+    this.flyCard(pile, mid, { img: ev.card.image, duration: 170 });
+    setTimeout(() => this.showCutin(ev), t(130));
+    if (isTrap) sound.playTrap();
+    else sound.playSpell();
+
+    const center = this.at(mid);
+    this.vfx.runeCircle(center.x, center.y, { palette: isTrap ? ELEMENT_PALETTE.Trap : ELEMENT_PALETTE.Spell, radius: 90, life: 0.9 });
+
+    setTimeout(() => this.spellImpact(ev, state), t(IMPACT));
+    setTimeout(() => this.hideCutin(), t(860));
+  }
+
+  showCutin(ev) {
+    const c = this.cutin;
+    c.classList.toggle("trap", ev.isTrap);
+    c.classList.toggle("enemy", ev.side === "enemy");
+    this.$("cutin-img").src = ev.card.image;
+    this.$("cutin-kind").textContent = `${SPELL_KIND_LABEL[ev.card.category] || "Magia"} ${ev.side === "enemy" ? "do oponente" : "sua"}`;
+    this.$("cutin-name").textContent = ev.card.name;
+    this.$("cutin-effect").textContent = ev.profile.summary || "";
+    c.classList.remove("hidden");
+    const g = gsap();
+    if (g) {
+      const dir = ev.side === "player" ? -1 : 1;
+      g.fromTo(c, { opacity: 0, x: 80 * dir }, { opacity: 1, x: 0, duration: t(160) / 1000, ease: "power3.out", onComplete: () => settle(c) });
+    }
+  }
+
+  hideCutin() {
+    const g = gsap();
+    if (g) g.to(this.cutin, { opacity: 0, duration: t(140) / 1000, onComplete: () => this.cutin.classList.add("hidden") });
+    else this.cutin.classList.add("hidden");
+  }
+
+  targetEl(tg) {
+    if (tg.uid != null && this.units.has(tg.uid)) return this.units.get(tg.uid).el.querySelector(".unit-frame");
+    if (tg.kind === "mill") return this.piles[tg.side].deck;
+    return this.zones[tg.side][tg.lane];
+  }
+
+  spellImpact(ev) {
+    const prof = ev.profile;
+    const vfxKind = prof.vfx || prof.kind;
+    const center = this.at(this.mat);
+    const targetEls = ev.targets.map((tg) => this.targetEl(tg));
+
+    switch (vfxKind) {
+      case "raigeki":
+        this.vfx.flashScreen("#fffbd0", 0.6, 0.22);
+        targetEls.forEach((el, i) => setTimeout(() => {
+          const c = this.at(el);
+          this.vfx.lightning(c.x, c.y);
+        }, t(i * 70)));
+        shake(this.mat, 7);
+        sound.playRaigeki();
+        break;
+      case "dark_hole":
+      case "tsunami":
+        this.vfx.vortex(center.x, center.y, { palette: vfxKind === "tsunami" ? ELEMENT_PALETTE.Water : ELEMENT_PALETTE.Shadow, radius: center.w * 0.45 });
+        this.vfx.flashScreen(vfxKind === "tsunami" ? "#bfe8ff" : "#2a0f4a", 0.5, 0.3);
+        shake(this.mat, 8);
+        sound.playDarkHole();
+        break;
+      case "reborn":
+      case "ritual": {
+        const pal = vfxKind === "reborn" ? ELEMENT_PALETTE.Gold : ELEMENT_PALETTE.Neutral;
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.pillar(c.x, c.y + (c.h || 60) / 2, { palette: pal, width: 46 });
+        });
+        sound.playReborn();
+        break;
+      }
+      case "mind_control":
+        sound.playMindControl();
+        break;
+      case "equip":
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.projectile(center, c, { palette: ELEMENT_PALETTE.Spell, duration: t(200) / 1000, size: 2, onHit: () => {
+            this.vfx.ring(c.x, c.y, { color: "#7dffd2", maxR: 50 });
+            this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Spell, count: 16, speed: 160 });
+          } });
+        });
+        sound.playEquip();
+        break;
+      case "field":
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.rise(c.x, c.y + 40, 80, { palette: this.palette(prof.element), count: 22 });
+        });
+        this.vfx.flashScreen("#d9ffcf", 0.18);
+        sound.playSynergy();
+        break;
+      case "heal":
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.pillar(c.x, c.y + (c.h || 60) / 2, { palette: ELEMENT_PALETTE.Heal, width: 34 });
+        });
+        sound.playHeal();
+        break;
+      case "fireball":
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.projectile(center, c, {
+            palette: ELEMENT_PALETTE.Fire,
+            duration: t(240) / 1000,
+            size: 4,
+            arc: 50,
+            onHit: () => {
+              this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Fire, count: 40, speed: 280 });
+              this.vfx.ring(c.x, c.y, { color: "#ffb547", maxR: 56 });
+              shake(this.mat, 4);
+            },
+          });
+        });
+        sound.playFireball();
+        break;
+      case "mill":
+        sound.playMill();
+        break;
+      case "light_swords":
+      case "trap_wave":
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.slash(c.x, c.y, { palette: vfxKind === "light_swords" ? ELEMENT_PALETTE.Gold : ELEMENT_PALETTE.Trap, angle: Math.PI / 2, length: 80 });
+        });
+        sound.playHit(0);
+        break;
+      case "wind_storm":
+      case "acid_rain":
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.burst(c.x, c.y, { palette: vfxKind === "wind_storm" ? ELEMENT_PALETTE.Wind : ELEMENT_PALETTE.Spell, count: 34, speed: 240 });
+        });
+        shake(this.mat, 5);
+        sound.playHit(1);
+        break;
+      case "trap_snipe":
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Fire, count: 44, speed: 300 });
+          this.vfx.ring(c.x, c.y, { color: "#f05ec2", maxR: 60 });
+        });
+        shake(this.mat, 5);
+        sound.playHit(2);
+        break;
+      default:
+        targetEls.forEach((el) => {
+          const c = this.at(el);
+          this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Spell, count: 18 });
+        });
+    }
+
+    // números por alvo
+    ev.targets.forEach((tg, i) => {
+      const el = this.targetEl(tg);
+      if (!el) return;
+      const kind = { dmg: "dmg", heal: "heal", buff: "buff", debuff: "debuff", immune: "info", sturdy: "kw", mill: "info" }[tg.kind] || "info";
+      this.pop(el, tg.text, kind, tg.kind === "dmg" ? tierOf(tg.amount) : 0, { delay: i * 40 });
+      if (tg.uid != null) {
+        const u = this.units.get(tg.uid);
+        if (u && (tg.kind === "dmg" || tg.kind === "sturdy")) this.flashUnit(u);
+        setTimeout(() => this.unlockHp(tg.uid), t(60));
+      }
+    });
+
+    // Reviver / Ritual: o monstro surge no pilar
+    if (ev.summoned) {
+      setTimeout(() => {
+        this.deferred.delete(ev.summoned.uid);
+        const found = this.findMon(this.engine.state, ev.summoned.uid);
+        if (!found) return;
+        const unit = this.units.get(found.mon.uid) || this.createUnit(found.mon);
+        this.placeUnit(unit, found.side, found.lane);
+        this.syncUnit(found.mon.uid);
+        this.appear(unit, { side: found.side, rarity: found.mon.card.rarity, element: found.mon.card.element });
+      }, t(160));
+    }
+
+    // Controle Mental: a carta cruza o campo
+    if (ev.stolen) this.moveUnit(ev.stolen);
+  }
+
+  /** FLIP: move o nó da unidade para outra zona animando a travessia. */
+  moveUnit({ uid, toSide, toLane, fromSide, fromLane }) {
+    const unit = this.units.get(uid);
+    if (!unit) {
+      this.moving.delete(uid);
+      return;
+    }
+    const before = unit.el.getBoundingClientRect();
+    const fromZone = this.zones[fromSide][fromLane];
+    const a = this.at(fromZone);
+    this.placeUnit(unit, toSide, toLane);
+    const after = unit.el.getBoundingClientRect();
+    const b = this.at(this.zones[toSide][toLane]);
+    this.vfx.elementLink(a, b, { palette: ELEMENT_PALETTE.Neutral, life: 0.6 });
+    const g = gsap();
+    if (g) {
+      g.fromTo(
+        unit.el,
+        { x: Math.round(before.left - after.left), y: Math.round(before.top - after.top) },
+        {
+          x: 0,
+          y: 0,
+          duration: t(420) / 1000,
+          ease: "power2.inOut",
+          onComplete: () => {
+            settle(unit.el);
+            this.moving.delete(uid);
+            this.vfx.ring(b.x, b.y, { color: "#c39bff", maxR: 60 });
+          },
+        }
+      );
+    } else this.moving.delete(uid);
+  }
+
+  flashUnit(unit) {
+    unit.el.classList.remove("hit");
+    void unit.el.offsetWidth;
+    unit.el.classList.add("hit");
+  }
+
+  // ---------- combate ----------
+
+  onCalc(ev) {
+    const pu = this.units.get(ev.player.uid);
+    const eu = this.units.get(ev.enemy.uid);
+    if (!pu || !eu) return;
+    const pc = this.at(pu.el.querySelector(".unit-frame"));
+    const ec = this.at(eu.el.querySelector(".unit-frame"));
+    const adv = ev.advantageSide;
+    const winEl = adv === "player" ? ev.player.card.element : adv === "enemy" ? ev.enemy.card.element : "Neutral";
+    this.vfx.elementLink(pc, ec, { palette: this.palette(winEl), life: 0.5 });
+    sound.playCalc(Boolean(adv));
+
+    this.hideCalc();
+    const badge = document.createElement("div");
+    const pI = ELEMENT_INFO[ev.player.card.element];
+    const eI = ELEMENT_INFO[ev.enemy.card.element];
+    if (adv) {
+      const [w, l] = adv === "player" ? [pI, eI] : [eI, pI];
+      badge.className = "calc-badge";
+      badge.innerHTML = `${w.icon} vence ${l.icon} <span class="arrow">${adv === "player" ? "▲ você ataca primeiro" : "▼ rival ataca primeiro"}</span>`;
+    } else {
+      badge.className = "calc-badge neutral";
+      badge.textContent = `${pI.icon} = ${eI.icon} golpes simultâneos`;
+    }
+    const gem = this.at(this.gems[ev.lane]);
+    badge.style.left = `${Math.round(gem.x)}px`;
+    badge.style.top = `${Math.round(gem.y)}px`;
+    this.fxLayer.appendChild(badge);
+    this.calcBadge = badge;
+    const g = gsap();
+    if (g) g.fromTo(badge, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: t(160) / 1000, ease: "back.out(2.5)" });
+    setTimeout(() => this.hideCalc(badge), t(900));
+  }
+
+  hideCalc(only = null) {
+    if (this.calcBadge && (!only || only === this.calcBadge)) {
+      this.calcBadge.remove();
+      this.calcBadge = null;
+    }
+  }
+
+  onStrike(ev) {
+    const a = this.units.get(ev.attackerUid);
+    const d = this.units.get(ev.defenderUid);
+    if (!a || !d) return;
+    const g = gsap();
+    const aFrame = a.el.querySelector(".unit-frame");
+    const dFrame = d.el.querySelector(".unit-frame");
+    const ac = this.at(aFrame);
+    const dc = this.at(dFrame);
+    const dist = Math.round((dc.y - ac.y) * (ev.clash ? 0.42 : 0.62));
+    const lethal = ev.lethal;
+    const big = ev.dmg >= 1500;
+    const hitstop = lethal ? 95 : big ? 60 : 30;
+    this.lockHp(ev.defenderUid, 400);
+
+    const impact = () => {
+      const pal = this.palette(ev.element);
+      if (ev.phantom) {
+        this.pop(dFrame, "👻 atravessou", "info", 0);
+        this.vfx.burst(dc.x, dc.y, { palette: ELEMENT_PALETTE.Shadow, count: 14, speed: 120 });
+        sound.playWhoosh();
+        this.unlockHp(ev.defenderUid);
+        return;
+      }
+      const ang = (ev.attackerSide === "player" ? -0.8 : 0.8) + (Math.random() - 0.5) * 0.4;
+      this.vfx.slash(dc.x, dc.y, { palette: lethal ? ELEMENT_PALETTE.Gold : pal, angle: ang, length: lethal ? 110 : 80, width: lethal ? 3 : 2 });
+      this.vfx.burst(dc.x, dc.y, { palette: pal, count: lethal ? 36 : big ? 26 : 16, speed: lethal ? 320 : 220, life: 0.55 });
+      if (ev.clash && ev.attackerSide === "player") {
+        const mid = { x: (ac.x + dc.x) / 2, y: (ac.y + dc.y) / 2 };
+        this.vfx.ring(mid.x, mid.y, { color: "#fff0a8", maxR: 46, life: 0.3 });
+      }
+      this.flashUnit(d);
+      const crit = ev.firstStrike && lethal;
+      const tier = Math.max(tierOf(ev.dmg), lethal ? 1 : 0);
+      this.pop(dFrame, `-${ev.dmg}`, crit ? "crit" : "dmg", tier);
+      shake(this.mat, lethal ? 6 : big ? 4 : 2);
+      sound.playHit(lethal ? 2 : big ? 1 : 0, crit);
+      this.unlockHp(ev.defenderUid);
+    };
+
+    if (!g) {
+      impact();
+      return;
+    }
+    g.killTweensOf(a.el);
+    g.timeline({ onComplete: () => settle(a.el) })
+      .to(a.el, { y: Math.round(dist * -0.12), duration: t(70) / 1000, ease: "power1.out" })
+      .to(a.el, { y: dist, duration: t(90) / 1000, ease: "power3.in", opacity: ev.phantom ? 0.45 : 1, onComplete: impact })
+      .to(a.el, { y: dist, duration: t(hitstop) / 1000 })
+      .to(a.el, { y: 0, opacity: 1, duration: t(170) / 1000, ease: "power2.out" });
+  }
+
+  onDestroyed(ev) {
+    const unit = this.units.get(ev.uid);
+    const gy = this.piles[ev.side].gy;
+    if (!unit) return;
+    unit.dying = true;
+    this.units.delete(ev.uid);
+    const delay = ev.cause === "spell" ? 470 : 60;
+    setTimeout(() => {
+      this.vfx.shatterSprite(unit.img, { element: ev.card.element, side: ev.side });
+      sound.playShatter();
+      shake(this.mat, 3);
+      unit.el.style.visibility = "hidden";
+      const c = this.at(unit.el);
+      this.vfx.projectile(c, this.at(gy), { palette: ELEMENT_PALETTE.Shadow, duration: t(300) / 1000, size: 1, onHit: () => this.pulsePile(gy) });
+      setTimeout(() => unit.el.remove(), t(400));
+    }, t(delay));
+  }
+
+  onKeyword(ev) {
+    const unit = ev.uid != null ? this.units.get(ev.uid) : null;
+    const zone = this.zones[ev.side]?.[ev.lane];
+    const anchor = unit ? unit.el.querySelector(".unit-frame") : zone;
+    if (!anchor) return;
+    const c = this.at(anchor);
+    const badge = unit?.kwRow.querySelector(`[data-kw="${ev.keyword}"]`);
+    if (badge) {
+      badge.classList.remove("proc");
+      void badge.offsetWidth;
+      badge.classList.add("proc");
+    }
+    const delay = ev.keyword === "recruit" ? 380 : 120;
+    setTimeout(() => {
+      if (ev.pop) this.pop(anchor, ev.pop, "kw", 0, { rise: 60 });
+      sound.playKeyword(ev.keyword);
+      switch (ev.keyword) {
+        case "sturdy":
+          this.vfx.ring(c.x, c.y, { color: "#ffd65a", maxR: 52, thickness: 2 });
+          break;
+        case "deathtouch":
+          this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Shadow, count: 30, speed: 200 });
+          break;
+        case "reflect":
+          this.vfx.ring(c.x, c.y, { color: "#8fdcff", maxR: 48, thickness: 2 });
+          break;
+        case "lifesteal":
+          this.vfx.rise(c.x, c.y + 30, 60, { palette: ELEMENT_PALETTE.Blood, count: 18 });
+          break;
+        case "fury":
+          this.vfx.rise(c.x, c.y + 30, 70, { palette: ELEMENT_PALETTE.Fire, count: 24 });
+          break;
+        case "piercing": {
+          const target = this.piles[ev.side === "player" ? "enemy" : "player"].deck;
+          this.vfx.projectile(c, this.at(target), { palette: ELEMENT_PALETTE.Gold, duration: t(220) / 1000, size: 2, onHit: () => this.pulsePile(target) });
+          break;
+        }
+        case "recruit":
+          this.vfx.ring(c.x, c.y, { color: "#a6f0ff", maxR: 44 });
+          break;
+        case "negate_traps":
+          this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Neutral, count: 26, speed: 220 });
+          this.vfx.ring(c.x, c.y, { color: "#ff5a4f", maxR: 70, thickness: 2 });
+          this.vfx.flashScreen("#2a0010", 0.25);
+          break;
+        case "direct_strike":
+          this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Shadow, count: 16, speed: 150 });
+          break;
+        default:
+          break;
+      }
+    }, t(delay));
+  }
+
+  onDirect(ev) {
+    const unit = this.units.get(ev.uid);
+    const target = this.piles[ev.attackerSide === "player" ? "enemy" : "player"].deck;
+    if (!unit) return;
+    const g = gsap();
+    const ac = this.at(unit.el);
+    const tc = this.at(target);
+    const hit = () => {
+      this.vfx.burst(tc.x, tc.y, { palette: this.palette(ev.element), count: 22, speed: 220 });
+      this.pulsePile(target);
+      this.pop(target, "-1 carta", "info", 0);
+      sound.playDirect();
+      shake(this.mat, 2);
+    };
+    this.vfx.projectile(ac, tc, { palette: this.palette(ev.element), duration: t(220) / 1000, size: 3, arc: 24, onHit: hit });
+    if (g) {
+      const dir = ev.attackerSide === "player" ? -1 : 1;
+      g.timeline({ onComplete: () => settle(unit.el) })
+        .to(unit.el, { y: 18 * dir, duration: t(100) / 1000, ease: "power2.in" })
+        .to(unit.el, { y: 0, duration: t(180) / 1000, ease: "power2.out" });
+    }
+  }
+
+  onFlank(ev) {
+    const a = this.units.get(ev.uid);
+    const d = this.units.get(ev.targetUid);
+    if (!a || !d) return;
+    this.lockHp(ev.targetUid, 400);
+    const g = gsap();
+    const ac = this.at(a.el);
+    const dc = this.at(d.el.querySelector(".unit-frame"));
+    const impact = () => {
+      this.vfx.slash(dc.x, dc.y, { palette: this.palette(ev.element), angle: 0.2 });
+      this.vfx.burst(dc.x, dc.y, { palette: this.palette(ev.element), count: 24, speed: 240 });
+      this.flashUnit(d);
+      this.pop(d.el.querySelector(".unit-frame"), ev.sturdy ? "🛡️ 1 HP" : `-${ev.dmg}`, ev.sturdy ? "kw" : "dmg", tierOf(ev.dmg));
+      shake(this.mat, ev.died ? 6 : 3);
+      sound.playHit(ev.died ? 2 : 1);
+      this.unlockHp(ev.targetUid);
+    };
+    if (!g) return impact();
+    const dx = Math.round((dc.x - ac.x) * 0.6);
+    const dy = Math.round((dc.y - ac.y) * 0.6);
+    g.timeline({ onComplete: () => settle(a.el) })
+      .to(a.el, { x: dx, y: dy, duration: t(130) / 1000, ease: "power3.in", onComplete: impact })
+      .to(a.el, { x: dx, y: dy, duration: t(70) / 1000 })
+      .to(a.el, { x: 0, y: 0, duration: t(180) / 1000, ease: "power2.out" });
+  }
+
+  onMill(ev) {
+    const p = this.piles[ev.side];
+    const n = Math.min(3, ev.count);
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => this.flyCard(p.deck, p.gy, { back: true, duration: 220, onDone: () => this.pulsePile(p.gy) }), t(i * 70));
+    }
+    this.pulsePile(p.deck);
+    sound.playMill();
+  }
+
+  onSynergy(ev, state) {
+    if (!ev.active) return;
+    const tag = this.synergyTags[ev.side];
+    const g = gsap();
+    setTimeout(() => {
+      if (g && !tag.classList.contains("hidden")) g.fromTo(tag, { scale: 1.6 }, { scale: 1, duration: t(260) / 1000, ease: "back.out(2)", onComplete: () => settle(tag) });
+      for (const mon of state[ev.side].zones) {
+        if (!mon) continue;
+        const u = this.units.get(mon.uid);
+        if (!u) continue;
+        const c = this.at(u.el.querySelector(".unit-frame"));
+        this.vfx.rise(c.x, c.y + 40, 70, { palette: ELEMENT_PALETTE.Gold, count: 14 });
+      }
+      sound.playSynergy();
+    }, t(260));
+  }
+
+  onMatchEnd(ev) {
+    this.hideCalc();
+    const won = ev.won;
+    setTimeout(() => {
+      this.banner.innerHTML = `
+        <div class="banner-title ${won ? "win" : "lose"}">${won ? "Vitória!" : "Derrota"}</div>
+        <div class="banner-sub">${won ? `Fase ${ev.wave} vencida em ${ev.turns} turnos` : "Melhore o deck e tente de novo"}</div>
+        <div class="banner-reward">+${ev.earnedDp} DP</div>`;
+      this.banner.classList.remove("hidden");
+      const g = gsap();
+      const title = this.banner.querySelector(".banner-title");
+      if (g) g.fromTo(title, { scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1, duration: t(320) / 1000, ease: "back.out(2.4)" });
+      const c = this.at(this.mat);
+      if (won) {
+        this.vfx.confetti(c.x, c.y + 40, { count: 90 });
+        this.vfx.flashScreen("#fff0a8", 0.35);
+        sound.playWin();
+      } else {
+        this.vfx.flashScreen("#300000", 0.4, 0.4);
+        sound.playLose();
+      }
+      setTimeout(() => {
+        if (g) g.to(this.banner, { opacity: 0, duration: t(220) / 1000, onComplete: () => this.hideBanner() });
+        else this.hideBanner();
+      }, t(1900));
+    }, t(450));
+  }
+}

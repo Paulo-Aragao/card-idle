@@ -46,57 +46,96 @@ export const TYPE_PT = {
   Reptile: "Réptil",
 };
 
+/**
+ * Raridades: derivadas do poder (ATK + HP) e do tipo de carta.
+ * weight = peso relativo no sorteio "normal" de um slot de booster.
+ */
+export const RARITY = {
+  common: { key: "common", label: "Comum", short: "C", order: 0, craft: 15, dust: 1, color: "#b9a888" },
+  rare: { key: "rare", label: "Rara", short: "R", order: 1, craft: 40, dust: 3, color: "#5cc8ff" },
+  super: { key: "super", label: "Super Rara", short: "SR", order: 2, craft: 120, dust: 8, color: "#d58cff" },
+  legend: { key: "legend", label: "Lendária", short: "UR", order: 3, craft: 400, dust: 25, color: "#ffcf4a" },
+};
+export const RARITY_ORDER = ["common", "rare", "super", "legend"];
+
+/**
+ * Boosters: cada slot sorteia uma raridade pelos pesos e depois uma carta dessa raridade.
+ * O último slot respeita `guarantee` (raridade mínima). A garantia "pity" é global (save.pity).
+ */
 export const BOOSTER_PACKS = [
   {
     id: "starter_pack",
-    name: "Pacote Cidade das Batalhas",
-    tierClass: "pack-tier-1",
+    name: "Cidade das Batalhas",
+    tier: 1,
     icon: "📦",
-    cost: 40,
+    cost: 60,
     cardsPerPack: 5,
-    desc: "5 cartas aleatórias entre todas as 900 cartas. Ideal para completar a Card Dex.",
-    minPowerGuaranteed: 0,
-    powerBias: 0,
+    weights: { common: 70, rare: 24, super: 5, legend: 1 },
+    guarantee: "rare",
+    desc: "5 cartas de todo o acervo. Uma Rara ou melhor garantida.",
   },
   {
     id: "duelist_pack",
-    name: "Pacote Duelista Veterano",
-    tierClass: "pack-tier-2",
+    name: "Duelista Veterano",
+    tier: 2,
     icon: "🔥",
-    cost: 95,
+    cost: 150,
     cardsPerPack: 5,
-    desc: "5 cartas com chance aumentada de monstros fortes (1 carta 2200+ poder garantida).",
-    minPowerGuaranteed: 2200,
-    powerBias: 0.35,
+    weights: { common: 46, rare: 38, super: 13, legend: 3 },
+    guarantee: "super",
+    desc: "Mais monstros fortes. Uma Super Rara ou melhor garantida.",
   },
   {
     id: "legend_pack",
-    name: "Pacote Cartas Sagradas",
-    tierClass: "pack-tier-3",
+    name: "Cartas Sagradas",
+    tier: 3,
     icon: "👑",
-    cost: 220,
+    cost: 360,
     cardsPerPack: 5,
-    desc: "5 cartas de elite com 1 monstro lendário (3600+ poder) garantido!",
-    minPowerGuaranteed: 3600,
-    powerBias: 0.7,
+    weights: { common: 20, rare: 42, super: 28, legend: 10 },
+    guarantee: "legend",
+    desc: "Elite do acervo. Uma Lendária garantida.",
   },
 ];
 
+/** Garantia acumulada entre pacotes: a cada N pacotes sem a raridade, ela vem com certeza. */
+export const PITY_RULES = { super: 8, legend: 25 };
+
 const DUELIST_WAVES = [
-  { name: "Tristan Taylor", minP: 450, maxP: 1100, prefTypes: ["Warrior", "Beast"], prefEl: null, reward: 45 },
-  { name: "Téa Gardner", minP: 850, maxP: 1550, prefTypes: ["Fairy", "Spellcaster"], prefEl: null, reward: 65 },
-  { name: "Joey Wheeler", minP: 1200, maxP: 2100, prefTypes: ["Warrior", "Beast-Warrior", "Dragon"], prefEl: "Fire", reward: 85 },
-  { name: "Weevil Underwood", minP: 1500, maxP: 2500, prefTypes: ["Insect", "Plant"], prefEl: "Earth", reward: 110 },
-  { name: "Rex Raptor", minP: 1600, maxP: 2850, prefTypes: ["Dinosaur", "Dragon"], prefEl: "Earth", reward: 130 },
-  { name: "Mako Tsunami", minP: 1900, maxP: 3150, prefTypes: ["Fish", "Aqua", "Sea Serpent"], prefEl: "Water", reward: 160 },
-  { name: "Mai Valentine", minP: 2200, maxP: 3500, prefTypes: ["Winged Beast"], prefEl: "Wind", reward: 195 },
-  { name: "Espa Roba", minP: 2500, maxP: 3850, prefTypes: ["Machine", "Thunder"], prefEl: "Thunder", reward: 235 },
-  { name: "Bandit Keith", minP: 2800, maxP: 4200, prefTypes: ["Machine", "Fiend"], prefEl: "Fire", reward: 280 },
-  { name: "Maximillion Pegasus", minP: 3100, maxP: 4700, prefTypes: ["Spellcaster", "Fairy", "Fiend"], prefEl: null, reward: 340 },
-  { name: "Seto Kaiba", minP: 3500, maxP: 5600, prefTypes: ["Dragon", "Machine"], prefEl: "Thunder", reward: 420 },
-  { name: "Yami Yugi", minP: 3800, maxP: 6200, prefTypes: ["Spellcaster", "Warrior", "Fiend"], prefEl: null, reward: 520 },
-  { name: "Marik Ishtar", minP: 4200, maxP: 9999, prefTypes: ["Fiend", "Pyro", "Dragon"], prefEl: "Fire", reward: 650 },
+  { name: "Tristan Taylor", avatar: "🧢", title: "Brigão de rua", color: "#c98a3a", minP: 450, maxP: 1100, prefTypes: ["Warrior", "Beast"], prefEl: null, reward: 45 },
+  { name: "Téa Gardner", avatar: "🌸", title: "Amiga fiel", color: "#f08fb6", minP: 850, maxP: 1550, prefTypes: ["Fairy", "Spellcaster"], prefEl: null, reward: 65 },
+  { name: "Joey Wheeler", avatar: "🎲", title: "Duelista da sorte", color: "#e7a33c", minP: 1200, maxP: 2100, prefTypes: ["Warrior", "Beast-Warrior", "Dragon"], prefEl: "Fire", reward: 85 },
+  { name: "Weevil Underwood", avatar: "🐛", title: "Campeão regional", color: "#7fbf4a", minP: 1500, maxP: 2500, prefTypes: ["Insect", "Plant"], prefEl: "Earth", reward: 110 },
+  { name: "Rex Raptor", avatar: "🦖", title: "Domador de dinos", color: "#a8743c", minP: 1600, maxP: 2850, prefTypes: ["Dinosaur", "Dragon"], prefEl: "Earth", reward: 130 },
+  { name: "Mako Tsunami", avatar: "🌊", title: "Lobo do mar", color: "#3f9fe0", minP: 1900, maxP: 3150, prefTypes: ["Fish", "Aqua", "Sea Serpent"], prefEl: "Water", reward: 160 },
+  { name: "Mai Valentine", avatar: "🦅", title: "Rainha das harpias", color: "#c86bd8", minP: 2200, maxP: 3500, prefTypes: ["Winged Beast"], prefEl: "Wind", reward: 195 },
+  { name: "Espa Roba", avatar: "🔮", title: "Vidente", color: "#e0d04a", minP: 2500, maxP: 3850, prefTypes: ["Machine", "Thunder"], prefEl: "Thunder", reward: 235 },
+  { name: "Bandit Keith", avatar: "🇺🇸", title: "Trapaceiro", color: "#d0473f", minP: 2800, maxP: 4200, prefTypes: ["Machine", "Fiend"], prefEl: "Fire", reward: 280 },
+  { name: "Maximillion Pegasus", avatar: "👁️", title: "Criador do jogo", color: "#e8c25a", minP: 3100, maxP: 4700, prefTypes: ["Spellcaster", "Fairy", "Fiend"], prefEl: null, reward: 340 },
+  { name: "Seto Kaiba", avatar: "🐉", title: "Mestre dos dragões", color: "#7fd0ff", minP: 3500, maxP: 5600, prefTypes: ["Dragon", "Machine"], prefEl: "Thunder", reward: 420 },
+  { name: "Yami Yugi", avatar: "🔺", title: "Rei dos jogos", color: "#b06cf0", minP: 3800, maxP: 6200, prefTypes: ["Spellcaster", "Warrior", "Fiend"], prefEl: null, reward: 520 },
+  { name: "Marik Ishtar", avatar: "☥", title: "Mestre das sombras", color: "#f0a03c", minP: 4200, maxP: 9999, prefTypes: ["Fiend", "Pyro", "Dragon"], prefEl: "Fire", reward: 650 },
 ];
+
+export const CAMPAIGN_LENGTH = DUELIST_WAVES.length;
+
+export function getDuelistInfo(waveNumber) {
+  const wave = Math.max(1, Math.floor(waveNumber));
+  if (wave <= DUELIST_WAVES.length) {
+    const d = DUELIST_WAVES[wave - 1];
+    return { wave, name: d.name, avatar: d.avatar, title: d.title, color: d.color, reward: d.reward, infinite: false };
+  }
+  const extra = wave - DUELIST_WAVES.length;
+  return {
+    wave,
+    name: `Torneio Infinito ${extra}`,
+    avatar: "🏆",
+    title: "Desafiante sem fim",
+    color: "#ffcf4a",
+    reward: 650 + extra * 140,
+    infinite: true,
+  };
+}
 
 export function hasElementalAdvantage(attackerEl, defenderEl) {
   return Boolean(attackerEl && defenderEl && ELEMENT_BEATS[attackerEl] === defenderEl);
@@ -311,6 +350,19 @@ function classifySpellOrTrap(id, name, rawCat) {
   };
 }
 
+function computeRarity(card) {
+  if (!card.isMonster) {
+    const k = card.spellProfile?.kind;
+    if (["raigeki", "board_wipe", "reborn", "mind_control"].includes(k)) return "legend";
+    if (["aoe_dmg", "trap_snipe", "debuff_all"].includes(k)) return "super";
+    if (["equip", "field", "ritual", "burn", "mill"].includes(k) && card.spellProfile?.atkBonus >= 700) return "super";
+    return card.category === "Trap" || k === "heal" ? "common" : "rare";
+  }
+  let tier = card.power >= 4800 ? 3 : card.power >= 3800 ? 2 : card.power >= 2600 ? 1 : 0;
+  if (card.effects.length > 0 && tier < 3) tier += 1;
+  return RARITY_ORDER[Math.min(3, tier)];
+}
+
 export async function loadCardDatabase() {
   const response = await fetch("./cards.json");
   if (!response.ok) {
@@ -369,6 +421,8 @@ export async function loadCardDatabase() {
       ygoprodeckUrl: ygo?.ygoprodeck_url || null,
       power: isMonster ? atk + hp : 1000,
     };
+    card.rarity = computeRarity(card);
+    card.rarityInfo = RARITY[card.rarity];
 
     list.push(card);
     byId.set(card.id, card);
@@ -453,7 +507,7 @@ export function buildStarterDeck(cardList) {
 }
 
 // PRNG determinístico simples (Mulberry32) para decks consistentes por fase
-function createRng(seed) {
+export function createRng(seed) {
   let a = seed >>> 0;
   return function () {
     a |= 0;
@@ -535,26 +589,103 @@ export function getWaveConfig(waveNumber, cardList) {
   };
 }
 
-export function openBoosterPack(packConfig, cardList) {
-  const results = [];
-  const monsters = cardList.filter((c) => c.isMonster);
+/**
+ * Abre um booster aplicando pesos de raridade, garantia do último slot e "pity" global.
+ * @param {object} pack config de BOOSTER_PACKS
+ * @param {object[]} cardList lista completa
+ * @param {{super:number, legend:number}} pity pacotes desde a última SR+/UR (é atualizado e devolvido)
+ * @param {() => number} rng gerador [0,1)
+ */
+export function openBoosterPack(pack, cardList, pity = { super: 0, legend: 0 }, rng = Math.random) {
+  const byRarity = {};
+  for (const r of RARITY_ORDER) byRarity[r] = [];
+  for (const c of cardList) byRarity[c.rarity].push(c);
 
-  for (let i = 0; i < packConfig.cardsPerPack; i++) {
-    // Última carta do pacote garante o poder mínimo configurado
-    if (i === packConfig.cardsPerPack - 1 && packConfig.minPowerGuaranteed > 0) {
-      const pool = monsters.filter((c) => c.power >= packConfig.minPowerGuaranteed);
-      const chosen = pool[Math.floor(Math.random() * pool.length)] || cardList[0];
-      results.push(chosen);
-      continue;
+  const rollRarity = () => {
+    const total = RARITY_ORDER.reduce((acc, r) => acc + (pack.weights[r] || 0), 0);
+    let x = rng() * total;
+    for (const r of RARITY_ORDER) {
+      x -= pack.weights[r] || 0;
+      if (x < 0) return r;
     }
+    return "common";
+  };
+  const pick = (r) => {
+    const pool = byRarity[r].length ? byRarity[r] : cardList;
+    return pool[Math.floor(rng() * pool.length)];
+  };
+  const atLeast = (r, min) => (RARITY[r].order >= RARITY[min].order ? r : min);
 
-    if (packConfig.powerBias > 0 && Math.random() < packConfig.powerBias) {
-      const strongPool = cardList.filter((c) => !c.isMonster || c.power >= 1800);
-      results.push(strongPool[Math.floor(Math.random() * strongPool.length)]);
-    } else {
-      results.push(cardList[Math.floor(Math.random() * cardList.length)]);
-    }
+  const nextPity = { super: (pity.super || 0) + 1, legend: (pity.legend || 0) + 1 };
+  let forced = null;
+  if (nextPity.legend >= PITY_RULES.legend) forced = "legend";
+  else if (nextPity.super >= PITY_RULES.super) forced = "super";
+
+  const rarities = [];
+  for (let i = 0; i < pack.cardsPerPack; i++) rarities.push(rollRarity());
+  const last = rarities.length - 1;
+  rarities[last] = atLeast(rarities[last], pack.guarantee || "common");
+  let pityTriggered = null;
+  if (forced && !rarities.some((r) => RARITY[r].order >= RARITY[forced].order)) {
+    rarities[last] = forced;
+    pityTriggered = forced;
   }
 
-  return results;
+  const cards = rarities.map(pick);
+  if (cards.some((c) => c.rarity === "legend")) {
+    nextPity.legend = 0;
+    nextPity.super = 0;
+  } else if (cards.some((c) => c.rarity === "super")) {
+    nextPity.super = 0;
+  }
+  // Ordena para a revelação terminar na melhor carta (antecipação crescente)
+  cards.sort((a, b) => a.rarityInfo.order - b.rarityInfo.order);
+  return { cards, pity: nextPity, pityTriggered };
+}
+
+/**
+ * Monta automaticamente o melhor deck possível com a coleção (máx. 3 cópias, 30 cartas).
+ * Heurística: ~24 monstros mais fortes (efeitos valem um bônus) + até 6 melhores magias/armadilhas,
+ * favorecendo o Tipo mais frequente entre os candidatos para ativar Sinergia.
+ * @param {Record<string, number>} collection id -> quantidade possuída
+ * @param {Map<string, object>} byId
+ */
+export function autoBuildDeck(collection, byId) {
+  const owned = Object.entries(collection)
+    .map(([id, qty]) => ({ card: byId.get(id), qty: Math.min(3, qty) }))
+    .filter((o) => o.card && o.qty > 0);
+
+  const monsterScore = (c) => c.power + (c.effects.length ? 450 : 0);
+  const monsters = owned.filter((o) => o.card.isMonster).sort((a, b) => monsterScore(b.card) - monsterScore(a.card));
+
+  // Tipo dominante entre os 30 melhores candidatos
+  const typeCount = new Map();
+  for (const o of monsters.slice(0, 30)) typeCount.set(o.card.monsterType, (typeCount.get(o.card.monsterType) || 0) + o.qty);
+  const topType = [...typeCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const scoreWithSyn = (c) => monsterScore(c) + (c.monsterType === topType ? 350 : 0);
+  monsters.sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
+
+  const spellScore = (c) => c.rarityInfo.order * 1000 + (c.spellProfile?.atkBonus || c.spellProfile?.dmg || c.spellProfile?.power || 300);
+  const spells = owned.filter((o) => !o.card.isMonster).sort((a, b) => spellScore(b.card) - spellScore(a.card));
+
+  const deck = [];
+  const add = (list, limit) => {
+    for (const o of list) {
+      for (let i = 0; i < o.qty && deck.length < limit; i++) deck.push(o.card.id);
+      if (deck.length >= limit) break;
+    }
+  };
+  add(spells.map((o) => ({ ...o, qty: Math.min(o.qty, 2) })), 6);
+  add(monsters, 30);
+  if (deck.length < 30) {
+    const counts = {};
+    deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
+    for (const o of spells) {
+      while ((counts[o.card.id] || 0) < o.qty && deck.length < 30) {
+        deck.push(o.card.id);
+        counts[o.card.id] = (counts[o.card.id] || 0) + 1;
+      }
+    }
+  }
+  return deck.length === 30 ? deck : null;
 }

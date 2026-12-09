@@ -1,94 +1,307 @@
 /**
- * Ponto de entrada da aplicação — inicializa base de dados, save,
- * motor de auto-combate e interface retrô GBA.
+ * Bootstrap do Sacred Cards Idle: carrega as 900 cartas, o save, liga motor ↔ arena ↔ console
+ * e cuida da economia (DP, Pó estelar, desbloqueio de fases, ganhos offline).
  */
 
-import { buildStarterDeck, loadCardDatabase } from "./cardData.js";
-import { loadSave, persistSave } from "./storage.js";
-import { BattleEngine } from "./battleEngine.js";
+import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY } from "./cardData.js";
+import { BattleEngine, BattleClock } from "./battleEngine.js";
+import { loadSave, persistSave, resetStoredSave, importSaveFromBase64 } from "./storage.js";
+import { ArenaVFX } from "./vfx.js";
+import { ArenaView } from "./arena.js";
+import { BoosterShop } from "./boosters.js";
+import { CollectionView } from "./collection.js";
 import { GameUI } from "./ui.js";
+import { sound } from "./sound.js";
+import { initPerfectPixel, getCell } from "./pixel.js";
+import { juice, setSpeed, t } from "./fx.js";
+
+const OFFLINE_CAP_MIN = 8 * 60;
+const OFFLINE_MIN_MIN = 3;
+const OFFLINE_EFFICIENCY = 0.2; // fração do DP/min de jogar ativo na maior fase vencida
+const AVG_MATCH_MIN = 1.5;
 
 class SacredCardsIdleApp {
-  constructor() {
-    this.cardDb = null;
-    this.starterDeckIds = [];
-    this.save = null;
-    this.engine = null;
-    this.ui = null;
-  }
-
   async init() {
-    const statusEl = document.getElementById("loading-status");
+    const status = document.getElementById("loading-status");
     try {
+      status.textContent = "Embaralhando 900 cartas…";
       this.cardDb = await loadCardDatabase();
-      this.starterDeckIds = buildStarterDeck(this.cardDb.list);
-      const validIds = new Set(this.cardDb.byId.keys());
-      this.save = loadSave(validIds, this.starterDeckIds);
-      persistSave(this.save);
-
-      this.engine = new BattleEngine(
-        this.cardDb,
-        () => this.save.deck,
-        (result) => this.handleMatchResult(result),
-        (event, state) => {
-          if (this.ui) this.ui.handleBattleEvent(event, state);
-        }
-      );
-
-      this.ui = new GameUI(this);
-      this.engine.setSpeed(this.save.speed);
-      this.ui.hideLoading();
-      this.engine.startMatch(this.save.currentWave);
     } catch (err) {
       console.error(err);
-      if (statusEl) {
-        statusEl.innerHTML = `
-          Erro ao carregar <code>cards.json</code>.<br/>
-          Abra o jogo usando um servidor local (ex.: <code>python -m http.server 8000</code>).<br/>
-          <small>${err.message}</small>
-        `;
-      }
+      status.textContent = "Não consegui ler cards.json. Abra o jogo por um servidor local (python -m http.server 8080).";
+      return;
     }
-  }
+    this.validIds = new Set(this.cardDb.byId.keys());
+    this.starter = buildStarterDeck(this.cardDb.list);
+    const { save, isNew } = loadSave(this.validIds, this.starter);
+    this.save = save;
+    this.paused = false;
 
-  applyLoadedSave(newSave) {
-    this.save = newSave;
-    this.engine.setSpeed(this.save.speed);
-    persistSave(this.save);
-  }
+    this.motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    this.motionQuery?.addEventListener?.("change", () => this.applySettings());
 
-  setSpeed(speed) {
-    this.save.speed = speed;
-    this.engine.setSpeed(speed);
-    persistSave(this.save);
-  }
+    this.vfx = new ArenaVFX(document.getElementById("arena-vfx"), document.getElementById("mat"), {
+      ambient: true,
+      getCell,
+      reducedMotion: () => juice.reduced,
+    });
+    initPerfectPixel(() => this.vfx.resize());
 
-  changeWave(newWave) {
-    this.save.currentWave = Math.max(1, Math.min(this.save.maxUnlockedWave, newWave));
-    persistSave(this.save);
-    this.ui.refreshHud();
-    this.engine.startMatch(this.save.currentWave);
-  }
+    this.engine = new BattleEngine(this.cardDb, { onEvent: (ev, state) => this.onEngineEvent(ev, state) });
+    this.clock = new BattleClock(this.engine, {
+      onStep: () => this.arena.sync(this.engine.state),
+      onMatchEnd: () => this.startMatch(),
+    });
+    this.arena = new ArenaView({
+      engine: this.engine,
+      vfx: this.vfx,
+      onInspect: (id) => this.collection.inspect(id),
+      holdClock: (ms) => this.clock.requestHold(ms),
+    });
+    this.ui = new GameUI(this);
+    this.collection = new CollectionView(this);
+    this.boosters = new BoosterShop(this);
 
-  handleMatchResult({ won, earnedDp, wave }) {
-    this.save.dp += earnedDp;
+    this.applySettings();
+    this.setSpeed(this.save.speed, true);
+    this.ui.renderHud(false);
+    this.ui.renderControls();
+    this.ui.renderCampaign();
+    this.boosters.updateDot();
 
-    if (won) {
-      this.save.totalWins++;
-      if (wave >= this.save.maxUnlockedWave) {
-        this.save.maxUnlockedWave = wave + 1;
+    this.unlockAudioOnGesture();
+    window.addEventListener("beforeunload", () => persistSave(this.save));
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return persistSave(this.save);
+      if (this.staleArena) {
+        this.staleArena = false;
+        this.arena.clearBoard();
+        this.arena.sync(this.engine.state);
       }
-      if (this.save.autoAdvance) {
-        this.save.currentWave = wave + 1;
+    });
+
+    const offline = isNew ? null : this.computeOffline();
+    this.persist();
+    this.hideLoading();
+    this.startMatch();
+    if (offline) setTimeout(() => this.ui.showOffline(offline, (btn) => this.collectOffline(offline, btn)), 700);
+    else if (isNew) setTimeout(() => this.ui.toast("Seu deck duela sozinho. Ganhe DP, abra boosters e monte um deck mais forte!"), 1600);
+  }
+
+  hideLoading() {
+    const ov = document.getElementById("loading-overlay");
+    ov.classList.add("done");
+    setTimeout(() => ov.classList.add("hidden"), 450);
+  }
+
+  // ==================== DUELO ====================
+
+  startMatch() {
+    this.clock.clear();
+    this.ui.clearLog();
+    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck);
+    this.arena.sync(this.engine.state);
+    if (!this.paused) this.clock.start(delay);
+  }
+
+  /** Clique na campanha: troca de duelista na hora. */
+  challenge(wave) {
+    if (wave > this.save.maxUnlockedWave) return;
+    sound.playUiClick();
+    this.save.currentWave = wave;
+    this.persist();
+    this.arena.clearBoard();
+    this.startMatch();
+    this.ui.renderCampaign();
+  }
+
+  onEngineEvent(ev, state) {
+    // aba oculta: o duelo segue, mas sem enfileirar animações que tocariam todas ao voltar
+    if (document.hidden) this.staleArena = true;
+    else this.arena.handle(ev, state);
+    this.ui.log(ev);
+    if (ev.type === "match_end") this.onMatchResult(ev);
+  }
+
+  onMatchResult(ev) {
+    const s = this.save;
+    s.dp += ev.earnedDp;
+    s.stats.kills += ev.stats?.player?.kills || 0;
+    if (ev.won) {
+      s.totalWins++;
+      s.winStreak++;
+      s.bestStreak = Math.max(s.bestStreak, s.winStreak);
+      if (ev.wave === s.maxUnlockedWave) {
+        s.maxUnlockedWave++;
+        const next = getDuelistInfo(s.maxUnlockedWave);
+        setTimeout(() => this.ui.toast(`${next.avatar} ${next.name} quer duelar! Fase ${next.wave} liberada.`, "good"), t(1600));
       }
+      if (s.autoAdvance && ev.wave === s.currentWave) s.currentWave = Math.min(s.maxUnlockedWave, ev.wave + 1);
     } else {
-      this.save.totalLosses++;
+      s.totalLosses++;
+      s.winStreak = 0;
     }
+    this.persist();
+    // moedas saem da arena quando o banner aparece
+    setTimeout(() => {
+      this.ui.coinsToHud(document.getElementById("match-banner"), ev.earnedDp);
+      this.ui.renderCampaign();
+      this.boosters.updateDot();
+      if (this.ui.activeTab === "shop") this.boosters.render();
+    }, t(900));
+  }
 
+  setSpeed(speed, silent = false) {
+    if (![1, 2, 4].includes(speed)) return;
+    this.save.speed = speed;
+    this.clock.setSpeed(speed);
+    setSpeed(speed);
+    if (!silent) {
+      sound.playUiClick();
+      this.persist();
+    }
+    this.ui.renderControls();
+  }
+
+  togglePause() {
+    this.paused = this.clock.togglePause();
+    const g = window.gsap;
+    if (g) g.globalTimeline.paused(this.paused);
+    document.body.classList.toggle("is-paused", this.paused);
+    sound.playUiClick();
+    this.ui.renderControls();
+  }
+
+  // ==================== ECONOMIA ====================
+
+  spendDp(cost) {
+    if (this.save.dp < cost) return false;
+    this.save.dp -= cost;
+    this.ui.renderHud();
+    this.boosters.updateDot();
+    return true;
+  }
+
+  addChips(delta) {
+    this.save.starChips = Math.max(0, this.save.starChips + delta);
+    this.ui.renderHud();
+  }
+
+  /** Coloca cartas na coleção. Acima de 3 cópias vira Pó estelar. */
+  addCards(cards) {
+    const col = this.save.collection;
+    let dustTotal = 0;
+    const results = cards.map((card) => {
+      const owned = col[card.id] || 0;
+      if (owned >= 3) {
+        const dust = RARITY[card.rarity].dust;
+        dustTotal += dust;
+        return { card, isNew: false, dust };
+      }
+      col[card.id] = owned + 1;
+      if (owned === 0) this.save.seen[card.id] = false;
+      return { card, isNew: owned === 0, dust: 0 };
+    });
+    if (dustTotal) this.addChips(dustTotal);
+    return results;
+  }
+
+  computeOffline() {
+    const s = this.save;
+    const minutes = Math.min(OFFLINE_CAP_MIN, Math.floor((Date.now() - s.lastSeen) / 60000));
+    if (minutes < OFFLINE_MIN_MIN || s.totalWins === 0) return null;
+    const wave = Math.max(1, s.maxUnlockedWave - 1);
+    const perMin = (getDuelistInfo(wave).reward / AVG_MATCH_MIN) * OFFLINE_EFFICIENCY;
+    const dp = Math.floor(minutes * perMin);
+    return dp > 0 ? { minutes, dp, wave } : null;
+  }
+
+  collectOffline(offline, fromEl) {
+    this.save.dp += offline.dp;
+    this.persist();
+    this.ui.coinsToHud(fromEl, offline.dp);
+    this.boosters.updateDot();
+  }
+
+  onCollectionChanged() {
+    this.ui.renderHud();
+    this.collection.refresh(this.ui.activeTab);
+    if (this.ui.activeTab === "shop") this.boosters.render();
+  }
+
+  onDeckCommitted() {
+    this.ui.toast("Deck salvo. Ele entra no próximo duelo.", "good");
+  }
+
+  updateNewBadge() {
+    this.ui.updateNewBadge();
+  }
+
+  persist() {
     persistSave(this.save);
-    this.ui.refreshHud();
+  }
+
+  toast(text, kind) {
+    this.ui.toast(text, kind);
+  }
+
+  reducedMotion() {
+    return juice.reduced;
+  }
+
+  // ==================== CONFIGURAÇÕES ====================
+
+  toggleSetting(key) {
+    this.setSetting(key, !this.save.settings[key]);
+  }
+
+  setSetting(key, value) {
+    this.save.settings[key] = value;
+    this.applySettings();
+    this.persist();
+    if (key !== "sfxMuted" || !value) sound.playUiClick();
+  }
+
+  applySettings() {
+    const st = this.save.settings;
+    sound.configure({ sfxMuted: st.sfxMuted, musicMuted: st.musicMuted });
+    if (st.musicMuted) sound.stopMusic();
+    else if (this.audioUnlocked) sound.startMusic();
+    document.body.classList.toggle("lcd", st.lcd);
+    const systemReduced = Boolean(this.motionQuery?.matches);
+    juice.reduced = st.motion === "reduced" || (st.motion === "auto" && systemReduced);
+    document.body.classList.toggle("motion-reduced", st.motion === "reduced");
+    document.body.classList.toggle("motion-full", st.motion === "full");
+    this.ui?.renderControls();
+  }
+
+  /** Navegadores só liberam áudio após um gesto do usuário. */
+  unlockAudioOnGesture() {
+    const unlock = () => {
+      if (this.audioUnlocked) return;
+      this.audioUnlocked = true;
+      sound.ensureContext();
+      if (!this.save.settings.musicMuted) sound.startMusic();
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+  }
+
+  // ==================== SAVE ====================
+
+  importSave(code) {
+    this.save = importSaveFromBase64(code, this.validIds, this.starter);
+    this.ui.toast("Save carregado. Reiniciando…", "good");
+    setTimeout(() => location.reload(), 600);
+  }
+
+  resetSave() {
+    this.save = resetStoredSave(this.starter);
+    location.reload();
   }
 }
 
 const app = new SacredCardsIdleApp();
-app.init();
+window.addEventListener("DOMContentLoaded", () => app.init());

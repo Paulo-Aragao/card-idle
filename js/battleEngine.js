@@ -1,121 +1,120 @@
 /**
- * Motor do Auto-Battler 3v3 (Idle) estilo Yu-Gi-Oh! The Sacred Cards.
+ * Motor do Auto-Battler 3v3 — máquina de estados determinística e PURA (sem DOM/áudio/GSAP).
  *
- * Sistema de Efeitos Base (Keywords) implementado:
- * - Perfurante X (piercing): ao derrotar inimigo, descarta X cartas do deck rival
- * - Toque Mortífero (deathtouch): ao causar dano de combate, destrói o alvo
- * - Sobrevida (sturdy): ao levar golpe letal com HP > 1, fica com 1 HP; com 1 HP morre
- * - Reflexo X% (reflect): devolve X% do dano sofrido ao atacante
- * - Fúria +X (fury): ganha +X ATK por turno ("turn") ou ao abater ("kill")
- * - Dreno X% (lifesteal): cura X% do dano causado no próprio HP
- * - Recrutar (recruit): ao morrer, busca o monstro mais forte do Tipo específico no deck
- *   e o coloca no seu lugar no próximo turno
- * - Ataque Direto (direct_strike): tira 1 carta do deck rival (não dá dano ao monstro oposto,
- *   mas sofre o ataque dele normalmente)
- * - Aura (aura): buffa aliados do mesmo Elemento/Tipo enquanto vivo
- * - Anula Armadilhas (negate_traps) / Imune (spellproof)
- * - Poder Sombrio (grave_power) / Caça-Dragão (dragon_slayer) / Mestre Equip. (equip_master)
+ * Uso:
+ *   const engine = new BattleEngine(cardDb, { onEvent, rng });
+ *   engine.startMatch(wave, playerDeckIds);
+ *   const delay = engine.step();   // executa UMA batida; devolve o tempo sugerido (ms @1x) até a próxima
+ *
+ * `BattleClock` (abaixo) agenda as batidas com setTimeout respeitando velocidade e pausa.
+ * Simulações headless chamam `step()` em loop sem relógio.
+ *
+ * Cada monstro em campo tem `uid` único para a UI manter o mesmo nó DOM entre eventos
+ * (inclusive quando troca de lado no Controle Mental).
+ *
+ * Keywords (declaradas em effectsData.js): piercing, deathtouch, sturdy, reflect, fury, lifesteal,
+ * recruit, direct_strike, aura, negate_traps, spellproof, grave_power, dragon_slayer, equip_master.
  */
 
-import { hasElementalAdvantage, getWaveConfig, TYPE_PT } from "./cardData.js";
+import { hasElementalAdvantage, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
 
-function shuffle(array) {
+const SYNERGY_BONUS = 200;
+const TURN_HARD_CAP = 250; // rede de segurança; as regras anti-empate já encerram muito antes
+
+export const OTHER = { player: "enemy", enemy: "player" };
+
+function shuffle(array, rng) {
   const arr = [...array];
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
 }
 
-export class BattleEngine {
-  constructor(cardDb, getPlayerDeckIds, onMatchResult, onEvent) {
-    this.cardDb = cardDb;
-    this.getPlayerDeckIds = getPlayerDeckIds;
-    this.onMatchResult = onMatchResult;
-    this.onEvent = onEvent;
+function createSide(deckIds, rng) {
+  return {
+    deck: shuffle(deckIds, rng),
+    zones: [null, null, null],
+    pendingRecruit: [null, null, null],
+    laneBuffs: [0, 0, 0],
+    laneEquips: [[], [], []],
+    graveyard: 0,
+    graveyardMonsters: [],
+    synergyType: null,
+    synergyTypePt: null,
+  };
+}
 
-    this.paused = false;
-    this.speed = 1;
-    this.timerId = null;
+export class BattleEngine {
+  constructor(cardDb, { onEvent = null, rng = Math.random } = {}) {
+    this.cardDb = cardDb;
+    this.onEvent = onEvent;
+    this.rng = rng;
     this.state = null;
+    this.uidSeq = 0;
   }
 
-  startMatch(waveNumber) {
-    const waveCfg = getWaveConfig(waveNumber, this.cardDb.list);
-    const playerDeckIds = this.getPlayerDeckIds();
+  // ==================== CICLO DE VIDA ====================
 
+  startMatch(waveNumber, playerDeckIds) {
+    const waveCfg = getWaveConfig(waveNumber, this.cardDb.list);
+    const duelist = getDuelistInfo(waveCfg.wave);
     this.state = {
       wave: waveCfg.wave,
-      opponentName: waveCfg.name,
+      duelist,
+      opponentName: duelist.name,
       rewardDp: waveCfg.reward,
       infiniteBonus: waveCfg.infiniteBonus,
       turn: 1,
       step: "TURN_BEGIN",
-      phaseLabel: "COMPRA",
+      lane: 0,
+      phase: "draw",
       activeLane: null,
       result: null,
-      player: {
-        deck: shuffle(playerDeckIds),
-        zones: [null, null, null],
-        pendingRecruit: [null, null, null],
-        laneBuffs: [0, 0, 0],
-        laneEquips: [[], [], []],
-        graveyard: 0,
-        graveyardMonsters: [],
-        synergyType: null,
-        synergyTypePt: null,
-      },
-      enemy: {
-        deck: shuffle(waveCfg.deckIds),
-        zones: [null, null, null],
-        pendingRecruit: [null, null, null],
-        laneBuffs: [0, 0, 0],
-        laneEquips: [[], [], []],
-        graveyard: 0,
-        graveyardMonsters: [],
-        synergyType: null,
-        synergyTypePt: null,
-      },
+      stats: { player: { kills: 0, dmg: 0 }, enemy: { kills: 0, dmg: 0 } },
+      player: createSide(playerDeckIds, this.rng),
+      enemy: createSide(waveCfg.deckIds, this.rng),
     };
-
     this.emit({
       type: "match_start",
-      text: `⚔️ Novo duelo: Fase ${waveCfg.wave} contra ${waveCfg.name} (+${waveCfg.reward} DP)!`,
+      wave: duelist.wave,
+      duelist,
+      text: `Fase ${duelist.wave}: duelo contra ${duelist.name} (+${waveCfg.reward} DP).`,
     });
-
-    this.scheduleNextTick(520);
+    return 600;
   }
 
-  setSpeed(speed) {
-    this.speed = speed;
-    if (!this.paused && this.state) {
-      this.scheduleNextTick(220);
-    }
-  }
-
-  togglePause() {
-    this.paused = !this.paused;
-    if (this.paused) {
-      if (this.timerId) {
-        clearTimeout(this.timerId);
-        this.timerId = null;
-      }
-    } else if (this.state) {
-      this.scheduleNextTick(180);
-    }
-    return this.paused;
-  }
-
-  scheduleNextTick(baseMs) {
-    if (this.timerId) clearTimeout(this.timerId);
-    if (this.paused) return;
-    const delay = Math.max(85, Math.round(baseMs / this.speed));
-    this.timerId = setTimeout(() => this.tick(), delay);
+  isOver() {
+    return !this.state || this.state.step === "MATCH_END";
   }
 
   emit(event) {
     if (this.onEvent) this.onEvent(event, this.state);
+  }
+
+  /** Executa uma batida da máquina de estados. Devolve o atraso sugerido (ms @1x). */
+  step() {
+    const s = this.state;
+    if (!s || s.step === "MATCH_END") return 0;
+
+    switch (s.step) {
+      case "TURN_BEGIN":
+        return this.stepTurnBegin();
+      case "DRAW":
+        return this.stepDraw();
+      case "CALC":
+        return this.stepCalc();
+      case "STRIKE":
+        return this.stepStrike();
+      case "COUNTER":
+        return this.stepCounter();
+      case "RESOLVE":
+        return this.stepResolve();
+      default:
+        s.step = "TURN_BEGIN";
+        return 100;
+    }
   }
 
   // ==================== HELPERS DE KEYWORDS ====================
@@ -132,8 +131,9 @@ export class BattleEngine {
     return this.getEffects(mon).find((e) => e.type === type) || null;
   }
 
-  createMonsterInstance(sideKey, card, bonusAtk = 0, bonusHp = 0, equips = []) {
+  createMonster(sideKey, card, bonusAtk = 0, bonusHp = 0, equips = []) {
     return {
+      uid: ++this.uidSeq,
       sideKey,
       card,
       baseAtk: card.atk,
@@ -142,21 +142,21 @@ export class BattleEngine {
       damageTaken: 0,
       hasSynergy: false,
       equips: [...equips],
+      dead: false,
     };
   }
 
   getStats(mon) {
-    const synBonus = mon.hasSynergy ? 200 : 0;
+    const synBonus = mon.hasSynergy ? SYNERGY_BONUS : 0;
     let auraAtk = 0;
     let auraHp = 0;
     let dynamicAtk = 0;
 
     if (this.state && mon.sideKey) {
-      const ownSide = this.state[mon.sideKey];
-      const oppSide = this.state[mon.sideKey === "player" ? "enemy" : "player"];
+      const own = this.state[mon.sideKey];
+      const opp = this.state[OTHER[mon.sideKey]];
 
-      // 🌟 Auras ativas de monstros aliados em campo
-      for (const ally of ownSide.zones) {
+      for (const ally of own.zones) {
         if (!ally) continue;
         for (const eff of this.getEffects(ally)) {
           if (eff.type !== "aura") continue;
@@ -169,17 +169,16 @@ export class BattleEngine {
         }
       }
 
-      // ⚰️ Poder Sombrio / 🐉 Caça-Dragão
       for (const eff of this.getEffects(mon)) {
         if (eff.type === "grave_power") {
           const cnt = eff.filterType
-            ? ownSide.graveyardMonsters.filter((c) => c.monsterType === eff.filterType).length
-            : ownSide.graveyardMonsters.length;
+            ? own.graveyardMonsters.filter((c) => c.monsterType === eff.filterType).length
+            : own.graveyardMonsters.length;
           dynamicAtk += cnt * (eff.value || 100);
         } else if (eff.type === "dragon_slayer") {
-          const fieldDragons = oppSide.zones.filter((z) => z && z.card.monsterType === "Dragon").length;
-          const gyDragons = oppSide.graveyardMonsters.filter((c) => c.monsterType === "Dragon").length;
-          dynamicAtk += (fieldDragons + gyDragons) * (eff.value || 500);
+          const field = opp.zones.filter((z) => z && z.card.monsterType === "Dragon").length;
+          const gy = opp.graveyardMonsters.filter((c) => c.monsterType === "Dragon").length;
+          dynamicAtk += (field + gy) * (eff.value || 500);
         }
       }
     }
@@ -190,116 +189,97 @@ export class BattleEngine {
     return { atk, maxHp, hp };
   }
 
-  /**
-   * Aplica dano em um monstro respeitando Sobrevida (1 HP) e Toque Mortífero.
-   */
+  /** Dano com 🛡️ Sobrevida (só se hpBefore > 1) e ☠️ Toque Mortífero. */
   applyDamage(mon, rawDmg, { deathtouch = false } = {}) {
-    if (!mon || rawDmg <= 0) {
-      return { appliedDmg: 0, survivedSturdy: false, killedByDeathtouch: false, died: false };
-    }
+    const none = { applied: 0, sturdy: false, deathtouch: false, died: false };
+    if (!mon || rawDmg <= 0) return none;
     const { hp: hpBefore, maxHp } = this.getStats(mon);
-    if (hpBefore <= 0) {
-      return { appliedDmg: 0, survivedSturdy: false, killedByDeathtouch: false, died: true };
-    }
+    if (hpBefore <= 0) return { ...none, died: true };
 
-    const isLethal = rawDmg >= hpBefore || Boolean(deathtouch);
-
-    // 🛡️ SOBREVIDA: se estava com HP > 1 e levaria golpe letal, resiste com 1 HP!
-    if (isLethal && this.hasEffect(mon, "sturdy") && hpBefore > 1) {
+    const lethal = rawDmg >= hpBefore || deathtouch;
+    if (lethal && this.hasEffect(mon, "sturdy") && hpBefore > 1) {
       mon.damageTaken = maxHp - 1;
-      return {
-        appliedDmg: hpBefore - 1,
-        survivedSturdy: true,
-        killedByDeathtouch: false,
-        died: false,
-      };
+      return { applied: hpBefore - 1, sturdy: true, deathtouch: false, died: false };
     }
-
-    // ☠️ TOQUE MORTÍFERO: qualquer dano mata imediatamente (quando não bloqueado por Sobrevida)
     if (deathtouch && rawDmg < hpBefore) {
       mon.damageTaken = maxHp;
-      return {
-        appliedDmg: rawDmg,
-        survivedSturdy: false,
-        killedByDeathtouch: true,
-        died: true,
-      };
+      mon.dead = true;
+      return { applied: rawDmg, sturdy: false, deathtouch: true, died: true };
     }
-
     mon.damageTaken += rawDmg;
     const died = this.getStats(mon).hp <= 0;
-    return {
-      appliedDmg: rawDmg,
-      survivedSturdy: false,
-      killedByDeathtouch: false,
-      died,
-    };
+    if (died) mon.dead = true;
+    return { applied: rawDmg, sturdy: false, deathtouch: false, died };
   }
 
   millDeck(sideKey, count) {
     const side = this.state[sideKey];
-    const milledNames = [];
+    const cards = [];
     for (let i = 0; i < count && side.deck.length > 0; i++) {
-      const id = side.deck.shift();
-      const c = this.cardDb.byId.get(id);
+      const c = this.cardDb.byId.get(side.deck.shift());
       side.graveyard++;
       if (c?.isMonster) side.graveyardMonsters.push(c);
-      milledNames.push(c?.name || "carta");
+      if (c) cards.push(c);
     }
-    return milledNames;
+    if (cards.length) this.emit({ type: "mill", side: sideKey, count: cards.length, cards });
+    return cards;
   }
 
-  sendMonsterToGraveyard(sideKey, lane) {
+  /** Remove do campo, manda ao Cemitério e dispara 📣 Recrutar. */
+  destroyMonster(sideKey, lane, cause = "combat") {
     const side = this.state[sideKey];
     const mon = side.zones[lane];
     if (!mon) return;
     side.zones[lane] = null;
     side.graveyard += 1 + (mon.equips?.length || 0);
     side.graveyardMonsters.push(mon.card);
+    this.state.stats[OTHER[sideKey]].kills++;
+    this.emit({
+      type: "destroyed",
+      side: sideKey,
+      lane,
+      uid: mon.uid,
+      card: mon.card,
+      cause,
+      text: `${mon.card.name} foi destruído.`,
+    });
 
-    // 📣 RECRUTAR: ao morrer, busca o monstro mais forte do Tipo específico no deck
-    // e agenda na mesma zona para o próximo turno!
     const recruitEff = this.getEffect(mon, "recruit");
     if (recruitEff && !side.pendingRecruit[lane]) {
       const targetType = recruitEff.monsterType || null;
       let bestIdx = -1;
-      let bestCard = null;
-
+      let best = null;
       for (let i = 0; i < side.deck.length; i++) {
         const c = this.cardDb.byId.get(side.deck[i]);
         if (!c || !c.isMonster) continue;
         if (targetType && c.monsterType !== targetType) continue;
-        if (!bestCard || c.power > bestCard.power) {
-          bestCard = c;
+        if (!best || c.power > best.power) {
+          best = c;
           bestIdx = i;
         }
       }
-
-      if (bestIdx !== -1 && bestCard) {
+      if (best) {
         side.deck.splice(bestIdx, 1);
-        side.pendingRecruit[lane] = bestCard;
-        const typePt = targetType ? (TYPE_PT[targetType] || targetType) : "Monstro";
+        side.pendingRecruit[lane] = best;
+        const typePt = targetType ? TYPE_PT[targetType] || targetType : "Monstro";
         this.emit({
-          type: "keyword_proc",
+          type: "keyword",
           keyword: "recruit",
           side: sideKey,
           lane,
-          card: bestCard,
-          popText: `📣 RECRUTOU!`,
-          popClass: "float-buff",
-          text: `📣 ${mon.card.name} recrutou ${bestCard.name} (${typePt} mais forte do deck) para a Zona ${lane + 1} no próximo turno!`,
+          card: best,
+          text: `📣 ${mon.card.name} recrutou ${best.name} (${typePt}) para a zona ${lane + 1} no próximo turno.`,
+          pop: "📣 RECRUTOU",
         });
       }
     }
   }
 
-  popStrongestDeadMonster(sideKey) {
+  popStrongestDead(sideKey) {
     const list = this.state[sideKey].graveyardMonsters;
     if (!list.length) return null;
     let bestIdx = 0;
-    for (let i = 1; i < list.length; i++) {
-      if (list[i].power > list[bestIdx].power) bestIdx = i;
-    }
+    for (let i = 1; i < list.length; i++) if (list[i].power > list[bestIdx].power) bestIdx = i;
     const [chosen] = list.splice(bestIdx, 1);
     this.state[sideKey].graveyard = Math.max(0, this.state[sideKey].graveyard - 1);
     return chosen;
@@ -307,1091 +287,758 @@ export class BattleEngine {
 
   recalcSynergy(sideKey) {
     const side = this.state[sideKey];
-    const typeCounts = new Map();
+    const counts = new Map();
     for (const mon of side.zones) {
-      if (mon && mon.card.monsterType) {
-        const t = mon.card.monsterType;
-        typeCounts.set(t, (typeCounts.get(t) || 0) + 1);
-      }
+      if (mon?.card.monsterType) counts.set(mon.card.monsterType, (counts.get(mon.card.monsterType) || 0) + 1);
     }
-
     let bestType = null;
     let bestCount = 0;
-    for (const [t, cnt] of typeCounts.entries()) {
-      if (cnt >= 2 && cnt > bestCount) {
+    for (const [t, n] of counts) {
+      if (n >= 2 && n > bestCount) {
         bestType = t;
-        bestCount = cnt;
+        bestCount = n;
       }
     }
-
-    const prevType = side.synergyType;
+    const prev = side.synergyType;
     side.synergyType = bestType;
-    side.synergyTypePt = bestType ? (TYPE_PT[bestType] || bestType) : null;
-
-    const active = Boolean(bestType);
+    side.synergyTypePt = bestType ? TYPE_PT[bestType] || bestType : null;
     for (const mon of side.zones) {
       if (!mon) continue;
-      mon.hasSynergy = active;
+      mon.hasSynergy = Boolean(bestType);
       const { maxHp } = this.getStats(mon);
-      if (mon.damageTaken >= maxHp && maxHp > 0) {
-        mon.damageTaken = maxHp - 1;
-      }
+      if (mon.damageTaken >= maxHp) mon.damageTaken = maxHp - 1; // perder a sinergia nunca mata
     }
-
-    if (active && prevType !== bestType) {
-      const who = sideKey === "player" ? "Você ativou" : "Oponente ativou";
+    if (prev !== bestType) {
       this.emit({
         type: "synergy",
         side: sideKey,
-        text: `✨ ${who} Sinergia de ${side.synergyTypePt}: +200 ATK e +200 HP para o campo!`,
+        active: Boolean(bestType),
+        typePt: side.synergyTypePt,
+        text: bestType
+          ? `✨ ${sideKey === "player" ? "Você ativou" : "Oponente ativou"} sinergia ${side.synergyTypePt}: +${SYNERGY_BONUS} ATK/HP.`
+          : `Sinergia ${sideKey === "player" ? "sua" : "do oponente"} desfeita.`,
       });
     }
   }
 
-  getLivingSlots(sideKey) {
-    return this.state[sideKey].zones
-      .map((mon, lane) => (mon ? { mon, lane } : null))
-      .filter(Boolean);
+  recalcAllSynergy() {
+    this.recalcSynergy("player");
+    this.recalcSynergy("enemy");
   }
 
-  pickStrongestLiving(sideKey) {
-    const alive = this.getLivingSlots(sideKey);
+  living(sideKey) {
+    return this.state[sideKey].zones.map((mon, lane) => (mon ? { mon, lane } : null)).filter(Boolean);
+  }
+
+  strongest(sideKey, filter = null) {
+    const alive = this.living(sideKey).filter((s) => (filter ? filter(s) : true));
     if (!alive.length) return null;
     alive.sort((a, b) => this.getStats(b.mon).atk - this.getStats(a.mon).atk);
     return alive[0];
   }
 
-  // ==================== EFEITOS REAIS DE MAGIAS & ARMADILHAS ====================
+  // ==================== MAGIAS & ARMADILHAS ====================
 
-  triggerSpellOrTrap(sideKey, lane, card) {
-    const oppKey = sideKey === "player" ? "enemy" : "player";
-    const ownSide = this.state[sideKey];
-    const oppSide = this.state[oppKey];
-    const who = sideKey === "player" ? "Sua" : "Do oponente:";
+  castSpell(sideKey, lane, card) {
+    const oppKey = OTHER[sideKey];
+    const own = this.state[sideKey];
+    const opp = this.state[oppKey];
     const prof = card.spellProfile || { kind: "equip", atkBonus: 300, hpBonus: 150, vfx: "equip", badge: "✨ MAGIA" };
     const isTrap = card.category === "Trap";
     const extraInf = sideKey === "enemy" ? this.state.infiniteBonus : 0;
+    const who = sideKey === "player" ? "Sua" : "Do oponente:";
 
-    // 🚫 JINZO (Anula Armadilhas inimigas!)
     if (isTrap) {
-      const jinzo = this.getLivingSlots(oppKey).find((s) => this.hasEffect(s.mon, "negate_traps"));
+      const jinzo = this.living(oppKey).find((s) => this.hasEffect(s.mon, "negate_traps"));
       if (jinzo) {
-        ownSide.graveyard++;
+        own.graveyard++;
         this.emit({
-          type: "keyword_proc",
+          type: "keyword",
           keyword: "negate_traps",
           side: oppKey,
           lane: jinzo.lane,
-          popText: "🚫 ANULADA!",
-          popClass: "float-crit",
-          text: `🚫 ${jinzo.mon.card.name} ANULOU a Armadilha [${card.name}]!`,
+          card,
+          pop: "🚫 ANULADA",
+          text: `🚫 ${jinzo.mon.card.name} anulou a armadilha ${card.name}.`,
         });
         return;
       }
     }
 
-    let goesToGyNow = true;
     const targets = [];
+    const kills = [];
+    const extra = {};
+    let toGraveyard = true;
+    let banner = prof.badge;
 
-    const tryHostileDamage = (targetSideKey, slot, dmg) => {
-      if (this.hasEffect(slot.mon, "spellproof")) {
-        targets.push({ side: targetSideKey, lane: slot.lane, text: "✨ IMUNE!", cls: "float-buff", killed: false, element: slot.mon.card.element });
-        return;
-      }
+    const push = (side, ln, mon, kind, amount, text) =>
+      targets.push({ side, lane: ln, uid: mon?.uid ?? null, element: mon?.card.element || "Neutral", kind, amount, text });
+
+    const hostileDamage = (slot, dmg) => {
+      if (this.hasEffect(slot.mon, "spellproof")) return push(oppKey, slot.lane, slot.mon, "immune", 0, "✨ IMUNE");
       const res = this.applyDamage(slot.mon, dmg);
-      if (res.died) this.sendMonsterToGraveyard(targetSideKey, slot.lane);
-      targets.push({
-        side: targetSideKey,
-        lane: slot.lane,
-        text: res.survivedSturdy ? "🛡️ 1 HP!" : `-${dmg}`,
-        cls: res.survivedSturdy ? "float-crit" : "float-dmg",
-        killed: res.died,
-        element: slot.mon.card.element,
-      });
+      push(oppKey, slot.lane, slot.mon, res.sturdy ? "sturdy" : "dmg", res.applied, res.sturdy ? "🛡️ 1 HP" : `-${res.applied}`);
+      if (res.died) kills.push([oppKey, slot.lane]);
+    };
+    const selfDamage = (slot, dmg) => {
+      const res = this.applyDamage(slot.mon, dmg);
+      push(sideKey, slot.lane, slot.mon, res.sturdy ? "sturdy" : "dmg", res.applied, res.sturdy ? "🛡️ 1 HP" : `-${res.applied}`);
+      if (res.died) kills.push([sideKey, slot.lane]);
+    };
+    const takeLaneQueue = (ln) => {
+      const q = { buff: own.laneBuffs[ln], equips: own.laneEquips[ln] };
+      own.laneBuffs[ln] = 0;
+      own.laneEquips[ln] = [];
+      return q;
+    };
+    const millEnemy = (n, element) => {
+      const milled = this.millDeck(oppKey, n);
+      targets.push({ side: oppKey, lane, uid: null, element, kind: "mill", amount: milled.length, text: `-${milled.length} DECK` });
+      return milled.length;
+    };
+    const laneBuff = (sideObj, sKey, ln, amount, element, text) => {
+      sideObj.laneBuffs[ln] += amount;
+      targets.push({ side: sKey, lane: ln, uid: null, element, kind: amount >= 0 ? "buff" : "debuff", amount, text });
     };
 
-    // 1) RAIGEKI
-    if (prof.kind === "raigeki") {
-      const enemies = this.getLivingSlots(oppKey);
-      if (enemies.length > 0) {
-        for (const t of enemies) tryHostileDamage(oppKey, t, prof.power);
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: `⚡ ${enemies.length} ALVO(S) ATINGIDOS!`,
-          text: `⚡ ${who} RAIGEKI fulminou ${enemies.length} monstro(s) inimigo(s) com raios (-${prof.power} HP)!`,
-        });
-      } else {
-        this.millDeck(oppKey, 1);
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets: [{ side: oppKey, lane, text: "⚡ -1 DECK!", cls: "float-direct", killed: false, element: "Thunder" }],
-          effectBanner: "⚡ RAIO NO DECK INIMIGO!",
-          text: `⚡ ${who} RAIGEKI atingiu o campo vazio e incinerou 1 carta do deck inimigo!`,
-        });
-      }
-    }
-
-    // 2) DARK HOLE / TORRENTIAL TRIBUTE
-    else if (prof.kind === "board_wipe") {
-      for (const t of this.getLivingSlots(oppKey)) tryHostileDamage(oppKey, t, prof.enemyDmg);
-      for (const t of this.getLivingSlots(sideKey)) {
-        const res = this.applyDamage(t.mon, prof.allyDmg);
-        if (res.died) this.sendMonsterToGraveyard(sideKey, t.lane);
-        targets.push({
-          side: sideKey,
-          lane: t.lane,
-          text: res.survivedSturdy ? "🛡️ 1 HP!" : `-${prof.allyDmg}`,
-          cls: res.survivedSturdy ? "float-crit" : "float-dmg",
-          killed: res.died,
-          element: t.mon.card.element,
-        });
-      }
-      this.emit({
-        type: "spell_cast",
-        isTrap,
-        side: sideKey,
-        card,
-        profile: prof,
-        targets,
-        effectBanner: `${prof.badge} NO CAMPO!`,
-        text: `🕳️ ${who} [${card.name}] devastou o campo (${targets.length} alvo(s))!`,
-      });
-    }
-
-    // 3) MONSTER REBORN
-    else if (prof.kind === "reborn") {
-      const rebornCard = this.popStrongestDeadMonster(sideKey) || this.popStrongestDeadMonster(oppKey);
-      if (rebornCard) {
-        const queuedBuff = ownSide.laneBuffs[lane];
-        const queuedEq = ownSide.laneEquips[lane];
-        ownSide.laneBuffs[lane] = 0;
-        ownSide.laneEquips[lane] = [];
-        ownSide.zones[lane] = this.createMonsterInstance(
-          sideKey,
-          rebornCard,
-          queuedBuff + extraInf + 150,
-          extraInf + 150,
-          queuedEq
-        );
-        targets.push({ side: sideKey, lane, text: "✝️ RESSUSCITADO!", cls: "float-buff", killed: false, element: rebornCard.element });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          rebornCard,
-          targets,
-          effectBanner: `✝️ ${rebornCard.name.toUpperCase()} REVIVEU!`,
-          text: `✝️ ${who} [${card.name}] ressuscitou ${rebornCard.name} (ATK ${rebornCard.atk} / HP ${rebornCard.hp}) do Cemitério!`,
-        });
-      } else {
-        ownSide.laneBuffs[lane] += 400;
-        targets.push({ side: sideKey, lane, text: "✝️ +400 ATK!", cls: "float-buff", killed: false, element: "Neutral" });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: "✝️ BÊNÇÃO NA ZONA (+400 ATK)!",
-          text: `✝️ ${who} [${card.name}] (GY vazio) energizou a Zona ${lane + 1} com +400 ATK!`,
-        });
-      }
-    }
-
-    // 4) CHANGE OF HEART / BRAIN CONTROL
-    else if (prof.kind === "mind_control") {
-      const stolen = this.getLivingSlots(oppKey)
-        .filter((s) => !this.hasEffect(s.mon, "spellproof"))
-        .sort((a, b) => this.getStats(b.mon).atk - this.getStats(a.mon).atk)[0];
-      if (stolen && ownSide.zones[lane] === null) {
-        oppSide.zones[stolen.lane] = null;
-        stolen.mon.sideKey = sideKey;
-        ownSide.zones[lane] = stolen.mon;
-        targets.push({ side: sideKey, lane, text: "💜 ROUBADO!", cls: "float-debuff", killed: false, element: stolen.mon.card.element });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          stolenFrom: { side: oppKey, lane: stolen.lane },
-          targets,
-          effectBanner: `💜 ${stolen.mon.card.name} DOMINADO!`,
-          text: `💜 ${who} [${card.name}] roubou ${stolen.mon.card.name} do campo inimigo para a Zona ${lane + 1}!`,
-        });
-      } else {
-        ownSide.laneBuffs[lane] += 400;
-        targets.push({ side: sideKey, lane, text: "💜 +400 ATK", cls: "float-buff", killed: false, element: "Neutral" });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: "💜 ENERGIA PSÍQUICA (+400 ATK)!",
-          text: `💜 ${who} [${card.name}] canalizou +400 ATK na Zona ${lane + 1}!`,
-        });
-      }
-    }
-
-    // 5) EQUIP SPELLS (com suporte a ⚔️ Mestre Equip. / Maha Vailo!)
-    else if (prof.kind === "equip") {
-      const target = this.pickStrongestLiving(sideKey);
-      if (target) {
-        goesToGyNow = false;
-        const mult = this.hasEffect(target.mon, "equip_master") ? 2 : 1;
-        const atkAdd = prof.atkBonus * mult;
-        const hpAdd = prof.hpBonus * mult;
-        target.mon.bonusAtk += atkAdd;
-        target.mon.baseMaxHp += hpAdd;
-        target.mon.equips.push(card);
-        targets.push({
-          side: sideKey,
-          lane: target.lane,
-          text: `${mult === 2 ? "2x " : ""}+${atkAdd} ATK / +${hpAdd} HP`,
-          cls: "float-buff",
-          killed: false,
-          element: target.mon.card.element,
-        });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          equipTarget: { side: sideKey, lane: target.lane },
-          targets,
-          effectBanner: `🗡️ EQUIPADO EM ${target.mon.card.name.toUpperCase()}!`,
-          text: `🗡️ ${who} [${card.name}] equipou ${target.mon.card.name} (+${atkAdd} ATK / +${hpAdd} HP)!`,
-        });
-      } else {
-        goesToGyNow = false;
-        ownSide.laneBuffs[lane] += prof.atkBonus;
-        ownSide.laneEquips[lane].push(card);
-        targets.push({ side: sideKey, lane, text: `🗡️ +${prof.atkBonus} ATK`, cls: "float-buff", killed: false, element: "Neutral" });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          equipTarget: { side: sideKey, lane },
-          targets,
-          effectBanner: `🗡️ EQUIPAMENTO PRONTO NA ZONA ${lane + 1}!`,
-          text: `🗡️ ${who} [${card.name}] aguarda na Zona ${lane + 1} (+${prof.atkBonus} ATK ao próximo monstro)!`,
-        });
-      }
-    }
-
-    // 6) FIELD SPELLS
-    else if (prof.kind === "field") {
-      const allies = this.getLivingSlots(sideKey);
-      if (allies.length > 0) {
-        for (const a of allies) {
-          a.mon.bonusAtk += prof.atkBonus;
-          a.mon.baseMaxHp += prof.hpBonus;
-          targets.push({ side: sideKey, lane: a.lane, text: `+${prof.atkBonus} ALL`, cls: "float-buff", killed: false, element: prof.element });
+    let log = "";
+    switch (prof.kind) {
+      case "raigeki": {
+        const enemies = this.living(oppKey);
+        if (enemies.length) {
+          enemies.forEach((t) => hostileDamage(t, prof.power));
+          log = `⚡ ${who} Raigeki atingiu ${enemies.length} monstro(s) (-${prof.power} HP).`;
+        } else {
+          millEnemy(1, "Thunder");
+          log = `⚡ ${who} Raigeki queimou 1 carta do deck inimigo.`;
         }
-      } else {
-        for (let i = 0; i < 3; i++) ownSide.laneBuffs[i] += prof.atkBonus;
-        targets.push({ side: sideKey, lane, text: "🌍 CAMPO ATIVO!", cls: "float-buff", killed: false, element: prof.element });
+        break;
       }
-      this.emit({
-        type: "spell_cast",
-        isTrap,
-        side: sideKey,
-        card,
-        profile: prof,
-        targets,
-        effectBanner: `🌍 CAMPO ${card.name.toUpperCase()} (+${prof.atkBonus} ATK/HP)!`,
-        text: `🌍 ${who} Campo [${card.name}] fortaleceu o lado aliado (+${prof.atkBonus} ATK/HP)!`,
-      });
-    }
-
-    // 7) HEAL SPELLS
-    else if (prof.kind === "heal") {
-      const allies = this.getLivingSlots(sideKey);
-      if (allies.length > 0) {
-        for (const a of allies) {
-          const healed = Math.min(a.mon.damageTaken, prof.heal);
-          a.mon.damageTaken = Math.max(0, a.mon.damageTaken - prof.heal);
-          const extraMax = healed < prof.heal ? Math.round((prof.heal - healed) * 0.4) : 0;
-          if (extraMax > 0) a.mon.baseMaxHp += extraMax;
-          targets.push({ side: sideKey, lane: a.lane, text: `+${healed + extraMax} HP`, cls: "float-buff", killed: false, element: "Water" });
+      case "board_wipe": {
+        this.living(oppKey).forEach((t) => hostileDamage(t, prof.enemyDmg));
+        this.living(sideKey).forEach((t) => selfDamage(t, prof.allyDmg));
+        log = `🕳️ ${who} ${card.name} devastou o campo.`;
+        break;
+      }
+      case "reborn": {
+        const revived = this.popStrongestDead(sideKey) || this.popStrongestDead(oppKey);
+        if (revived && !own.zones[lane]) {
+          const q = takeLaneQueue(lane);
+          const mon = this.createMonster(sideKey, revived, q.buff + extraInf + 150, extraInf + 150, q.equips);
+          own.zones[lane] = mon;
+          extra.summoned = { side: sideKey, lane, uid: mon.uid, card: revived };
+          push(sideKey, lane, mon, "buff", 0, "✝️ REVIVEU");
+          banner = `✝️ ${revived.name}`;
+          log = `✝️ ${who} ${card.name} ressuscitou ${revived.name}.`;
+        } else {
+          laneBuff(own, sideKey, lane, 400, "Neutral", "+400 ATK");
+          log = `✝️ ${who} ${card.name} abençoou a zona ${lane + 1} (+400 ATK).`;
         }
-      } else {
-        ownSide.laneBuffs[lane] += 250;
-        targets.push({ side: sideKey, lane, text: "💚 +250 ATK", cls: "float-buff", killed: false, element: "Water" });
+        break;
       }
-      this.emit({
-        type: "spell_cast",
-        isTrap,
-        side: sideKey,
-        card,
-        profile: prof,
-        targets,
-        effectBanner: `💚 CURA +${prof.heal} HP!`,
-        text: `💚 ${who} [${card.name}] restaurou a energia dos monstros aliados (+${prof.heal} HP)!`,
-      });
-    }
-
-    // 8) BURN / FIREBALL
-    else if (prof.kind === "burn") {
-      const target = this.pickStrongestLiving(oppKey);
-      if (target) {
-        tryHostileDamage(oppKey, target, prof.dmg);
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: `🔥 BOLA DE FOGO (-${prof.dmg} HP)!`,
-          text: `🔥 ${who} [${card.name}] lançou chamas em ${target.mon.card.name}!`,
-        });
-      } else {
-        this.millDeck(oppKey, 1);
-        targets.push({ side: oppKey, lane, text: "🔥 -1 DECK!", cls: "float-direct", killed: false, element: "Fire" });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: "🔥 QUEIMOU 1 CARTA DO DECK!",
-          text: `🔥 ${who} [${card.name}] atingiu diretamente o deck inimigo (-1 carta)!`,
-        });
+      case "mind_control": {
+        const stolen = this.strongest(oppKey, (s) => !this.hasEffect(s.mon, "spellproof"));
+        if (stolen && !own.zones[lane]) {
+          opp.zones[stolen.lane] = null;
+          stolen.mon.sideKey = sideKey;
+          own.zones[lane] = stolen.mon;
+          extra.stolen = { fromSide: oppKey, fromLane: stolen.lane, toSide: sideKey, toLane: lane, uid: stolen.mon.uid };
+          push(sideKey, lane, stolen.mon, "debuff", 0, "💜 DOMINADO");
+          banner = `💜 ${stolen.mon.card.name}`;
+          log = `💜 ${who} ${card.name} tomou o controle de ${stolen.mon.card.name}.`;
+        } else {
+          laneBuff(own, sideKey, lane, 400, "Neutral", "+400 ATK");
+          log = `💜 ${who} ${card.name} canalizou +400 ATK na zona ${lane + 1}.`;
+        }
+        break;
       }
-    }
-
-    // 9) POT OF GREED / MILL
-    else if (prof.kind === "mill") {
-      const milled = this.millDeck(oppKey, prof.millCount || 1).length;
-      const ally = this.pickStrongestLiving(sideKey);
-      if (ally) {
-        ally.mon.bonusAtk += 250;
-        targets.push({ side: sideKey, lane: ally.lane, text: "+250 ATK", cls: "float-buff", killed: false, element: "Wind" });
+      case "equip": {
+        toGraveyard = false;
+        const target = this.strongest(sideKey);
+        if (target) {
+          const mult = this.hasEffect(target.mon, "equip_master") ? 2 : 1;
+          const atkAdd = prof.atkBonus * mult;
+          const hpAdd = prof.hpBonus * mult;
+          target.mon.bonusAtk += atkAdd;
+          target.mon.baseMaxHp += hpAdd;
+          target.mon.equips.push(card);
+          extra.equipTarget = { side: sideKey, lane: target.lane, uid: target.mon.uid, mult };
+          push(sideKey, target.lane, target.mon, "buff", atkAdd, `${mult === 2 ? "2x " : ""}+${atkAdd} ATK`);
+          log = `🗡️ ${who} ${card.name} equipou ${target.mon.card.name} (+${atkAdd} ATK / +${hpAdd} HP).`;
+        } else {
+          own.laneBuffs[lane] += prof.atkBonus;
+          own.laneEquips[lane].push(card);
+          extra.equipTarget = { side: sideKey, lane, uid: null, mult: 1 };
+          targets.push({ side: sideKey, lane, uid: null, element: "Neutral", kind: "buff", amount: prof.atkBonus, text: `+${prof.atkBonus} ATK` });
+          log = `🗡️ ${who} ${card.name} aguarda o próximo monstro da zona ${lane + 1}.`;
+        }
+        break;
       }
-      targets.push({ side: oppKey, lane, text: `-${milled} CARTAS!`, cls: "float-direct", killed: false, element: "Wind" });
-      this.emit({
-        type: "spell_cast",
-        isTrap,
-        side: sideKey,
-        card,
-        profile: prof,
-        targets,
-        effectBanner: `🏺 -${milled} DECK INIMIGO & +250 ATK!`,
-        text: `🏺 ${who} [${card.name}] descartou ${milled} carta(s) do deck inimigo e fortaleceu o campo!`,
-      });
-    }
-
-    // 10) DEBUFF EM ÁREA
-    else if (prof.kind === "debuff_all") {
-      const enemies = this.getLivingSlots(oppKey);
-      if (enemies.length > 0) {
-        for (const e of enemies) {
-          if (this.hasEffect(e.mon, "spellproof")) {
-            targets.push({ side: oppKey, lane: e.lane, text: "✨ IMUNE!", cls: "float-buff", killed: false, element: e.mon.card.element });
+      case "field": {
+        const allies = this.living(sideKey);
+        if (allies.length) {
+          for (const a of allies) {
+            a.mon.bonusAtk += prof.atkBonus;
+            a.mon.baseMaxHp += prof.hpBonus;
+            push(sideKey, a.lane, a.mon, "buff", prof.atkBonus, `+${prof.atkBonus}`);
+          }
+        } else {
+          for (let i = 0; i < 3; i++) own.laneBuffs[i] += prof.atkBonus;
+          targets.push({ side: sideKey, lane, uid: null, element: prof.element, kind: "buff", amount: prof.atkBonus, text: "CAMPO" });
+        }
+        log = `🌍 ${who} campo ${card.name} fortaleceu os aliados (+${prof.atkBonus} ATK/HP).`;
+        break;
+      }
+      case "heal": {
+        const allies = this.living(sideKey);
+        if (allies.length) {
+          for (const a of allies) {
+            const healed = Math.min(a.mon.damageTaken, prof.heal);
+            a.mon.damageTaken -= healed;
+            const overflow = healed < prof.heal ? Math.round((prof.heal - healed) * 0.4) : 0;
+            a.mon.baseMaxHp += overflow;
+            push(sideKey, a.lane, a.mon, "heal", healed + overflow, `+${healed + overflow} HP`);
+          }
+        } else {
+          laneBuff(own, sideKey, lane, 250, "Water", "+250 ATK");
+        }
+        log = `💚 ${who} ${card.name} curou os aliados (+${prof.heal} HP).`;
+        break;
+      }
+      case "burn": {
+        const target = this.strongest(oppKey);
+        if (target) {
+          hostileDamage(target, prof.dmg);
+          log = `🔥 ${who} ${card.name} atingiu ${target.mon.card.name} (-${prof.dmg}).`;
+        } else {
+          millEnemy(1, "Fire");
+          log = `🔥 ${who} ${card.name} queimou 1 carta do deck inimigo.`;
+        }
+        break;
+      }
+      case "mill": {
+        const n = millEnemy(prof.millCount || 1, "Wind");
+        const ally = this.strongest(sideKey);
+        if (ally) {
+          ally.mon.bonusAtk += 250;
+          push(sideKey, ally.lane, ally.mon, "buff", 250, "+250 ATK");
+        }
+        log = `🏺 ${who} ${card.name} descartou ${n} carta(s) do deck inimigo.`;
+        break;
+      }
+      case "debuff_all": {
+        const enemies = this.living(oppKey);
+        if (enemies.length) {
+          for (const e of enemies) {
+            if (this.hasEffect(e.mon, "spellproof")) push(oppKey, e.lane, e.mon, "immune", 0, "✨ IMUNE");
+            else {
+              e.mon.bonusAtk -= prof.debuff;
+              push(oppKey, e.lane, e.mon, "debuff", prof.debuff, `-${prof.debuff} ATK`);
+            }
+          }
+        } else {
+          for (let i = 0; i < 3; i++) opp.laneBuffs[i] -= Math.round(prof.debuff * 0.7);
+          targets.push({ side: oppKey, lane, uid: null, element: "Neutral", kind: "debuff", amount: prof.debuff, text: `-${prof.debuff} ATK` });
+        }
+        log = `🕸️ ${who} ${card.name} enfraqueceu o campo inimigo (-${prof.debuff} ATK).`;
+        break;
+      }
+      case "aoe_dmg": {
+        const enemies = this.living(oppKey);
+        if (enemies.length) enemies.forEach((e) => hostileDamage(e, prof.dmg));
+        else {
+          for (let i = 0; i < 3; i++) opp.laneBuffs[i] -= 250;
+          targets.push({ side: oppKey, lane, uid: null, element: "Wind", kind: "debuff", amount: 250, text: "-250 ZONA" });
+        }
+        log = `🌪️ ${who} ${card.name} varreu o campo inimigo (-${prof.dmg} HP).`;
+        break;
+      }
+      case "ritual": {
+        const ally = this.strongest(sideKey);
+        if (ally) {
+          ally.mon.bonusAtk += prof.atkBonus;
+          ally.mon.baseMaxHp += prof.hpBonus;
+          push(sideKey, ally.lane, ally.mon, "buff", prof.atkBonus, `+${prof.atkBonus}`);
+          log = `🔮 ${who} ritual ${card.name} abençoou ${ally.mon.card.name}.`;
+        } else {
+          const revived = this.popStrongestDead(sideKey);
+          if (revived && !own.zones[lane]) {
+            const q = takeLaneQueue(lane);
+            const mon = this.createMonster(sideKey, revived, q.buff + extraInf + 200, extraInf + 200, q.equips);
+            own.zones[lane] = mon;
+            extra.summoned = { side: sideKey, lane, uid: mon.uid, card: revived };
+            push(sideKey, lane, mon, "buff", 0, "🔮 INVOCADO");
+            log = `🔮 ${who} ritual ${card.name} invocou ${revived.name}.`;
           } else {
-            e.mon.bonusAtk -= prof.debuff;
-            targets.push({ side: oppKey, lane: e.lane, text: `-${prof.debuff} ATK`, cls: "float-debuff", killed: false, element: e.mon.card.element });
+            laneBuff(own, sideKey, lane, prof.atkBonus, "Neutral", `+${prof.atkBonus}`);
+            log = `🔮 ${who} ritual ${card.name} preparou a zona ${lane + 1}.`;
           }
         }
-      } else {
-        for (let i = 0; i < 3; i++) oppSide.laneBuffs[i] -= Math.round(prof.debuff * 0.7);
-        targets.push({ side: oppKey, lane, text: `-${prof.debuff} ATK`, cls: "float-debuff", killed: false, element: "Neutral" });
+        break;
       }
-      this.emit({
-        type: "spell_cast",
-        isTrap,
-        side: sideKey,
-        card,
-        profile: prof,
-        targets,
-        effectBanner: `${prof.badge} (-${prof.debuff} ATK)!`,
-        text: `🕸️ ${who} [${card.name}] enfraqueceu o lado inimigo (-${prof.debuff} ATK)!`,
-      });
-    }
-
-    // 11) AOE DAMAGE
-    else if (prof.kind === "aoe_dmg") {
-      const enemies = this.getLivingSlots(oppKey);
-      if (enemies.length > 0) {
-        for (const e of enemies) tryHostileDamage(oppKey, e, prof.dmg);
-      } else {
-        for (let i = 0; i < 3; i++) oppSide.laneBuffs[i] -= 250;
-        targets.push({ side: oppKey, lane, text: "-250 ZONA", cls: "float-debuff", killed: false, element: "Wind" });
-      }
-      this.emit({
-        type: "spell_cast",
-        isTrap,
-        side: sideKey,
-        card,
-        profile: prof,
-        targets,
-        effectBanner: `${prof.badge} (-${prof.dmg} HP)!`,
-        text: `🌪️ ${who} [${card.name}] varreu o campo inimigo (-${prof.dmg} HP em todos)!`,
-      });
-    }
-
-    // 12) RITUAL
-    else if (prof.kind === "ritual") {
-      const ally = this.pickStrongestLiving(sideKey);
-      if (ally) {
-        ally.mon.bonusAtk += prof.atkBonus;
-        ally.mon.baseMaxHp += prof.hpBonus;
-        targets.push({ side: sideKey, lane: ally.lane, text: `🔮 +${prof.atkBonus} ALL`, cls: "float-buff", killed: false, element: ally.mon.card.element });
-        this.emit({
-          type: "spell_cast",
-          isTrap,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: `🔮 RITUAL EM ${ally.mon.card.name.toUpperCase()}!`,
-          text: `🔮 ${who} Ritual [${card.name}] abençoou ${ally.mon.card.name} (+${prof.atkBonus} ATK/HP)!`,
-        });
-      } else {
-        const revived = this.popStrongestDeadMonster(sideKey);
-        if (revived) {
-          ownSide.zones[lane] = this.createMonsterInstance(sideKey, revived, extraInf + 200, extraInf + 200);
-          targets.push({ side: sideKey, lane, text: "🔮 INVOCADO!", cls: "float-buff", killed: false, element: revived.element });
-          this.emit({
-            type: "spell_cast",
-            isTrap,
-            side: sideKey,
-            card,
-            profile: prof,
-            rebornCard: revived,
-            targets,
-            effectBanner: `🔮 ${revived.name.toUpperCase()} INVOCADO!`,
-            text: `🔮 ${who} Ritual [${card.name}] invocou ${revived.name} do Cemitério!`,
-          });
+      default: {
+        // Armadilhas (trap_snipe / trap_weaken)
+        const target = this.strongest(oppKey);
+        if (target) {
+          if (this.hasEffect(target.mon, "spellproof")) push(oppKey, target.lane, target.mon, "immune", 0, "✨ IMUNE");
+          else {
+            if (prof.debuff) target.mon.bonusAtk -= prof.debuff;
+            if (prof.dmg) hostileDamage(target, prof.dmg);
+            else push(oppKey, target.lane, target.mon, "debuff", prof.debuff, `-${prof.debuff} ATK`);
+          }
+          log = `🪤 ${who} armadilha ${card.name} atingiu ${target.mon.card.name}.`;
         } else {
-          ownSide.laneBuffs[lane] += prof.atkBonus;
-          targets.push({ side: sideKey, lane, text: `🔮 +${prof.atkBonus}`, cls: "float-buff", killed: false, element: "Neutral" });
-          this.emit({
-            type: "spell_cast",
-            isTrap,
-            side: sideKey,
-            card,
-            profile: prof,
-            targets,
-            effectBanner: `🔮 SELO RITUAL (+${prof.atkBonus} ATK)!`,
-            text: `🔮 ${who} Ritual [${card.name}] preparou a Zona ${lane + 1} (+${prof.atkBonus} ATK)!`,
-          });
+          laneBuff(opp, oppKey, lane, -350, "Neutral", "-350 ATK");
+          log = `🪤 ${who} armadilha ${card.name} armou emboscada na zona ${lane + 1}.`;
         }
       }
     }
 
-    // 13) ARMADILHAS
-    else {
-      const target = this.pickStrongestLiving(oppKey);
-      if (target) {
-        if (this.hasEffect(target.mon, "spellproof")) {
-          targets.push({ side: oppKey, lane: target.lane, text: "✨ IMUNE!", cls: "float-buff", killed: false, element: target.mon.card.element });
-        } else {
-          if (prof.debuff) target.mon.bonusAtk -= prof.debuff;
-          const res = prof.dmg ? this.applyDamage(target.mon, prof.dmg) : { died: false, survivedSturdy: false };
-          if (res.died) this.sendMonsterToGraveyard(oppKey, target.lane);
-          const popTxt = res.survivedSturdy
-            ? "🛡️ 1 HP!"
-            : prof.debuff
-            ? `-${prof.debuff} ATK / -${prof.dmg}`
-            : `💥 -${prof.dmg}`;
-          targets.push({
-            side: oppKey,
-            lane: target.lane,
-            text: popTxt,
-            cls: res.survivedSturdy ? "float-crit" : prof.debuff ? "float-debuff" : "float-dmg",
-            killed: res.died,
-            element: target.mon.card.element,
-          });
-        }
-        this.emit({
-          type: "spell_cast",
-          isTrap: true,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: `🪤 ${card.name.toUpperCase()} ATIVADA!`,
-          text: `🪤 ${who} Armadilha [${card.name}] atingiu ${target.mon.card.name}!`,
-        });
-      } else {
-        oppSide.laneBuffs[lane] -= 350;
-        targets.push({ side: oppKey, lane, text: "🪤 ARMADA -350", cls: "float-debuff", killed: false, element: "Neutral" });
-        this.emit({
-          type: "spell_cast",
-          isTrap: true,
-          side: sideKey,
-          card,
-          profile: prof,
-          targets,
-          effectBanner: `🪤 EMBOSCADA NA ZONA ${lane + 1}!`,
-          text: `🪤 ${who} Armadilha [${card.name}] armou emboscada na Zona ${lane + 1} (-350 ATK)!`,
-        });
-      }
-    }
+    this.emit({
+      type: "spell_cast",
+      side: sideKey,
+      lane,
+      isTrap,
+      card,
+      profile: prof,
+      targets,
+      banner,
+      ...extra,
+      text: log,
+    });
 
-    if (goesToGyNow) ownSide.graveyard++;
-    this.recalcSynergy("player");
-    this.recalcSynergy("enemy");
+    for (const [sKey, ln] of kills) this.destroyMonster(sKey, ln, "spell");
+    if (toGraveyard) own.graveyard++;
+    this.recalcAllSynergy();
   }
 
-  // ==================== FASE DE COMPRA + RECRUTAR ====================
+  // ==================== PASSOS ====================
 
-  stepOneDraw() {
+  stepTurnBegin() {
+    const s = this.state;
+    s.activeLane = null;
+    s.phase = "draw";
+    this.emit({ type: "turn_start", turn: s.turn, text: `Turno ${s.turn}` });
+    if (s.turn > 1) {
+      for (const sideKey of ["player", "enemy"]) {
+        s[sideKey].zones.forEach((mon, lane) => {
+          const fury = mon && this.getEffect(mon, "fury");
+          if (fury && fury.trigger !== "kill") {
+            mon.bonusAtk += fury.value;
+            this.emit({
+              type: "keyword",
+              keyword: "fury",
+              side: sideKey,
+              lane,
+              uid: mon.uid,
+              amount: fury.value,
+              pop: `🔥 +${fury.value}`,
+              text: `🔥 Fúria: ${mon.card.name} ganhou +${fury.value} ATK.`,
+            });
+          }
+        });
+      }
+    }
+    s.step = "DRAW";
+    return 260;
+  }
+
+  /** Uma ação de compra por batida (legibilidade). Jogador primeiro, depois oponente. */
+  stepDraw() {
+    const s = this.state;
     for (const sideKey of ["player", "enemy"]) {
-      const side = this.state[sideKey];
-      const extraInf = sideKey === "enemy" ? this.state.infiniteBonus : 0;
-
+      const side = s[sideKey];
+      const extraInf = sideKey === "enemy" ? s.infiniteBonus : 0;
       for (let lane = 0; lane < 3; lane++) {
-        if (side.zones[lane] !== null) continue;
+        if (side.zones[lane]) continue;
 
-        // 1. Prioridade máxima: Monstro recrutado no turno anterior entra nesta zona!
+        const takeQueue = () => {
+          const q = { buff: side.laneBuffs[lane], equips: side.laneEquips[lane] };
+          side.laneBuffs[lane] = 0;
+          side.laneEquips[lane] = [];
+          return q;
+        };
+
         if (side.pendingRecruit[lane]) {
           const card = side.pendingRecruit[lane];
           side.pendingRecruit[lane] = null;
-          const queuedBuff = side.laneBuffs[lane];
-          const queuedEquips = side.laneEquips[lane];
-          side.laneBuffs[lane] = 0;
-          side.laneEquips[lane] = [];
-
-          side.zones[lane] = this.createMonsterInstance(
-            sideKey,
-            card,
-            queuedBuff + extraInf,
-            extraInf,
-            queuedEquips
-          );
-          this.recalcSynergy(sideKey);
-
-          const who = sideKey === "player" ? "Recrutamento trouxe" : "Oponente recrutou";
+          const q = takeQueue();
+          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf, q.equips);
+          side.zones[lane] = mon;
           this.emit({
             type: "summon",
-            isRecruit: true,
             side: sideKey,
             lane,
+            uid: mon.uid,
             card,
-            text: `📣 ${who} ${card.name} (ATK ${card.atk} / HP ${card.hp}) para a Zona ${lane + 1}!`,
+            source: "recruit",
+            text: `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
           });
-          return { acted: true, delayMs: 420 };
+          this.recalcSynergy(sideKey);
+          return 460;
         }
 
-        // 2. Compra normal do topo do deck
-        if (side.deck.length === 0) continue;
-
-        const nextId = side.deck.shift();
-        const card = this.cardDb.byId.get(nextId);
-        if (!card) return { acted: true, delayMs: 120 };
+        if (!side.deck.length) continue;
+        const card = this.cardDb.byId.get(side.deck.shift());
+        if (!card) return 100;
 
         if (card.isMonster) {
-          const queuedBuff = side.laneBuffs[lane];
-          const queuedEquips = side.laneEquips[lane];
-          side.laneBuffs[lane] = 0;
-          side.laneEquips[lane] = [];
-
-          side.zones[lane] = this.createMonsterInstance(
-            sideKey,
-            card,
-            queuedBuff + extraInf,
-            extraInf,
-            queuedEquips
-          );
-          this.recalcSynergy(sideKey);
-
-          const who = sideKey === "player" ? "Você invocou" : "Oponente invocou";
+          const q = takeQueue();
+          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf, q.equips);
+          side.zones[lane] = mon;
           this.emit({
             type: "summon",
             side: sideKey,
             lane,
+            uid: mon.uid,
             card,
-            text: `🃏 ${who} ${card.name} (ATK ${card.atk} / HP ${card.hp}) na Zona ${lane + 1}.`,
+            source: "deck",
+            queuedBuff: q.buff,
+            text: `${sideKey === "player" ? "Você invocou" : "Oponente invocou"} ${card.name} (${card.atk}/${card.hp}).`,
           });
-          return { acted: true, delayMs: 310 };
-        } else {
-          this.triggerSpellOrTrap(sideKey, lane, card);
-          return { acted: true, delayMs: 960 };
+          this.recalcSynergy(sideKey);
+          return 340;
         }
+
+        this.emit({ type: "spell_draw", side: sideKey, lane, card });
+        this.castSpell(sideKey, lane, card);
+        if (this.checkMatchOver()) return 2400;
+        return 1050;
       }
     }
 
-    return { acted: false, delayMs: 0 };
+    if (this.checkMatchOver()) return 2400;
+    s.phase = "combat";
+    s.step = "CALC";
+    s.lane = 0;
+    return 300;
   }
 
-  triggerStartOfTurnFury() {
-    for (const sideKey of ["player", "enemy"]) {
-      const side = this.state[sideKey];
-      for (let lane = 0; lane < 3; lane++) {
-        const mon = side.zones[lane];
-        if (!mon) continue;
-        const fury = this.getEffect(mon, "fury");
-        if (fury && fury.trigger !== "kill") {
-          mon.bonusAtk += fury.value;
-          this.emit({
-            type: "keyword_proc",
-            keyword: "fury",
-            side: sideKey,
-            lane,
-            popText: `🔥 +${fury.value} ATK!`,
-            popClass: "float-buff",
-            text: `🔥 Fúria ativou em ${mon.card.name} (+${fury.value} ATK permanente)!`,
-          });
-        }
+  /** Avança até a próxima coluna com algo para resolver. */
+  stepCalc() {
+    const s = this.state;
+    while (s.lane < 3) {
+      const p = s.player.zones[s.lane];
+      const e = s.enemy.zones[s.lane];
+      if (!p && !e) {
+        s.lane++;
+        continue;
+      }
+      s.activeLane = s.lane;
+      if (p && e) {
+        const pAdv = hasElementalAdvantage(p.card.element, e.card.element);
+        const eAdv = hasElementalAdvantage(e.card.element, p.card.element);
+        s.advantageSide = pAdv ? "player" : eAdv ? "enemy" : null;
+        this.emit({
+          type: "combat_calc",
+          lane: s.lane,
+          advantageSide: s.advantageSide,
+          player: { uid: p.uid, card: p.card, ...this.getStats(p) },
+          enemy: { uid: e.uid, card: e.card, ...this.getStats(e) },
+        });
+        s.step = "STRIKE";
+        return 560;
+      }
+      return this.resolveOneSided(s.lane);
+    }
+    return this.endTurn();
+  }
+
+  endTurn() {
+    const s = this.state;
+    s.activeLane = null;
+    s.turn++;
+    s.step = "TURN_BEGIN";
+    if (s.turn > TURN_HARD_CAP) return this.forceDecision();
+    return 480;
+  }
+
+  resolveOneSided(lane) {
+    const s = this.state;
+    const attackerSide = s.player.zones[lane] ? "player" : "enemy";
+    const defenderSide = OTHER[attackerSide];
+    const attacker = s[attackerSide].zones[lane];
+
+    if (s[defenderSide].deck.length > 0) {
+      const milled = this.millDeck(defenderSide, 1);
+      this.emit({
+        type: "direct_attack",
+        attackerSide,
+        lane,
+        uid: attacker.uid,
+        element: attacker.card.element,
+        milled: milled[0] || null,
+        text: `💥 ${attacker.card.name} atacou direto: ${milled[0]?.name || "carta"} foi descartada.`,
+      });
+    } else {
+      const targetLane = s[defenderSide].zones.findIndex((z) => z !== null);
+      if (targetLane !== -1) {
+        const target = s[defenderSide].zones[targetLane];
+        const dmg = this.getStats(attacker).atk;
+        const res = this.applyDamage(target, dmg, { deathtouch: this.hasEffect(attacker, "deathtouch") });
+        s.stats[attackerSide].dmg += res.applied;
+        this.emit({
+          type: "flank_attack",
+          attackerSide,
+          lane,
+          uid: attacker.uid,
+          element: attacker.card.element,
+          targetSide: defenderSide,
+          targetLane,
+          targetUid: target.uid,
+          dmg: res.applied,
+          sturdy: res.sturdy,
+          died: res.died,
+          text: `💥 ${attacker.card.name} flanqueou ${target.card.name} (-${res.applied}).`,
+        });
+        if (res.died) this.destroyMonster(defenderSide, targetLane, "combat");
+        this.recalcSynergy(defenderSide);
       }
     }
-  }
-
-  checkMatchOver() {
-    const pEmpty =
-      this.state.player.deck.length === 0 &&
-      this.state.player.zones.every((z) => z === null) &&
-      this.state.player.pendingRecruit.every((r) => r === null);
-    const eEmpty =
-      this.state.enemy.deck.length === 0 &&
-      this.state.enemy.zones.every((z) => z === null) &&
-      this.state.enemy.pendingRecruit.every((r) => r === null);
-
-    if (!pEmpty && !eEmpty) return false;
-
-    const won = eEmpty;
-    this.state.result = won ? "win" : "lose";
-    this.state.step = "MATCH_END";
-    this.state.activeLane = null;
-    this.state.phaseLabel = won ? "VITÓRIA" : "DERROTA";
-
-    const earnedDp = won ? this.state.rewardDp : Math.max(5, Math.round(this.state.rewardDp * 0.15));
-
-    this.emit({
-      type: won ? "match_win" : "match_lose",
-      won,
-      earnedDp,
-      text: won
-        ? `🏆 VITÓRIA na Fase ${this.state.wave} (${this.state.opponentName})! +${earnedDp} DP!`
-        : `💀 Derrota na Fase ${this.state.wave}. Você ganhou +${earnedDp} DP de experiência e tentará novamente.`,
-    });
-
-    if (this.onMatchResult) {
-      this.onMatchResult({ won, earnedDp, wave: this.state.wave });
-    }
-
-    this.scheduleNextTick(2200);
-    return true;
-  }
-
-  // ==================== COMBATE 1v1 + KEYWORDS ====================
-
-  emitCombatCalc(lane) {
-    const pMon = this.state.player.zones[lane];
-    const eMon = this.state.enemy.zones[lane];
-    if (!pMon || !eMon) return false;
-
-    const pAdv = hasElementalAdvantage(pMon.card.element, eMon.card.element);
-    const eAdv = hasElementalAdvantage(eMon.card.element, pMon.card.element);
-    const advantageSide = pAdv ? "player" : eAdv ? "enemy" : null;
-
-    this.state.activeLane = lane;
-    this.emit({
-      type: "combat_calc",
-      lane,
-      advantageSide,
-      pCard: pMon.card,
-      eCard: eMon.card,
-      pStats: this.getStats(pMon),
-      eStats: this.getStats(eMon),
-    });
-    return true;
+    if (this.checkMatchOver()) return 2400;
+    s.lane++;
+    s.step = "CALC";
+    return 700;
   }
 
   /**
-   * Executa um golpe individual de `attacker` contra `defender` (ou direto no deck se `direct_strike`),
-   * processando Toque Mortífero, Sobrevida, Dreno, Reflexo, Perfurante e Fúria.
+   * Golpe individual (com Ataque Direto, Toque Mortífero, Sobrevida, Dreno, Reflexo, Perfurante, Fúria).
+   * Emite `strike` e os `keyword` correspondentes.
    */
-  executeStrike(attacker, attackerSide, defender, defenderSide, lane, kwPops) {
-    const atkStats = this.getStats(attacker);
+  executeStrike(attackerSide, lane, { firstStrike = false, counter = false, clash = false } = {}) {
+    const s = this.state;
+    const defenderSide = OTHER[attackerSide];
+    const attacker = s[attackerSide].zones[lane];
+    const defender = s[defenderSide].zones[lane];
+    if (!attacker || !defender) return;
 
-    // 👻 ATAQUE DIRETO: enquanto o deck rival tem cartas, não causa dano ao monstro oposto
-    // e tira 1 carta direto do deck rival (mas sofre o ataque inimigo normalmente).
-    // Quando o deck rival já está vazio (0 cartas), combate normalmente para evitar empate infinito.
-    if (this.hasEffect(attacker, "direct_strike") && this.state[defenderSide].deck.length > 0) {
+    const base = { attackerSide, defenderSide, lane, attackerUid: attacker.uid, defenderUid: defender.uid, firstStrike, counter, clash };
+
+    if (this.hasEffect(attacker, "direct_strike") && s[defenderSide].deck.length > 0) {
       const milled = this.millDeck(defenderSide, 1);
-      kwPops.push({
+      this.emit({ type: "strike", ...base, dmg: 0, phantom: true, element: attacker.card.element });
+      this.emit({
+        type: "keyword",
         keyword: "direct_strike",
-        attackerSide,
-        targetSide: defenderSide,
+        side: attackerSide,
         lane,
-        popText: milled.length ? "👻 DIRETO -1!" : "👻 DIRETO!",
-        popClass: "float-direct",
+        uid: attacker.uid,
+        pop: "👻 -1 DECK",
+        text: `👻 ${attacker.card.name} atravessou e descartou ${milled[0]?.name || "1 carta"}.`,
       });
-      return {
-        dmgDealt: 0,
-        directMilled: milled.length,
-        defenderDied: false,
-        attackerDiedFromReflect: false,
-        reflectedDmg: 0,
-      };
+      return;
     }
 
+    const atk = this.getStats(attacker).atk;
+    const hpBefore = this.getStats(defender).hp;
     const deathtouch = this.hasEffect(attacker, "deathtouch");
-    const hitRes = this.applyDamage(defender, atkStats.atk, { deathtouch });
-
-    if (hitRes.survivedSturdy) {
-      kwPops.push({
-        keyword: "sturdy",
-        targetSide: defenderSide,
-        lane,
-        popText: "🛡️ RESISTIU (1 HP)!",
-        popClass: "float-crit",
-      });
-    } else if (hitRes.killedByDeathtouch) {
-      kwPops.push({
-        keyword: "deathtouch",
-        targetSide: defenderSide,
-        lane,
-        popText: "☠️ LETAL!",
-        popClass: "float-debuff",
-      });
-    }
-
-    // 🩸 DRENO X%
-    const lsEff = this.getEffect(attacker, "lifesteal");
-    if (lsEff && hitRes.appliedDmg > 0) {
-      const healAmt = Math.min(attacker.damageTaken, Math.round((hitRes.appliedDmg * lsEff.value) / 100));
-      if (healAmt > 0) {
-        attacker.damageTaken -= healAmt;
-        kwPops.push({
-          keyword: "lifesteal",
-          targetSide: attackerSide,
-          lane,
-          popText: `🩸 +${healAmt} HP`,
-          popClass: "float-buff",
-        });
-      }
-    }
-
-    // 🪞 REFLEXO X%
-    let reflectedDmg = 0;
-    let attackerDiedFromReflect = false;
-    const refEff = this.getEffect(defender, "reflect");
-    if (refEff && hitRes.appliedDmg > 0) {
-      reflectedDmg = Math.round((hitRes.appliedDmg * refEff.value) / 100);
-      if (reflectedDmg > 0) {
-        const refRes = this.applyDamage(attacker, reflectedDmg);
-        attackerDiedFromReflect = refRes.died;
-        kwPops.push({
-          keyword: "reflect",
-          targetSide: attackerSide,
-          lane,
-          popText: refRes.survivedSturdy ? "🛡️ 1 HP!" : `🪞 -${reflectedDmg}`,
-          popClass: refRes.survivedSturdy ? "float-crit" : "float-debuff",
-        });
-      }
-    }
-
-    // Ao derrotar o defensor: 🗡️ PERFURANTE X e 🔥 FÚRIA (por abate)
-    if (hitRes.died) {
-      const pierceEff = this.getEffect(attacker, "piercing");
-      if (pierceEff) {
-        const milled = this.millDeck(defenderSide, pierceEff.value || 1);
-        if (milled.length > 0) {
-          kwPops.push({
-            keyword: "piercing",
-            attackerSide,
-            targetSide: defenderSide,
-            lane,
-            popText: `🗡️ PERFUROU -${milled.length}!`,
-            popClass: "float-direct",
-          });
-        }
-      }
-
-      const furyEff = this.getEffect(attacker, "fury");
-      if (furyEff && furyEff.trigger === "kill" && !attackerDiedFromReflect) {
-        attacker.bonusAtk += furyEff.value;
-        kwPops.push({
-          keyword: "fury",
-          targetSide: attackerSide,
-          lane,
-          popText: `🔥 +${furyEff.value} ATK!`,
-          popClass: "float-buff",
-        });
-      }
-    }
-
-    return {
-      dmgDealt: hitRes.appliedDmg,
-      directMilled: 0,
-      defenderDied: hitRes.died,
-      attackerDiedFromReflect,
-      reflectedDmg,
-    };
-  }
-
-  resolveLaneCombat(lane) {
-    const pMon = this.state.player.zones[lane];
-    const eMon = this.state.enemy.zones[lane];
-    this.state.activeLane = lane;
-
-    if (!pMon && !eMon) return false;
-
-    // Zona oposta vazia -> Ataque Direto / Flanqueamento
-    if (pMon && !eMon) {
-      if (this.state.enemy.deck.length > 0) {
-        const milled = this.millDeck("enemy", 1);
-        this.emit({
-          type: "direct_attack",
-          attackerSide: "player",
-          attackerElement: pMon.card.element,
-          lane,
-          text: `💥 ${pMon.card.name} atacou diretamente! Descartou [${milled[0] || "carta"}] do deck inimigo.`,
-        });
-      } else {
-        const flankIdx = this.state.enemy.zones.findIndex((z) => z !== null);
-        if (flankIdx !== -1) {
-          const target = this.state.enemy.zones[flankIdx];
-          const dmg = this.getStats(pMon).atk;
-          const res = this.applyDamage(target, dmg, { deathtouch: this.hasEffect(pMon, "deathtouch") });
-          if (res.died) this.sendMonsterToGraveyard("enemy", flankIdx);
-          this.emit({
-            type: "flank_attack",
-            attackerSide: "player",
-            attackerElement: pMon.card.element,
-            lane,
-            targetSide: "enemy",
-            targetLane: flankIdx,
-            targetElement: target.card.element,
-            dmg: res.appliedDmg,
-            survivedSturdy: res.survivedSturdy,
-            died: res.died,
-            text: `💥 ${pMon.card.name} flanqueou ${target.card.name} (-${res.appliedDmg}${res.survivedSturdy ? ", Sobrevida 1 HP!" : res.died ? ", destruído!" : ""})!`,
-          });
-          this.recalcSynergy("enemy");
-        }
-      }
-      return true;
-    }
-
-    if (!pMon && eMon) {
-      if (this.state.player.deck.length > 0) {
-        const milled = this.millDeck("player", 1);
-        this.emit({
-          type: "direct_attack",
-          attackerSide: "enemy",
-          attackerElement: eMon.card.element,
-          lane,
-          text: `💥 ${eMon.card.name} inimigo atacou diretamente! Descartou [${milled[0] || "carta"}] do seu deck.`,
-        });
-      } else {
-        const flankIdx = this.state.player.zones.findIndex((z) => z !== null);
-        if (flankIdx !== -1) {
-          const target = this.state.player.zones[flankIdx];
-          const dmg = this.getStats(eMon).atk;
-          const res = this.applyDamage(target, dmg, { deathtouch: this.hasEffect(eMon, "deathtouch") });
-          if (res.died) this.sendMonsterToGraveyard("player", flankIdx);
-          this.emit({
-            type: "flank_attack",
-            attackerSide: "enemy",
-            attackerElement: eMon.card.element,
-            lane,
-            targetSide: "player",
-            targetLane: flankIdx,
-            targetElement: target.card.element,
-            dmg: res.appliedDmg,
-            survivedSturdy: res.survivedSturdy,
-            died: res.died,
-            text: `💥 ${eMon.card.name} inimigo flanqueou ${target.card.name} (-${res.appliedDmg}${res.survivedSturdy ? ", Sobrevida 1 HP!" : res.died ? ", destruído!" : ""})!`,
-          });
-          this.recalcSynergy("player");
-        }
-      }
-      return true;
-    }
-
-    // Combate 1v1 entre monstros
-    const pAdv = hasElementalAdvantage(pMon.card.element, eMon.card.element);
-    const eAdv = hasElementalAdvantage(eMon.card.element, pMon.card.element);
-    const kwPops = [];
-
-    let pDmgTaken = 0;
-    let eDmgTaken = 0;
-    let pDied = false;
-    let eDied = false;
-    let firstStrikeSide = null;
-    let counterAttacked = false;
-
-    if (pAdv) {
-      firstStrikeSide = "player";
-      const s1 = this.executeStrike(pMon, "player", eMon, "enemy", lane, kwPops);
-      eDmgTaken += s1.dmgDealt;
-      eDied = s1.defenderDied;
-      if (s1.attackerDiedFromReflect) pDied = true;
-
-      // Só contra-ataca se o defensor sobreviveu!
-      if (!eDied) {
-        counterAttacked = true;
-        const s2 = this.executeStrike(eMon, "enemy", pMon, "player", lane, kwPops);
-        pDmgTaken += s2.dmgDealt;
-        if (s2.defenderDied) pDied = true;
-        if (s2.attackerDiedFromReflect) eDied = true;
-      }
-    } else if (eAdv) {
-      firstStrikeSide = "enemy";
-      const s1 = this.executeStrike(eMon, "enemy", pMon, "player", lane, kwPops);
-      pDmgTaken += s1.dmgDealt;
-      pDied = s1.defenderDied;
-      if (s1.attackerDiedFromReflect) eDied = true;
-
-      if (!pDied) {
-        counterAttacked = true;
-        const s2 = this.executeStrike(pMon, "player", eMon, "enemy", lane, kwPops);
-        eDmgTaken += s2.dmgDealt;
-        if (s2.defenderDied) eDied = true;
-        if (s2.attackerDiedFromReflect) pDied = true;
-      }
-    } else {
-      // Combate simultâneo (ambos executam seus golpes com os stats atuais)
-      const sP = this.executeStrike(pMon, "player", eMon, "enemy", lane, kwPops);
-      const sE = this.executeStrike(eMon, "enemy", pMon, "player", lane, kwPops);
-      eDmgTaken = sP.dmgDealt;
-      pDmgTaken = sE.dmgDealt;
-      eDied = sP.defenderDied || sE.attackerDiedFromReflect;
-      pDied = sE.defenderDied || sP.attackerDiedFromReflect;
-    }
-
-    // Envia mortos ao Cemitério (dispara 📣 Recrutar automaticamente!)
-    if (eDied) this.sendMonsterToGraveyard("enemy", lane);
-    if (pDied) this.sendMonsterToGraveyard("player", lane);
-
-    const pHpAfter = pDied ? 0 : this.getStats(pMon).hp;
-    const eHpAfter = eDied ? 0 : this.getStats(eMon).hp;
-
-    let summary = "";
-    if (firstStrikeSide === "player" && eDied && !pDied) {
-      summary = `⚡ INICIATIVA! ${pMon.card.name} abateu ${eMon.card.name} (-${eDmgTaken}) sem contra-ataque!`;
-    } else if (firstStrikeSide === "enemy" && pDied && !eDied) {
-      summary = `⚡ INICIATIVA INIMIGA! ${eMon.card.name} abateu ${pMon.card.name} (-${pDmgTaken}) sem contra-ataque!`;
-    } else {
-      const pRes = pDied ? "destruído" : `HP ${pHpAfter}`;
-      const eRes = eDied ? "destruído" : `HP ${eHpAfter}`;
-      summary = `⚔️ Z${lane + 1}: ${pMon.card.name} (-${pDmgTaken}, ${pRes}) vs ${eMon.card.name} (-${eDmgTaken}, ${eRes})`;
-    }
+    const hit = this.applyDamage(defender, atk, { deathtouch });
+    s.stats[attackerSide].dmg += hit.applied;
 
     this.emit({
-      type: "combat",
-      lane,
-      firstStrikeSide,
-      counterAttacked,
-      pElement: pMon.card.element,
-      eElement: eMon.card.element,
-      pDmgTaken,
-      eDmgTaken,
-      pDied,
-      eDied,
-      kwPops,
-      text: summary,
+      type: "strike",
+      ...base,
+      element: attacker.card.element,
+      atk,
+      dmg: hit.applied,
+      overkill: Math.max(0, atk - hpBefore),
+      lethal: hit.died,
+      sturdy: hit.sturdy,
+      deathtouch: hit.deathtouch,
+      hpAfter: this.getStats(defender).hp,
+      maxHp: this.getStats(defender).maxHp,
     });
 
-    this.recalcSynergy("player");
-    this.recalcSynergy("enemy");
+    if (hit.sturdy) {
+      this.emit({ type: "keyword", keyword: "sturdy", side: defenderSide, lane, uid: defender.uid, pop: "🛡️ 1 HP", text: `🛡️ ${defender.card.name} resistiu com 1 HP.` });
+    } else if (hit.deathtouch) {
+      this.emit({ type: "keyword", keyword: "deathtouch", side: defenderSide, lane, uid: defender.uid, pop: "☠️ LETAL", text: `☠️ Toque mortífero de ${attacker.card.name}.` });
+    }
+
+    const ls = this.getEffect(attacker, "lifesteal");
+    if (ls && hit.applied > 0) {
+      const heal = Math.min(attacker.damageTaken, Math.round((hit.applied * ls.value) / 100));
+      if (heal > 0) {
+        attacker.damageTaken -= heal;
+        this.emit({ type: "keyword", keyword: "lifesteal", side: attackerSide, lane, uid: attacker.uid, amount: heal, pop: `🩸 +${heal}`, text: `🩸 ${attacker.card.name} drenou ${heal} HP.` });
+      }
+    }
+
+    const ref = this.getEffect(defender, "reflect");
+    if (ref && hit.applied > 0) {
+      const back = Math.round((hit.applied * ref.value) / 100);
+      if (back > 0) {
+        const r = this.applyDamage(attacker, back);
+        this.emit({
+          type: "keyword",
+          keyword: "reflect",
+          side: attackerSide,
+          lane,
+          uid: attacker.uid,
+          amount: r.applied,
+          pop: r.sturdy ? "🛡️ 1 HP" : `🪞 -${r.applied}`,
+          text: `🪞 ${defender.card.name} refletiu ${r.applied} de dano.`,
+        });
+      }
+    }
+
+    if (hit.died) {
+      const pierce = this.getEffect(attacker, "piercing");
+      if (pierce) {
+        const milled = this.millDeck(defenderSide, pierce.value || 1);
+        if (milled.length) {
+          this.emit({ type: "keyword", keyword: "piercing", side: attackerSide, lane, uid: attacker.uid, amount: milled.length, pop: `🗡️ -${milled.length} DECK`, text: `🗡️ Perfurante: -${milled.length} carta(s) do deck rival.` });
+        }
+      }
+      const fury = this.getEffect(attacker, "fury");
+      if (fury && fury.trigger === "kill" && !attacker.dead) {
+        attacker.bonusAtk += fury.value;
+        this.emit({ type: "keyword", keyword: "fury", side: attackerSide, lane, uid: attacker.uid, amount: fury.value, pop: `🔥 +${fury.value}`, text: `🔥 Fúria por abate: +${fury.value} ATK.` });
+      }
+    }
+  }
+
+  stepStrike() {
+    const s = this.state;
+    const lane = s.lane;
+    const adv = s.advantageSide;
+    if (adv) {
+      this.executeStrike(adv, lane, { firstStrike: true });
+      const defender = s[OTHER[adv]].zones[lane];
+      const attacker = s[adv].zones[lane];
+      if (defender && !defender.dead && attacker && !attacker.dead) {
+        s.step = "COUNTER";
+        return 520;
+      }
+    } else {
+      // Simultâneo: os dois golpeiam com os stats atuais
+      this.executeStrike("player", lane, { clash: true });
+      this.executeStrike("enemy", lane, { clash: true });
+    }
+    s.step = "RESOLVE";
+    return 440;
+  }
+
+  stepCounter() {
+    const s = this.state;
+    const counterSide = OTHER[s.advantageSide];
+    this.executeStrike(counterSide, s.lane, { counter: true });
+    s.step = "RESOLVE";
+    return 440;
+  }
+
+  stepResolve() {
+    const s = this.state;
+    const lane = s.lane;
+    const e = s.enemy.zones[lane];
+    const p = s.player.zones[lane];
+    if (e?.dead) this.destroyMonster("enemy", lane, "combat");
+    if (p?.dead) this.destroyMonster("player", lane, "combat");
+    this.recalcAllSynergy();
+    if (this.checkMatchOver()) return 2400;
+    s.lane++;
+    s.step = "CALC";
+    return 380;
+  }
+
+  checkMatchOver() {
+    const s = this.state;
+    const empty = (side) => side.deck.length === 0 && side.zones.every((z) => z === null) && side.pendingRecruit.every((r) => r === null);
+    const pEmpty = empty(s.player);
+    const eEmpty = empty(s.enemy);
+    if (!pEmpty && !eEmpty) return false;
+    this.finish(eEmpty); // destruição mútua no último monstro favorece o jogador
     return true;
   }
 
+  /** Rede de segurança: decide pelo que sobrou (deck + campo). Não deve acontecer em jogo normal. */
+  forceDecision() {
+    const s = this.state;
+    const score = (side) =>
+      side.deck.length * 1000 + side.zones.reduce((acc, z) => acc + (z ? this.getStats(z).hp + this.getStats(z).atk : 0), 0);
+    this.finish(score(s.player) >= score(s.enemy));
+    return 2400;
+  }
+
+  finish(won) {
+    const s = this.state;
+    s.result = won ? "win" : "lose";
+    s.step = "MATCH_END";
+    s.activeLane = null;
+    s.phase = "end";
+    const earnedDp = won ? s.rewardDp : Math.max(5, Math.round(s.rewardDp * 0.15));
+    this.emit({
+      type: "match_end",
+      won,
+      earnedDp,
+      wave: s.wave,
+      turns: s.turn,
+      stats: s.stats,
+      text: won
+        ? `🏆 Vitória na fase ${s.wave} contra ${s.opponentName}. +${earnedDp} DP.`
+        : `💀 Derrota na fase ${s.wave}. +${earnedDp} DP de consolação.`,
+    });
+  }
+}
+
+/**
+ * Relógio que agenda as batidas do motor com velocidade 1x/2x/4x e pausa.
+ * `onMatchEnd()` é chamado depois do intervalo pós-partida para iniciar a próxima.
+ */
+export class BattleClock {
+  constructor(engine, { onMatchEnd = null, onStep = null } = {}) {
+    this.engine = engine;
+    this.onMatchEnd = onMatchEnd;
+    this.onStep = onStep;
+    this.speed = 1;
+    this.paused = false;
+    this.timer = null;
+    this.hold = 0; // ms extras pedidos pela UI (ex.: hit-stop ou cut-in longo)
+  }
+
+  start(initialDelay = 600) {
+    this.schedule(initialDelay);
+  }
+
+  setSpeed(speed) {
+    this.speed = speed;
+  }
+
+  togglePause() {
+    this.paused = !this.paused;
+    if (this.paused) this.clear();
+    else this.schedule(180);
+    return this.paused;
+  }
+
+  /** A UI pode pedir para segurar a próxima batida (ms @1x) quando uma coreografia é longa. */
+  requestHold(ms) {
+    this.hold = Math.max(this.hold, ms);
+  }
+
+  clear() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  schedule(baseMs) {
+    this.clear();
+    if (this.paused) return;
+    const total = baseMs + this.hold;
+    this.hold = 0;
+    const delay = Math.max(70, Math.round(total / this.speed));
+    this.timer = setTimeout(() => this.tick(), delay);
+  }
+
   tick() {
-    if (!this.state || this.paused) return;
-
-    if (this.state.step === "MATCH_END") {
-      this.emit({ type: "request_next_match" });
+    this.timer = null;
+    if (this.paused) return;
+    if (this.engine.isOver()) {
+      if (this.onMatchEnd) this.onMatchEnd();
       return;
     }
-
-    if (this.state.step === "TURN_BEGIN") {
-      this.state.activeLane = null;
-      this.state.phaseLabel = "COMPRA";
-      this.emit({
-        type: "turn_start",
-        turn: this.state.turn,
-        text: `── Turno ${this.state.turn} ──`,
-      });
-      if (this.state.turn > 1) {
-        this.triggerStartOfTurnFury();
-      }
-      this.state.step = "DRAW_STEP";
-      this.scheduleNextTick(240);
-      return;
-    }
-
-    if (this.state.step === "DRAW_STEP") {
-      const res = this.stepOneDraw();
-      if (this.checkMatchOver()) return;
-      if (res.acted) {
-        this.scheduleNextTick(res.delayMs);
-        return;
-      }
-      this.state.step = "COMBAT_CALC_0";
-      this.scheduleNextTick(280);
-      return;
-    }
-
-    if (this.state.step.startsWith("COMBAT_CALC_")) {
-      this.state.phaseLabel = "COMBATE";
-      let lane = Number(this.state.step.split("_")[2]);
-
-      while (lane < 3) {
-        const pMon = this.state.player.zones[lane];
-        const eMon = this.state.enemy.zones[lane];
-        if (!pMon && !eMon) {
-          lane++;
-          continue;
-        }
-        if (pMon && eMon) {
-          this.emitCombatCalc(lane);
-          this.state.step = `COMBAT_STRIKE_${lane}`;
-          this.scheduleNextTick(520);
-          return;
-        }
-        this.state.step = `COMBAT_STRIKE_${lane}`;
-        this.tick();
-        return;
-      }
-
-      this.state.activeLane = null;
-      this.state.turn++;
-      this.state.step = "TURN_BEGIN";
-      this.scheduleNextTick(450);
-      return;
-    }
-
-    if (this.state.step.startsWith("COMBAT_STRIKE_")) {
-      const lane = Number(this.state.step.split("_")[2]);
-      this.resolveLaneCombat(lane);
-      if (this.checkMatchOver()) return;
-
-      const nextLane = lane + 1;
-      if (nextLane < 3) {
-        this.state.step = `COMBAT_CALC_${nextLane}`;
-        this.scheduleNextTick(760);
-      } else {
-        this.state.activeLane = null;
-        this.state.turn++;
-        this.state.step = "TURN_BEGIN";
-        this.scheduleNextTick(660);
-      }
-    }
+    const delay = this.engine.step();
+    this.onStep?.();
+    this.schedule(delay);
   }
 }

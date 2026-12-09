@@ -1,0 +1,94 @@
+# AGENTS.md — Guia de Engenharia e Decisões do Projeto
+
+Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, restrições técnicas e decisões de game design já fechadas no projeto **Yu-Gi-Oh! Sacred Cards Idle**. Leia este arquivo e o [GDD.md](file:///E:/Projetos/Web/ygo-like/GDD.md) antes de fazer alterações estruturais.
+
+---
+
+## 1. Stack e Como Rodar
+
+- **Stack:** HTML5 + CSS3 + JavaScript ES6 Modules puro (**zero build step, zero bundler, zero `node_modules`**).
+- **Dependência externa única (CDN):** `GSAP 3.12.5` via `<script defer>` em `index.html` (todo uso de `window.gsap` deve ter fallback seguro caso esteja offline).
+- **Servidor local:** O jogo usa `fetch("./cards.json")`, portanto deve ser aberto via HTTP local:
+  ```powershell
+  python -m http.server 8080
+  # Abrir: http://localhost:8080
+  ```
+- **Pipeline de dados (Python):** [extract_cards.py](file:///E:/Projetos/Web/ygo-like/extract_cards.py) recorta as 9 folhas `Cards <início>-<fim>.png` em `cards/001.png`..`cards/900.png` (`28 × 32` px) e gera `cards.json` cruzando Yugipedia + YGOProDeck API.
+
+---
+
+## 2. Mapa de Arquivos
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `index.html` | Shell "segunda tela": HUD (DP, Pó, Dex, velocidade, pausa, áudio), Arena sempre viva, Console de abas (Duelo/Boosters/Deck/Dex), Teatro de Boosters e modais (Inspetor, Configurações/Save, Offline). |
+| `styles.css` | Tema mogno/dourado/feltro, variáveis `--pp-w1..4` / `--pp-h1..4` / `--pp-cell` / `--pp-hair`, `body.lcd`, `body.motion-reduced|motion-full`, raridades (`.r-*`, `.rar-*`, `.aura-*`). |
+| `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP, Pó, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
+| `js/cardData.js` | Carrega/normaliza as 900 cartas, `spellProfile` das 127 magias/armadilhas, raridade (`RARITY`), deck inicial, duelistas (`getDuelistInfo`, `getWaveConfig`), `BOOSTER_PACKS`, `PITY_RULES`, `openBoosterPack`, `autoBuildDeck`, `createRng`. |
+| `js/effectsData.js` | **Fonte única de verdade das Keywords (`KEYWORD_META` e `CARD_EFFECTS`).** Edite aqui para atribuir/remover efeitos em qualquer carta. |
+| `js/battleEngine.js` | Motor puro (sem DOM): `BattleEngine.step()` avança uma batida e devolve o atraso sugerido; emite eventos (`match_start`, `summon`, `spell_cast`, `combat_calc`, `strike`, `keyword`, `destroyed`, `direct_attack`, `flank_attack`, `mill`, `synergy`, `match_end`…). `BattleClock` agenda as batidas (1x/2x/4x, pausa, `requestHold`). |
+| `js/arena.js` | `ArenaView`: traduz eventos do motor em coreografia (nós persistentes por `uid`, voo de cartas, cut-in de magia, hit-stop, números em degraus, shatter, banners) e `sync(state)` a cada batida. |
+| `js/boosters.js` | `BoosterShop`: loja (medidores de garantia, chances) e Teatro (tilt, rasgo, auras, flip, pausa dramática, resumo, abrir outro). |
+| `js/collection.js` | `CollectionView`: Deck (rascunho → salva só com 30), análise do deck, Dex paginada com selo NOVA e Inspetor com criação por Pó. |
+| `js/ui.js` | `GameUI`: HUD com contadores animados e moedas, abas, campanha, estatísticas, registro + ticker, configurações/save e modal offline. |
+| `js/fx.js` | Helpers de juice no DOM: tempo escalado pela velocidade, `shake` inteiro, `popText`, `countTo`, `flyCoins`, `toast`, `settle` (limpa transform do GSAP). |
+| `js/pixel.js` | Perfect Pixel por DPR (`syncPerfectPixelScale`, `getCell`, watcher de `devicePixelRatio`). |
+| `js/vfx.js` | Canvas 2D (`ArenaVFX`) com partículas alinhadas à grade física: raios, vórtice, pilar, runa, projétil, shatter do próprio sprite, confete. Descarta efeitos antigos após lacuna de frames e não cria nada com a aba oculta. |
+| `js/sound.js` | Sintetizador Web Audio (`sound`): SFX por categoria/raridade/keyword e música chiptune, com `canPlay()` contra spam. |
+| `js/storage.js` | `localStorage` (`sacred_cards_idle_save_v1`, `version: 2`), `loadSave()` → `{ save, isNew }`, sanitização com defaults, Exportar/Importar Base64. |
+| `cards.json` + `cards/*.png` | Banco com 900 cartas + 900 sprites pixel art `28 × 32` px. |
+
+---
+
+## 3. Decisões Fechadas e Invariantes (NÃO VIOLAR)
+
+### 3.1 Identidade Visual & Perfect Pixel (`main`)
+- **Somente Pixel Art na `main`:** Monstros, magias e armadilhas usam exclusivamente `cards/001.png`..`cards/900.png`. Não introduza sprites separados de monstros nem troque para artes cropped/HD na `main` *(o experimento com `image_url_cropped` está isolado na branch `feat/cropped-art-test`)*.
+- **Ordem obrigatória do CSS `image-rendering`:** Em `.card-sprite` e `.equip-chip img`, **`image-rendering: pixelated;` DEVE sempre ser a última declaração** (depois de `-moz-crisp-edges`). Nunca coloque `image-rendering: crisp-edges` depois de `pixelated`, pois o Chromium sobrescreve e borra os sprites.
+- **Múltiplos inteiros obrigatórios (0 mixels):** Nunca use tamanhos fracionados (ex.: `2.5x = 70×80`, `3.5x = 98×112` ou `22×25`) em sprites de carta. Use sempre as variáveis CSS `--pp-w1..4` / `--pp-h1..4` calculadas por `syncPerfectPixelScale()` em `js/pixel.js` com base em `window.devicePixelRatio`.
+
+### 3.2 Layout "Segunda Tela"
+- A Arena de Combate **nunca** deve ser desmontada ou pausada automaticamente ao trocar de aba (`Duelo`, `Boosters`, `Deck`, `Dex`) ou ao abrir o Teatro Full-Screen de Boosters.
+- Evite re-renderizar a lista inteira do Deck ou da Card Dex em ticks de combate — ticks de combate devem atualizar apenas a Arena, o HUD superior e o log.
+
+### 3.3 Sistema de Efeitos Base (Keywords)
+- **Sempre declarativo:** Efeitos de monstros devem ser configurados via `CARD_EFFECTS` em `js/effectsData.js` usando keywords base reutilizáveis, nunca hardcoded por nome/ID dentro de `battleEngine.js`.
+- **Keywords proibidas / ajustadas por decisão do criador:**
+  - ❌ **NÃO adicionar `Entrada` (*Battlecry*)** — foi explicitamente descartada.
+  - ✅ **`Recrutar` (`recruit`)** — dispara **somente ao morrer**, busca o **monstro mais forte do `monsterType` específico** no deck e coloca em `side.pendingRecruit[lane]` para entrar no **próximo turno**.
+  - ✅ **`Ataque Direto` (`direct_strike`)** — enquanto o deck rival tiver cartas (`deck.length > 0`), tira 1 carta do deck inimigo, causa **0 de dano** ao monstro oposto e **sofre o ataque dele normalmente**. Quando o deck rival chegar a `0`, combate normalmente para evitar empate infinito.
+  - ✅ **`Sobrevida` (`sturdy`)** — só protege se `hpBefore > 1` (deixando em exatamente `1 HP`); se `hpBefore === 1`, o monstro morre normalmente.
+
+### 3.4 Invariantes de Estabilidade do Combate
+- **Zero empates infinitos (anti-stalemate):**
+  - Mantenha o flanqueamento quando a zona oposta estiver vazia e o deck rival já tiver `0` cartas.
+  - Mantenha `pendingRecruit` verificado em `checkMatchOver()` para não encerrar o duelo antes de um monstro recrutado entrar.
+  - Mantenha o piso mínimo de HP para monstros com `DEF = 0` (`max(300, floor(ATK / 2))`).
+- **`battleEngine.js` puro:** Mantenha toda manipulação de DOM, GSAP, Canvas e áudio fora de `js/battleEngine.js`; comunique tudo via eventos emitidos para `arena.js`.
+
+### 3.5 Padrão de *Juiciness* e Feedback
+- Toda nova mecânica, keyword ou magia **deve** ter feedback visual (badge/pop/VFX em `vfx.js` ou GSAP em `arena.js`) **e** feedback sonoro em `js/sound.js`.
+- Mantenha a compatibilidade de leitura/migração com `SAVE_KEY = "sacred_cards_idle_save_v1"` em `js/storage.js` ao adicionar novos campos no save (sempre sanitizando e aplicando valores default).
+
+---
+
+## 4. Fluxo de Branches e Commits
+
+- **`main`:** Branch principal oficial (Pixel Art GBA + Perfect Pixel + Keywords + VFX/SFX).
+- **`feat/*`:** Experimentos visuais ou grandes protótipos alternativos (ex.: `feat/cropped-art-test` guarda o teste de frame minimalista com `image_url_cropped`).
+
+---
+
+## 5. Checklist de Validação Obrigatório para Agents
+
+Antes de concluir qualquer alteração em JS/HTML/CSS, execute:
+
+1. **Verificação de sintaxe em todos os módulos ES6:**
+   ```powershell
+   Get-ChildItem js\*.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit 1 } }
+   ```
+2. **Integridade de IDs do DOM:** Confirmar que todo `getElementById("...")` / `$("...")` em `js/*.js` existe em `index.html`.
+3. **Simulação Headless do Motor:** Rodar partidas simuladas em Node.js (importando `js/cardData.js` e `js/battleEngine.js`) garantindo que:
+   - Decks inicial e de ondas têm exatamente `30` cartas (máx. 3 cópias).
+   - Partidas terminam sem loop infinito (`< 3000` ticks).
+   - Keywords críticas (`sturdy`, `deathtouch`, `piercing`, `direct_strike`, `recruit`, `negate_traps`) passam nos cenários de borda.

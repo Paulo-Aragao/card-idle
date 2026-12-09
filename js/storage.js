@@ -1,28 +1,47 @@
 /**
- * Persistência no localStorage + Exportação e Importação de Save em Base64.
+ * Persistência no localStorage + Exportar/Importar em Base64.
+ * A chave continua `sacred_cards_idle_save_v1` (saves antigos são migrados: campos novos recebem default).
  */
 
 const SAVE_KEY = "sacred_cards_idle_save_v1";
+export const SAVE_VERSION = 2;
+
+const DEFAULT_SETTINGS = {
+  sfxMuted: false,
+  musicMuted: false,
+  lcd: false,
+  motion: "auto", // auto | full | reduced
+};
 
 export function createDefaultSave(starterDeckIds) {
   const collection = {};
-  for (const id of starterDeckIds) {
-    collection[id] = (collection[id] || 0) + 1;
-  }
-
+  for (const id of starterDeckIds) collection[id] = (collection[id] || 0) + 1;
   return {
-    version: 1,
-    dp: 80, // Começa com DP suficiente para testar a loja rapidamente
+    version: SAVE_VERSION,
+    dp: 80,
+    starChips: 0,
     currentWave: 1,
     maxUnlockedWave: 1,
     totalWins: 0,
     totalLosses: 0,
+    winStreak: 0,
+    bestStreak: 0,
     speed: 1,
     autoAdvance: true,
-    collection, // { "001": 2, ... }
-    deck: [...starterDeckIds], // array de 30 ids
+    collection,
+    seen: Object.fromEntries(Object.keys(collection).map((id) => [id, true])),
+    deck: [...starterDeckIds],
+    pity: { super: 0, legend: 0 },
+    stats: { packsOpened: 0, kills: 0, legendsPulled: 0, crafted: 0 },
+    settings: { ...DEFAULT_SETTINGS },
+    lastSeen: Date.now(),
   };
 }
+
+const int = (v, min = 0, fallback = 0) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.max(min, n) : fallback;
+};
 
 function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const base = createDefaultSave(starterDeckIds);
@@ -31,74 +50,83 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const collection = {};
   if (parsed.collection && typeof parsed.collection === "object") {
     for (const [id, qty] of Object.entries(parsed.collection)) {
-      if (validCardIds.has(id) && Number.isFinite(qty) && qty > 0) {
-        collection[id] = Math.floor(qty);
-      }
+      if (validCardIds.has(id) && Number.isFinite(qty) && qty > 0) collection[id] = Math.floor(qty);
     }
   }
-
-  // Garante pelo menos as cartas do deck inicial se a coleção estiver vazia
-  if (Object.keys(collection).length === 0) {
-    Object.assign(collection, base.collection);
-  }
+  if (!Object.keys(collection).length) Object.assign(collection, base.collection);
 
   const deck = [];
-  const deckCounts = {};
+  const counts = {};
   if (Array.isArray(parsed.deck)) {
     for (const id of parsed.deck) {
-      if (
-        validCardIds.has(id) &&
-        (collection[id] || 0) > (deckCounts[id] || 0) &&
-        (deckCounts[id] || 0) < 3 &&
-        deck.length < 30
-      ) {
+      if (validCardIds.has(id) && (collection[id] || 0) > (counts[id] || 0) && (counts[id] || 0) < 3 && deck.length < 30) {
         deck.push(id);
-        deckCounts[id] = (deckCounts[id] || 0) + 1;
+        counts[id] = (counts[id] || 0) + 1;
       }
     }
   }
-
-  const finalDeck = deck.length === 30 ? deck : [...starterDeckIds];
+  let finalDeck = deck;
   if (deck.length !== 30) {
-    // Garante que todas as cartas do starter existam na coleção caso precise de fallback
-    const needed = {};
-    for (const id of starterDeckIds) needed[id] = (needed[id] || 0) + 1;
-    for (const [id, qty] of Object.entries(needed)) {
-      collection[id] = Math.max(collection[id] || 0, qty);
-    }
+    finalDeck = [...starterDeckIds];
+    const need = {};
+    for (const id of starterDeckIds) need[id] = (need[id] || 0) + 1;
+    for (const [id, q] of Object.entries(need)) collection[id] = Math.max(collection[id] || 0, q);
   }
 
-  const maxUnlockedWave = Math.max(1, Math.floor(Number(parsed.maxUnlockedWave) || 1));
-  const currentWave = Math.min(maxUnlockedWave, Math.max(1, Math.floor(Number(parsed.currentWave) || 1)));
-  const speed = [1, 2, 4].includes(Number(parsed.speed)) ? Number(parsed.speed) : 1;
+  const seen = {};
+  const rawSeen = parsed.seen && typeof parsed.seen === "object" ? parsed.seen : null;
+  for (const id of Object.keys(collection)) seen[id] = rawSeen ? Boolean(rawSeen[id]) : true;
+
+  const maxUnlockedWave = int(parsed.maxUnlockedWave, 1, 1);
+  const settingsIn = parsed.settings && typeof parsed.settings === "object" ? parsed.settings : {};
+  const statsIn = parsed.stats && typeof parsed.stats === "object" ? parsed.stats : {};
+  const pityIn = parsed.pity && typeof parsed.pity === "object" ? parsed.pity : {};
 
   return {
-    version: 1,
-    dp: Math.max(0, Math.floor(Number(parsed.dp) || 0)),
-    currentWave,
+    version: SAVE_VERSION,
+    dp: int(parsed.dp),
+    starChips: int(parsed.starChips),
+    currentWave: Math.min(maxUnlockedWave, int(parsed.currentWave, 1, 1)),
     maxUnlockedWave,
-    totalWins: Math.max(0, Math.floor(Number(parsed.totalWins) || 0)),
-    totalLosses: Math.max(0, Math.floor(Number(parsed.totalLosses) || 0)),
-    speed,
+    totalWins: int(parsed.totalWins),
+    totalLosses: int(parsed.totalLosses),
+    winStreak: int(parsed.winStreak),
+    bestStreak: int(parsed.bestStreak),
+    speed: [1, 2, 4].includes(Number(parsed.speed)) ? Number(parsed.speed) : 1,
     autoAdvance: parsed.autoAdvance !== false,
     collection,
+    seen,
     deck: finalDeck,
+    pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
+    stats: {
+      packsOpened: int(statsIn.packsOpened),
+      kills: int(statsIn.kills),
+      legendsPulled: int(statsIn.legendsPulled),
+      crafted: int(statsIn.crafted),
+    },
+    settings: {
+      sfxMuted: Boolean(settingsIn.sfxMuted),
+      musicMuted: Boolean(settingsIn.musicMuted),
+      lcd: Boolean(settingsIn.lcd),
+      motion: ["auto", "full", "reduced"].includes(settingsIn.motion) ? settingsIn.motion : "auto",
+    },
+    lastSeen: Number.isFinite(Number(parsed.lastSeen)) && Number(parsed.lastSeen) > 0 ? Number(parsed.lastSeen) : Date.now(),
   };
 }
 
 export function loadSave(validCardIds, starterDeckIds) {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return createDefaultSave(starterDeckIds);
-    const parsed = JSON.parse(raw);
-    return sanitizeSave(parsed, validCardIds, starterDeckIds);
+    if (!raw) return { save: createDefaultSave(starterDeckIds), isNew: true };
+    return { save: sanitizeSave(JSON.parse(raw), validCardIds, starterDeckIds), isNew: false };
   } catch {
-    return createDefaultSave(starterDeckIds);
+    return { save: createDefaultSave(starterDeckIds), isNew: true };
   }
 }
 
 export function persistSave(state) {
   try {
+    state.lastSeen = Date.now();
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch (err) {
     console.warn("Não foi possível salvar no localStorage:", err);
@@ -113,8 +141,7 @@ export function resetStoredSave(starterDeckIds) {
 }
 
 export function exportSaveToBase64(state) {
-  const json = JSON.stringify(state);
-  const bytes = new TextEncoder().encode(json);
+  const bytes = new TextEncoder().encode(JSON.stringify(state));
   let binary = "";
   for (const b of bytes) binary += String.fromCharCode(b);
   return btoa(binary);
@@ -122,13 +149,16 @@ export function exportSaveToBase64(state) {
 
 export function importSaveFromBase64(b64String, validCardIds, starterDeckIds) {
   const trimmed = (b64String || "").trim();
-  if (!trimmed) throw new Error("Código Base64 vazio.");
-  const binary = atob(trimmed);
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  const json = new TextDecoder().decode(bytes);
-  const parsed = JSON.parse(json);
+  if (!trimmed) throw new Error("Cole um código de save para importar.");
+  let parsed;
+  try {
+    const bytes = Uint8Array.from(atob(trimmed), (c) => c.charCodeAt(0));
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("O código não é um save válido. Confira se copiou o texto inteiro.");
+  }
   if (!parsed || typeof parsed !== "object" || !parsed.collection) {
-    throw new Error("Save inválido ou corrompido.");
+    throw new Error("O código não contém uma coleção de cartas.");
   }
   const clean = sanitizeSave(parsed, validCardIds, starterDeckIds);
   persistSave(clean);
