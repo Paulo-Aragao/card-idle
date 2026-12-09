@@ -13,6 +13,7 @@ import { duel } from "./lib/duel.mjs";
 import { DeckLab, deckProfile, TIER_PT } from "./lib/decks.mjs";
 import { BOOSTER_PACKS, openBoosterPack, autoBuildDeck, autoPickField, buildStarterDeck, getDuelistInfo, createRng, CAMPAIGN_LENGTH, RARITY } from "../js/cardData.js";
 import { RELIC_REWARDS, relicSlotsFor, fragmentsForWin, RELIC_UPGRADE } from "../js/relicsData.js";
+import { deckCapacity, deckCost, starCost, STARS } from "../js/rulesData.js";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
 const WAVES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 23, 28, 33, 43, 53, 63];
@@ -34,13 +35,14 @@ function vsWave(db, deck, wave, games, seed = 1) {
 const consolation = (reward) => Math.max(5, Math.round(reward * 0.15));
 
 // ------------------------------------------------------------------ progressão
-function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed }) {
+function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed, useStars = false }) {
   const rng = createRng(seed);
   const engineSeed = () => Math.floor(rng() * 2 ** 31);
   const starter = buildStarterDeck(db.list);
   const collection = {};
   for (const id of starter) collection[id] = (collection[id] || 0) + 1;
-  let deck = { ids: [...starter], field: null, relics: [] };
+  const stars = {};
+  let deck = { ids: [...starter], field: null, relics: [], mods: { stars } };
   const st = { dp: 80, maxUnlocked: 1, pity: { super: 0, legend: 0 }, minutes: 0, matches: 0, packs: 0, spent: 0 };
   const relics = { owned: {}, equipped: [], fragments: 0 };
   const firstWin = {};
@@ -51,7 +53,7 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
 
   const slots = () => relicSlotsFor(st.maxUnlocked - 1);
   const rebuild = () => {
-    const ids = autoBuildDeck(collection, db.byId);
+    const ids = autoBuildDeck(collection, db.byId, deckCapacity(st.maxUnlocked - 1, CAMPAIGN_LENGTH));
     if (ids) deck.ids = ids;
     deck.field = autoPickField(deck.ids, collection, db.byId);
   };
@@ -81,6 +83,24 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
           st.dp -= cost.dp;
           relics.owned[id] = lv + 1;
           equipRelics();
+        }
+      }
+      // Estrelas: com cópias sobrando, funde as cartas do deck (mais fortes primeiro) antes de comprar pacotes
+      if (useStars) {
+        const inDeck = {};
+        for (const id of deck.ids) inDeck[id] = (inDeck[id] || 0) + 1;
+        const cands = Object.keys(inDeck).map((id) => db.byId.get(id)).filter((c) => c.isMonster).sort((x, y) => y.power - x.power);
+        for (const c of cands) {
+          const next = (stars[c.id] || 1) + 1;
+          if (next > STARS.max) continue;
+          const cost = starCost(c, next);
+          if (collection[c.id] - inDeck[c.id] >= cost.copies && st.dp >= cost.dp) {
+            collection[c.id] -= cost.copies;
+            st.dp -= cost.dp;
+            st.spent += cost.dp;
+            stars[c.id] = next;
+            st.starUps = (st.starUps || 0) + 1;
+          }
         }
       }
       const pack = packOrder()[0];
@@ -135,6 +155,7 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
       if (current === st.maxUnlocked) {
         firstWin[current] = { minutes: st.minutes, matches: st.matches, packs: st.packs, dex: Object.keys(collection).length, power: deckProfile(db, deck).avgPower };
         st.maxUnlocked++;
+        rebuild(); // Capacidade de Deck subiu
         sinceWall = 0;
       }
       const rid = RELIC_REWARDS[current];
@@ -219,6 +240,7 @@ async function main() {
   const stop3 = timer("progressão");
   const strategies = [];
   for (const wavePolicy of ["auto", "smart"]) for (const packPolicy of ["cheap", "veteran", "legend", "smart"]) strategies.push({ wavePolicy, packPolicy });
+  strategies.push({ wavePolicy: "auto", packPolicy: "smart", useStars: true }, { wavePolicy: "smart", packPolicy: "smart", useStars: true }, { wavePolicy: "smart", packPolicy: "veteran", useStars: true });
   const milestones = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 23, 33];
   const progRows = [];
   json.progression = [];
@@ -235,9 +257,9 @@ async function main() {
     });
     const finalWave = med(runs.map((r) => r.finalWave));
     const dex = med(runs.map((r) => r.dex));
-    progRows.push([`${s.wavePolicy} / ${s.packPolicy}`, ...cells, waveLabel(finalWave), num(dex)]);
+    progRows.push([`${s.wavePolicy} / ${s.packPolicy}${s.useStars ? " + ★" : ""}`, ...cells, waveLabel(finalWave), num(dex)]);
     json.progression.push({ ...s, runs: runs.map((r) => ({ firstWin: r.firstWin, finalWave: r.finalWave, dex: r.dex, packs: r.st.packs, timeline: r.timeline })) });
-    console.log(`  ${s.wavePolicy}/${s.packPolicy}: fase final ${finalWave}, dex ${dex}`);
+    console.log(`  ${s.wavePolicy}/${s.packPolicy}${s.useStars ? "+★" : ""}: fase final ${finalWave}, dex ${dex}`);
   }
   stop3();
   md.push(`Tempo (mediana, a 4x) até a **primeira vitória** contra cada duelista. "—" = metade ou mais dos jogadores não chegou em ${maxHours} h.\n`);

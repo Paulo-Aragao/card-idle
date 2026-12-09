@@ -3,8 +3,9 @@
  * e cuida da economia (DP, desbloqueio de fases, ganhos offline).
  */
 
-import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField, CAMPAIGN_LENGTH } from "./cardData.js";
+import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField, autoBuildDeck, CAMPAIGN_LENGTH } from "./cardData.js";
 import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
+import { maxCopies, deckCapacity, deckCost, STARS, starCost, CRAFT, craftEffect, craftCost, activeEngravings } from "./rulesData.js";
 import { BattleEngine, BattleClock } from "./battleEngine.js";
 import { loadSave, persistSave, resetStoredSave, importSaveFromBase64, sanitizeExternalSave } from "./storage.js";
 import { CloudSync } from "./cloud.js";
@@ -43,6 +44,7 @@ class SacredCardsIdleApp {
     const { save, isNew } = loadSave(this.validIds, this.starter);
     this.save = save;
     this.normalizeDeckAndField();
+    if (this.enforceCapacity()) this.capacityRebuilt = true;
     this.paused = false;
 
     this.motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -102,6 +104,7 @@ class SacredCardsIdleApp {
     this.startMatch();
     if (offline) setTimeout(() => this.ui.showOffline(offline, (btn) => this.collectOffline(offline, btn)), 700);
     else if (isNew) setTimeout(() => this.ui.toast("Seu deck duela sozinho. Ganhe DP, abra boosters e monte um deck mais forte!"), 1600);
+    if (this.capacityRebuilt) setTimeout(() => this.ui.toast(`🎴 Nova regra: Capacidade de Deck (${formatNum(this.capacity())}). Seu deck foi remontado para caber.`), 2400);
   }
 
   /**
@@ -113,8 +116,13 @@ class SacredCardsIdleApp {
     const byId = this.cardDb.byId;
     const fieldsInDeck = save.deck.filter((id) => byId.get(id)?.isField);
     if (save.field && !byId.get(save.field)?.isField) save.field = null;
-    if (!fieldsInDeck.length) return;
-    if (!save.field) save.field = fieldsInDeck[0];
+    // deck com cartas acima do limite (ex.: 3 Raigeki de antes das Limitadas): tira o excesso e completa
+    const lim = {};
+    const trimmed = save.deck.filter((id) => (lim[id] = (lim[id] || 0) + 1) <= maxCopies(id));
+    const needsFill = trimmed.length !== save.deck.length || save.deck.length < 30;
+    if (needsFill) save.deck = trimmed;
+    if (!fieldsInDeck.length && !needsFill) return;
+    if (!save.field && fieldsInDeck.length) save.field = fieldsInDeck[0];
     const deck = save.deck.filter((id) => !byId.get(id)?.isField);
     const counts = {};
     deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
@@ -123,7 +131,7 @@ class SacredCardsIdleApp {
       .filter((c) => c && !c.isField)
       .sort((a, b) => b.power - a.power);
     for (const c of pool) {
-      while (deck.length < 30 && (counts[c.id] || 0) < Math.min(3, save.collection[c.id])) {
+      while (deck.length < 30 && (counts[c.id] || 0) < Math.min(maxCopies(c.id), save.collection[c.id])) {
         deck.push(c.id);
         counts[c.id] = (counts[c.id] || 0) + 1;
       }
@@ -144,9 +152,94 @@ class SacredCardsIdleApp {
   startMatch() {
     this.clock.clear();
     this.ui.clearLog();
-    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck, this.save.field, this.equippedRelics());
+    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck, this.save.field, this.equippedRelics(), this.playerMods());
     this.arena.sync(this.engine.state);
     if (!this.paused) this.clock.start(delay);
+  }
+
+  // ==================== CAPACIDADE · ESTRELAS · GRAVAÇÕES ====================
+
+  /** Capacidade de Deck atual (soma máxima do Custo das 30 cartas). */
+  capacity() {
+    return deckCapacity(this.save.maxUnlockedWave - 1, CAMPAIGN_LENGTH);
+  }
+
+  deckCost(ids = this.save.deck) {
+    return deckCost(ids, this.cardDb.byId);
+  }
+
+  /** Deck salvo acima da Capacidade (save antigo / regra nova): remonta dentro do limite. */
+  enforceCapacity() {
+    const cap = this.capacity();
+    if (this.deckCost() <= cap) return false;
+    const ids = autoBuildDeck(this.save.collection, this.cardDb.byId, cap);
+    if (!ids) return false;
+    this.save.deck = ids;
+    this.save.field = autoPickField(ids, this.save.collection, this.cardDb.byId) || this.save.field;
+    return true;
+  }
+
+  /** Estrelas e Gravações da coleção, no formato do motor. */
+  playerMods() {
+    const crafted = activeEngravings(this.save.deck, this.save.crafted, this.cardDb.byId);
+    return { stars: { ...(this.save.stars || {}) }, crafted };
+  }
+
+  starLevel(id) {
+    return this.save.stars?.[id] || 1;
+  }
+
+  /** O que falta para subir a Estrela: { ok, reason, copies, dp, next } */
+  starCheck(id) {
+    const card = this.cardDb.byId.get(id);
+    const cur = this.starLevel(id);
+    if (!card?.isMonster) return { ok: false, reason: "Só monstros sobem de Estrela." };
+    if (cur >= STARS.max) return { ok: false, reason: `Estrela máxima (★${STARS.max}).`, next: null };
+    const next = cur + 1;
+    const cost = starCost(card, next);
+    const spare = this.spareCopies(id);
+    if (spare < cost.copies) return { ok: false, reason: `Precisa de ${cost.copies} cópia(s) livre(s) (fora do deck): você tem ${spare}.`, ...cost, next };
+    if (this.save.dp < cost.dp) return { ok: false, reason: `Precisa de ${formatNum(cost.dp)} DP.`, ...cost, next };
+    return { ok: true, ...cost, next };
+  }
+
+  upgradeStar(id) {
+    const chk = this.starCheck(id);
+    if (!chk.ok) return chk;
+    const s = this.save;
+    s.collection[id] -= chk.copies;
+    s.dp -= chk.dp;
+    s.stars[id] = chk.next;
+    this.persist();
+    this.ui.renderHud();
+    return chk;
+  }
+
+  /** Gravação: 1 keyword por carta. Regravar troca a anterior (paga de novo). */
+  craftCheck(id, recipe) {
+    const card = this.cardDb.byId.get(id);
+    if (!card?.isMonster) return { ok: false, reason: "Só monstros recebem Gravação." };
+    if (!CRAFT.recipes[recipe]) return { ok: false, reason: "Gravação desconhecida." };
+    if (this.save.crafted?.[id] === recipe) return { ok: false, reason: "Esta carta já tem essa Gravação." };
+    const eff = craftEffect(recipe, card);
+    if (card.effects.some((e) => e.type === eff.type)) return { ok: false, reason: "A carta já tem essa keyword de nascença." };
+    const cost = craftCost(recipe, card);
+    const spare = this.spareCopies(id);
+    if (spare < cost.copies) return { ok: false, reason: `Precisa de ${cost.copies} cópia(s) livre(s) (fora do deck): você tem ${spare}.`, ...cost };
+    if (this.save.dp < cost.dp) return { ok: false, reason: `Precisa de ${formatNum(cost.dp)} DP.`, ...cost };
+    return { ok: true, ...cost, effect: eff };
+  }
+
+  craftCard(id, recipe) {
+    const chk = this.craftCheck(id, recipe);
+    if (!chk.ok) return chk;
+    const s = this.save;
+    s.collection[id] -= chk.copies;
+    s.dp -= chk.dp;
+    s.crafted[id] = recipe;
+    this.persist();
+    this.ui.renderHud();
+    return chk;
   }
 
   // ==================== RELÍQUIAS ====================
@@ -207,6 +300,7 @@ class SacredCardsIdleApp {
         s.maxUnlockedWave++;
         const next = getDuelistInfo(s.maxUnlockedWave);
         setTimeout(() => this.ui.toast(`${next.avatar} ${next.name} quer duelar! Fase ${next.wave} liberada.`, "good"), t(1600));
+        if (Number.isFinite(this.capacity())) setTimeout(() => this.ui.toast(`🎴 Capacidade de Deck: ${formatNum(this.capacity())}`, "good"), t(3000));
       }
       if (s.autoAdvance && ev.wave === s.currentWave) s.currentWave = Math.min(s.maxUnlockedWave, ev.wave + 1);
       const reward = this.grantRelicRewards(ev.wave);
@@ -328,6 +422,7 @@ class SacredCardsIdleApp {
   adoptCloudSave(data, message) {
     this.save = sanitizeExternalSave(data, this.validIds, this.starter);
     this.normalizeDeckAndField();
+    if (this.enforceCapacity()) this.capacityRebuilt = true;
     persistSave(this.save);
     this.ui.toast(`${message} Recarregando…`, "good");
     setTimeout(() => location.reload(), 900);
@@ -400,6 +495,7 @@ class SacredCardsIdleApp {
   importSave(code) {
     this.save = importSaveFromBase64(code, this.validIds, this.starter);
     this.normalizeDeckAndField();
+    if (this.enforceCapacity()) this.capacityRebuilt = true;
     this.ui.toast("Save carregado. Reiniciando…", "good");
     setTimeout(() => location.reload(), 600);
   }
@@ -407,6 +503,7 @@ class SacredCardsIdleApp {
   resetSave() {
     this.save = resetStoredSave(this.starter);
     this.normalizeDeckAndField();
+    if (this.enforceCapacity()) this.capacityRebuilt = true;
     location.reload();
   }
 }

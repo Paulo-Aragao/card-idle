@@ -1,3 +1,4 @@
+import { maxCopies, STARS, CRAFT } from "./rulesData.js";
 /**
  * Persistência no localStorage + Exportar/Importar em Base64.
  * A chave continua `sacred_cards_idle_save_v1` (saves antigos são migrados: campos novos recebem default).
@@ -33,6 +34,8 @@ export function createDefaultSave(starterDeckIds) {
     deck: [...starterDeckIds],
     field: null, // slot de Magia de Campo (fora dos 30)
     relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
+    stars: {}, // Estrelas: { id: 2..7 } (só guardado acima de ★1)
+    crafted: {}, // Gravações: { id: receita } (1 keyword gravada por carta)
     pity: { super: 0, legend: 0 },
     stats: { packsOpened: 0, kills: 0, legendsPulled: 0, sold: 0, bought: 0 },
     settings: { ...DEFAULT_SETTINGS },
@@ -44,6 +47,23 @@ const int = (v, min = 0, fallback = 0) => {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) ? Math.max(min, n) : fallback;
 };
+
+function sanitizeStars(raw, validCardIds) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [id, v] of Object.entries(raw)) {
+    const lv = Math.floor(Number(v));
+    if (validCardIds.has(id) && lv >= 2) out[id] = Math.min(STARS.max, lv);
+  }
+  return out;
+}
+
+function sanitizeCrafted(raw, validCardIds) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [id, r] of Object.entries(raw)) if (validCardIds.has(id) && typeof r === "string" && CRAFT.recipes[r]) out[id] = r;
+  return out;
+}
 
 const RELIC_IDS = ["puzzle", "eye", "ring", "rod", "scale", "key", "necklace"];
 function sanitizeRelics(raw) {
@@ -78,14 +98,15 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const counts = {};
   if (Array.isArray(parsed.deck)) {
     for (const id of parsed.deck) {
-      if (validCardIds.has(id) && (collection[id] || 0) > (counts[id] || 0) && (counts[id] || 0) < 3 && deck.length < 30) {
+      if (validCardIds.has(id) && (collection[id] || 0) > (counts[id] || 0) && (counts[id] || 0) < maxCopies(id) && deck.length < 30) {
         deck.push(id);
         counts[id] = (counts[id] || 0) + 1;
       }
     }
   }
   let finalDeck = deck;
-  if (deck.length !== 30) {
+  // 20–29 cartas (ex.: cópias acima do limite removidas): o main.js completa com a coleção
+  if (deck.length !== 30 && deck.length < 20) {
     finalDeck = [...starterDeckIds];
     const need = {};
     for (const id of starterDeckIds) need[id] = (need[id] || 0) + 1;
@@ -117,6 +138,8 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     seen,
     deck: finalDeck,
     relics: sanitizeRelics(parsed.relics),
+    stars: sanitizeStars(parsed.stars, validCardIds),
+    crafted: sanitizeCrafted(parsed.crafted, validCardIds),
     field: typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null,
     pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
     stats: {

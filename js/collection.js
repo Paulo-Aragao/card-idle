@@ -7,6 +7,7 @@
 import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, autoBuildDeck, autoPickField, fieldBonusFor, TYPE_PT, elementIcon, typeIcon, categoryIcon } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
+import { maxCopies, cardCost, starMultiplier, STARS, CRAFT, craftEffect, craftCost, activeEngravings } from "./rulesData.js";
 import { rarityIcon } from "./cardFrame.js";
 import { escapeHtml, formatNum, settle, enableLongPress } from "./fx.js";
 
@@ -205,7 +206,8 @@ export class CollectionView {
     const counts = this.draftCounts();
     const inDeck = counts[id] || 0;
     if (this.draft.length >= DECK_SIZE) return this.denied("O deck já tem 30 cartas. Botão direito numa carta do deck para tirá-la.");
-    if (inDeck >= MAX_COPIES) return this.denied("Máximo de 3 cópias por carta.");
+    const cap = maxCopies(id);
+    if (inDeck >= cap) return this.denied(cap === 1 ? "Carta Limitada: só 1 cópia por deck." : "Máximo de 3 cópias por carta.");
     if (inDeck >= owned) return this.denied("Você não tem mais cópias desta carta.");
     this.draft.push(id);
     sound.playDraw();
@@ -246,8 +248,9 @@ export class CollectionView {
   }
 
   autoDeck() {
-    const ids = autoBuildDeck(this.app.save.collection, this.db.byId);
-    if (!ids) return this.denied("Você precisa de pelo menos 30 cartas (fora as de Campo) na coleção.");
+    const cap = this.app.capacity();
+    const ids = autoBuildDeck(this.app.save.collection, this.db.byId, cap);
+    if (!ids) return this.denied(Number.isFinite(cap) ? "Não dá para fechar 30 cartas dentro da Capacidade de Deck com a sua coleção." : "Você precisa de pelo menos 30 cartas (fora as de Campo) na coleção.");
     this.draft = ids;
     const field = autoPickField(ids, this.app.save.collection, this.db.byId);
     if (field) this.app.save.field = field;
@@ -256,8 +259,12 @@ export class CollectionView {
     this.app.toast(`Deck montado com as cartas mais fortes e o tipo dominante${field ? ` + campo ${this.cardById(field).name}` : ""}.`, "good");
   }
 
+  draftCost() {
+    return this.app.deckCost(this.draft);
+  }
+
   afterDraftChange() {
-    if (this.draft.length === DECK_SIZE) {
+    if (this.draft.length === DECK_SIZE && this.draftCost() <= this.app.capacity()) {
       const changed = this.draft.join() !== this.app.save.deck.join();
       this.app.save.deck = [...this.draft];
       this.app.persist();
@@ -299,14 +306,35 @@ export class CollectionView {
     const counts = this.draftCounts();
     const n = this.draft.length;
     const countEl = this.$("deck-count");
+    const cap = this.app.capacity();
+    const cost = this.draftCost();
+    const capped = Number.isFinite(cap);
+    const over = capped && cost > cap;
     countEl.textContent = `${n}/${DECK_SIZE}`;
-    countEl.classList.toggle("ok", n === DECK_SIZE);
+    countEl.classList.toggle("ok", n === DECK_SIZE && !over);
+    const capEl = this.$("deck-capacity");
+    if (capEl) {
+      capEl.hidden = !capped;
+      capEl.classList.toggle("over", over);
+      capEl.title = "Capacidade de Deck: a soma do Custo das 30 cartas tem de caber. Sobe a cada duelista vencido (+500) e a cada fase do Torneio Infinito (+150). Cartas fortes custam muito mais que as médias.";
+      capEl.innerHTML = `🎴 <b>${formatNum(cost)}</b>/${formatNum(cap)}<i style="--fill:${Math.min(100, (cost / Math.max(1, cap)) * 100).toFixed(1)}%"></i>`;
+    }
+    if (capEl) {
+      const eng = Object.keys(this.app.save.crafted || {}).filter((id) => counts[id]).length;
+      if (eng) {
+        const active = Object.keys(activeEngravings(this.draft, this.app.save.crafted, this.db.byId)).length;
+        capEl.innerHTML += ` <span class="eng-count" title="Gravações ativas no deck (valem as ${CRAFT.maxPerDeck} cartas gravadas mais fortes)">⚒ ${active}/${CRAFT.maxPerDeck}${eng > active ? ` (+${eng - active} inativa${eng - active > 1 ? "s" : ""})` : ""}</span>`;
+        capEl.hidden = false;
+      }
+    }
     const status = this.$("deck-status");
-    status.classList.toggle("warn", n !== DECK_SIZE);
+    status.classList.toggle("warn", n !== DECK_SIZE || over);
     status.textContent =
-      n === DECK_SIZE
-        ? "Deck pronto. Mudanças valem a partir do próximo duelo."
-        : `Faltam ${DECK_SIZE - n} carta(s). Enquanto isso, o duelo usa o último deck completo.`;
+      n !== DECK_SIZE
+        ? `Faltam ${DECK_SIZE - n} carta(s). Enquanto isso, o duelo usa o último deck completo.`
+        : over
+          ? `Passou ${formatNum(cost - cap)} da Capacidade de Deck. Troque cartas caras por mais baratas — o duelo usa o último deck válido.`
+          : "Deck pronto. Mudanças valem a partir do próximo duelo.";
 
     const sorted = this.sortedDraft();
     let html = "";
@@ -455,14 +483,14 @@ export class CollectionView {
     list.sort(SORTERS[sort] || SORTERS.power);
     this.$("pool").innerHTML = list.length
       ? list.map((c) => {
-          const owned = c.isField ? col[c.id] : Math.min(MAX_COPIES, col[c.id]);
+          const owned = c.isField ? col[c.id] : Math.min(maxCopies(c.id), col[c.id]);
           const used = c.isField ? (field === c.id ? 1 : 0) : counts[c.id] || 0;
           const left = c.isField ? (field === c.id ? 0 : 1) : owned - used;
           const sub = c.isMonster
-            ? `${elementIcon(c.element)}${typeIcon(c.monsterType)} ${c.atk}/${c.hp}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
+            ? `${elementIcon(c.element)}${typeIcon(c.monsterType)} ${this.starTag(c.id)}${c.atk}/${c.hp}${c.effects.length || this.app.save.crafted?.[c.id] ? ` · ${[...c.effects, ...this.craftedEffects(c)].map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""} · 🎴${cardCost(c)}`
             : c.isField
               ? `${categoryIcon(c)} ${c.spellProfile.boost.map((t) => TYPE_PT[t] || t).join(", ")}`
-              : `${categoryIcon(c)} ${escapeHtml(c.spellProfile?.badge || CAT_PT[c.category])}`;
+              : `${categoryIcon(c)} ${escapeHtml(c.spellProfile?.badge || CAT_PT[c.category])} · 🎴${cardCost(c)}`;
           return `
             <li class="s-row r-edge-${c.rarity}${left <= 0 ? " maxed" : ""}" data-id="${c.id}" data-from="pool" draggable="true" tabindex="0"
                 title="Clique para detalhes · botão direito para pôr no ${c.isField ? "slot de Campo" : "deck"}">
@@ -589,9 +617,9 @@ export class CollectionView {
     this.$("inspect-tags").innerHTML = tags.join("");
 
     const kws = c.isMonster
-      ? c.effects.map((eff) => {
+      ? [...c.effects, ...this.craftedEffects(c)].map((eff) => {
           const meta = KEYWORD_META[eff.type];
-          return `<div class="kw-card"><b>${meta?.icon || "✦"} ${escapeHtml(formatEffectTitle(eff))}</b> <span class="kw ${meta?.css || ""}">${escapeHtml(formatEffectBadge(eff))}</span><p>${escapeHtml(formatEffectDesc(eff))}</p></div>`;
+          return `<div class="kw-card${eff.crafted ? " kw-crafted" : ""}"><b>${meta?.icon || "✦"} ${escapeHtml(formatEffectTitle(eff))}${eff.crafted ? ` <small class="engraved">⚒ Gravada</small>` : ""}</b> <span class="kw ${meta?.css || ""}">${escapeHtml(formatEffectBadge(eff))}</span><p>${escapeHtml(formatEffectDesc(eff))}</p></div>`;
         })
       : c.spellProfile
         ? [`<div class="kw-card"><b>${c.category === "Trap" ? "Armadilha" : "Magia"} no duelo</b><p>${escapeHtml(c.spellProfile.summary || "")}</p></div>`]
@@ -601,10 +629,16 @@ export class CollectionView {
     const beatsEl = c.isMonster ? ELEMENT_BEATS[c.element] || ELEMENT_OPPOSED[c.element] : null;
     const beats = beatsEl ? ELEMENT_INFO[beatsEl] : null;
     const beatsNote = ELEMENT_OPPOSED[c.element] ? " <small>(se tiver mais ATK)</small>" : "";
+    const star = this.app.starLevel(c.id);
+    const mult = starMultiplier(star);
+    const sAtk = Math.round(c.atk * mult);
+    const sHp = Math.round(c.hp * mult);
+    const up = (base, v) => (v !== base ? `${v} <small class="star-up-val">(base ${base})</small>` : `${v}`);
     this.$("inspect-stats").innerHTML = c.isMonster
-      ? `<dt>ATK</dt><dd>${c.atk}</dd><dt>HP</dt><dd>${c.hp}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
-         <dt>Poder</dt><dd>${c.power}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>`
-      : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
+      ? `<dt>ATK</dt><dd>${up(c.atk, sAtk)}</dd><dt>HP</dt><dd>${up(c.hp, sHp)}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
+         <dt>Poder</dt><dd>${sAtk + sHp}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>
+         <dt>Estrela</dt><dd class="star-row">${this.starTag(c.id, true)}</dd><dt>Custo</dt><dd>🎴 ${cardCost(c)}</dd>`
+      : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd><dt>Custo</dt><dd>🎴 ${cardCost(c)}</dd>`;
     this.renderInspectActions();
 
     this.modal.classList.remove("hidden");
@@ -630,22 +664,94 @@ export class CollectionView {
       if (qty > 0 && save.field !== c.id) actions.push(`<button class="btn" data-act="add">Pôr no slot de Campo</button>`);
       if (save.field === c.id) actions.push(`<button class="btn" data-act="remove">Tirar do Campo</button>`);
     } else {
-      if (qty > 0 && (counts[c.id] || 0) < Math.min(qty, MAX_COPIES) && this.draft.length < DECK_SIZE) {
+      if (qty > 0 && (counts[c.id] || 0) < Math.min(qty, maxCopies(c.id)) && this.draft.length < DECK_SIZE) {
         actions.push(`<button class="btn" data-act="add">Pôr no deck</button>`);
       }
       if ((counts[c.id] || 0) > 0) actions.push(`<button class="btn" data-act="remove">Tirar do deck (${counts[c.id]})</button>`);
     }
+    if (c.isMonster && qty > 0) actions.push(this.forgeHtml(c));
     this.$("inspect-actions").innerHTML = actions.join("");
+  }
+
+  /** ★ (só mostra acima de ★1, ou sempre com `full`) */
+  starTag(id, full = false) {
+    const lv = this.app.starLevel(id);
+    if (!full) return lv > 1 ? `<b class="star-tag">★${lv}</b> ` : "";
+    return `<span class="stars" aria-label="${lv} de ${STARS.max} estrelas">${"★".repeat(lv)}<span class="stars-off">${"★".repeat(STARS.max - lv)}</span></span> <small>+${Math.round((starMultiplier(lv) - 1) * 100)}% ATK/HP</small>`;
+  }
+
+  craftedEffects(c) {
+    const r = this.app.save.crafted?.[c.id];
+    const e = r ? craftEffect(r, c) : null;
+    return e ? [e] : [];
+  }
+
+  /** Oficina: Fundir cópias (Estrela) e Gravar keyword. */
+  forgeHtml(c) {
+    const chk = this.app.starCheck(c.id);
+    const starBtn = chk.next
+      ? `<button class="btn forge-star${chk.ok ? " primary" : ""}" data-act="star" ${chk.ok ? "" : "aria-disabled=\"true\""} title="${escapeHtml(chk.ok ? "Consome as cópias livres e o DP" : chk.reason)}">⭐ Fundir → ★${chk.next} <small>(${chk.copies} cópia${chk.copies > 1 ? "s" : ""} + ${formatNum(chk.dp)} DP)</small></button>`
+      : `<span class="forge-max">★ máxima</span>`;
+    const cur = this.app.save.crafted?.[c.id];
+    const opts = Object.keys(CRAFT.recipes)
+      .filter((r) => !c.effects.some((e) => e.type === craftEffect(r, c)?.type))
+      .map((r) => {
+        const e = craftEffect(r, c);
+        const cost = craftCost(r, c);
+        return `<option value="${r}"${r === this.craftPick ? " selected" : ""}${r === cur ? " disabled" : ""}>${KEYWORD_META[e.type]?.icon || "✦"} ${escapeHtml(formatEffectTitle(e))} — ${formatNum(cost.dp)} DP</option>`;
+      })
+      .join("");
+    return `<div class="forge" role="group" aria-label="Oficina">
+      <p class="forge-title">⚒ Oficina <small>${chk.ok || !chk.next ? "" : escapeHtml(chk.reason)}</small></p>
+      ${starBtn}
+      <div class="forge-craft"><select id="forge-recipe" aria-label="Keyword para gravar">${opts}</select>
+      <button class="btn" data-act="craft" title="Grava 1 keyword nesta carta (todas as cópias). Consome ${CRAFT.copies} cópias livres + DP. Regravar troca a anterior. No duelo valem só as ${CRAFT.maxPerDeck} cartas gravadas mais fortes do deck.">${cur ? "Regravar" : "Gravar"} <small>(${CRAFT.copies} cópias)</small></button></div>
+    </div>`;
   }
 
   inspectAction(act) {
     const c = this.inspecting;
     if (!c) return;
     if (act === "sell") return this.app.market.openSell(c.id);
+    if (act === "star") return this.doStar(c);
+    if (act === "craft") return this.doCraft(c);
     else if (act === "add") this.addToDraft(c.id, null);
     else if (act === "remove") (c.isField ? this.setField(null) : this.removeFromDraft(c.id));
     this.renderInspectActions();
     this.$("inspect-owned").textContent = `Você tem ${this.app.save.collection[c.id] || 0} cópia(s)`;
+  }
+
+  doStar(c) {
+    const res = this.app.upgradeStar(c.id);
+    if (!res.ok) return this.denied(res.reason);
+    sound.playStarUp(res.next);
+    this.app.toast(`⭐ ${c.name} agora é ★${res.next}: +${Math.round((starMultiplier(res.next) - 1) * 100)}% ATK/HP em todas as cópias.`, "good");
+    this.forgeFx("star-burst");
+    this.inspect(c.id);
+    this.renderPool();
+  }
+
+  doCraft(c) {
+    const recipe = this.$("forge-recipe")?.value;
+    this.craftPick = recipe;
+    const res = this.app.craftCard(c.id, recipe);
+    if (!res.ok) return this.denied(res.reason);
+    sound.playEngrave();
+    this.app.toast(`⚒ ${c.name} recebeu a Gravação ${formatEffectTitle(res.effect)}.`, "good");
+    this.forgeFx("engrave-burst");
+    this.inspect(c.id);
+    this.renderPool();
+  }
+
+  /** brilho na moldura do Inspetor (classe CSS com animação; some sozinha) */
+  forgeFx(cls) {
+    const frame = this.$("inspect-frame");
+    frame.classList.remove("star-burst", "engrave-burst");
+    void frame.offsetWidth;
+    frame.classList.add(cls);
+    setTimeout(() => frame.classList.remove(cls), 1200);
+    const g = gsap();
+    if (g && !this.app.reducedMotion()) g.fromTo(frame, { scale: 1.08 }, { scale: 1, duration: 0.45, ease: "back.out(3)", onComplete: () => settle(frame, "transform") });
   }
 
   closeInspect() {

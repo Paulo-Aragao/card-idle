@@ -6,6 +6,7 @@
  * `tier` limita a raridade das cartas usadas (simula a fase da coleção):
  *   "early" = N + R · "mid" = até SR · "late" = até UR · "end" = tudo (inclui SEC)
  */
+import { maxCopies, RULES } from "../../js/rulesData.js";
 import { RARITY, FIELD_SPELLS, bestFieldFor, getWaveConfig, buildStarterDeck, createRng } from "../../js/cardData.js";
 
 export const TIERS = { early: 2, mid: 3, late: 4, end: 5 }; // raridade.order < valor
@@ -61,7 +62,7 @@ export class DeckLab {
     for (const id of deck) count[id] = (count[id] || 0) + 1;
     for (const c of cards) {
       const id = typeof c === "string" ? c : c.id;
-      for (let k = 0; k < copies && deck.length < size && (count[id] || 0) < 3; k++) {
+      for (let k = 0; k < copies && deck.length < size && (count[id] || 0) < maxCopies(id); k++) {
         deck.push(id);
         count[id] = (count[id] || 0) + 1;
       }
@@ -72,10 +73,14 @@ export class DeckLab {
 
   spellsFor(tier, n, list = SPELL_PRIORITY) {
     const out = [];
+    const used = {};
     for (const id of list) {
       if (out.length >= n) break;
       const c = this.card(id);
-      if (c && this.allowed(c, tier)) out.push(id);
+      if (c && this.allowed(c, tier) && (used[id] || 0) < maxCopies(id)) {
+        out.push(id);
+        used[id] = (used[id] || 0) + 1;
+      }
     }
     // completa com qualquer não-monstro permitido se a raridade cortou demais
     if (out.length < n) {
@@ -83,7 +88,7 @@ export class DeckLab {
       extra.sort((a, b) => (b.spellProfile.dmg || b.spellProfile.atkBonus || b.spellProfile.debuff || 0) - (a.spellProfile.dmg || a.spellProfile.atkBonus || a.spellProfile.debuff || 0));
       const cnt = {};
       for (const id of out) cnt[id] = (cnt[id] || 0) + 1;
-      for (const c of extra) while (out.length < n && (cnt[c.id] || 0) < 3) { out.push(c.id); cnt[c.id] = (cnt[c.id] || 0) + 1; }
+      for (const c of extra) while (out.length < n && (cnt[c.id] || 0) < maxCopies(c.id)) { out.push(c.id); cnt[c.id] = (cnt[c.id] || 0) + 1; }
     }
     return out;
   }
@@ -94,6 +99,11 @@ export class DeckLab {
   }
 
   make(key, name, group, monsters, nonMonsters = [], { field = "auto", relics = [], copies = 3 } = {}) {
+    const cap = RULES.maxNonMonsters ?? 30;
+    if (nonMonsters.length > cap) {
+      nonMonsters = nonMonsters.slice(0, cap);
+      name = `${name} (corte: ${cap} não-monstros)`;
+    }
     const ids = [...nonMonsters];
     this.fill(ids, monsters, 30, copies);
     if (ids.length < 30) this.fill(ids, this.monsters.slice().sort((a, b) => b.power - a.power), 30); // segurança
@@ -169,7 +179,7 @@ export class DeckLab {
 
   millDeck(tier, relics = []) {
     const kw = this.byPower(this.pool(tier, (c) => c.effects.some((e) => e.type === "direct_strike" || e.type === "piercing")));
-    const non = [S.pot, S.pot, S.pot, S.spy, S.spy, S.spy].filter((id) => this.allowed(this.card(id), tier));
+    const non = this.spellsFor(tier, 6, [S.pot, S.pot, S.pot, S.spy, S.spy, S.spy, "788", "788", "788", "896", "896", "896"]);
     return this.make(`mill_${tier}${relics.length ? "_key" : ""}`, `Mill (Ataque Direto/Perfurante)${relics.length ? " + Chave" : ""}`, "Keyword", [...kw, ...this.byPower(this.pool(tier))], non, { field: null, relics });
   }
 
@@ -257,6 +267,6 @@ export function validateDeck(deck) {
   if (deck.ids.length !== 30) return `${deck.key}: ${deck.ids.length} cartas`;
   const cnt = {};
   for (const id of deck.ids) cnt[id] = (cnt[id] || 0) + 1;
-  const over = Object.entries(cnt).find(([, n]) => n > 3);
+  const over = Object.entries(cnt).find(([id, n]) => n > maxCopies(id));
   return over ? `${deck.key}: ${over[0]} ×${over[1]}` : null;
 }

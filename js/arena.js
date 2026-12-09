@@ -9,6 +9,7 @@
 import { ELEMENT_INFO, FIELD_SPELLS, hasElementalAdvantage, elementIcon } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
+import { traitFor, starMultiplier } from "./rulesData.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
 import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
@@ -122,16 +123,17 @@ export class ArenaView {
     el.tabIndex = 0;
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", `${card.name}, ver detalhes`);
-    const kw = card.effects
+    // keywords próprias + Gravação (⚒); o Traço de Tribo aparece como contorno quando ativo
+    const kw = (mon.ownEffects || card.effects)
       .map((eff) => {
-        const meta = KEYWORD_META[eff.type];
-        return `<span class="kw" data-kw="${eff.type}" title="${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
+        return `<span class="kw${eff.crafted ? " kw-engraved" : ""}" data-kw="${eff.type}" title="${eff.crafted ? "⚒ Gravada — " : ""}${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
       })
       .join("");
+    const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="★${mon.star}: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star}</span>` : "";
     el.innerHTML = `
       <div class="unit-frame rf rar-${card.rarity}">
         <img class="card-sprite" src="${card.image}" alt="" draggable="false" />
-        <div class="unit-flash"></div>
+        <div class="unit-flash"></div>${starBadge}
         <div class="kw-row">${kw}</div>
         <div class="equip-row"></div>
         <span class="el-badge">${elementIcon(card.element)}</span>
@@ -246,7 +248,13 @@ export class ArenaView {
       const sturdyBadge = unit.kwRow.querySelector('[data-kw="sturdy"]');
       if (sturdyBadge) sturdyBadge.classList.toggle("broken", st.hp <= 1);
     }
-    unit.el.classList.toggle("synergy", mon.hasSynergy);
+    unit.el.classList.toggle("synergy", (mon.synBonus || 0) > 0);
+    const traitOn = Boolean(mon.trait);
+    if (unit.traitOn !== traitOn) {
+      unit.traitOn = traitOn;
+      unit.el.classList.toggle("trait-on", traitOn);
+      unit.el.title = traitOn ? `Traço ${mon.trait.name}: ${mon.trait.effects.map((e) => formatEffectTitle(e)).join(", ")}` : "";
+    }
     if (mon.equips.length !== unit.equipCount) {
       unit.equipCount = mon.equips.length;
       unit.equipRow.innerHTML = mon.equips
@@ -301,7 +309,10 @@ export class ArenaView {
       p.deck.classList.toggle("low", s.deck.length > 0 && s.deck.length <= 8);
       const tag = this.synergyTags[side];
       if (s.synergyTypePt) {
-        tag.textContent = `Sinergia ${s.synergyTypePt} +200`;
+        const bonus = s.zones.find((m) => m && m.synBonus)?.synBonus || 200;
+        const trait = traitFor(s.synergyType);
+        tag.textContent = `Sinergia ${s.synergyTypePt} ×${s.synergyCount || 2} +${bonus}${trait ? ` · ${trait.name}` : ""}`;
+        tag.title = trait ? `Traço ${trait.name}: os monstros ${s.synergyTypePt} ganham ${trait.effects.map((e) => formatEffectTitle(e)).join(" + ")}` : "";
         tag.classList.remove("hidden");
       } else tag.classList.add("hidden");
 
@@ -1345,8 +1356,13 @@ export class ArenaView {
         if (!u) continue;
         const c = this.at(u.el.querySelector(".unit-frame"));
         this.vfx.rise(c.x, c.y + 40, 70, { palette: ELEMENT_PALETTE.Gold, count: 14 });
+        if (mon.trait) {
+          this.vfx.rise(c.x, c.y + 30, 90, { palette: ELEMENT_PALETTE.Dark || ELEMENT_PALETTE.Gold, count: 10 });
+          u.kwRow?.querySelectorAll(".kw").forEach((b) => { b.classList.remove("proc"); void b.offsetWidth; b.classList.add("proc"); });
+        }
       }
       sound.playSynergy();
+      if (ev.trait) setTimeout(() => sound.playKeyword(ev.trait.effects[0].type), t(200));
     }, t(260));
   }
 

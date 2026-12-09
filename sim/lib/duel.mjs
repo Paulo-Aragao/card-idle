@@ -37,11 +37,11 @@ export function duel(db, a, b, seed = 1) {
   });
   let ms = 0;
   if (b.wave) {
-    ms += engine.startMatch(b.wave, a.ids, a.field || null, a.relics || []);
+    ms += engine.startMatch(b.wave, a.ids, a.field || null, a.relics || [], a.mods || {});
   } else {
-    engine.startMatch(1, b.ids, b.field || null, b.relics || []);
+    engine.startMatch(1, b.ids, b.field || null, b.relics || [], b.mods || {});
     const sideB = engine.state.player;
-    ms += engine.startMatch(1, a.ids, a.field || null, a.relics || []);
+    ms += engine.startMatch(1, a.ids, a.field || null, a.relics || [], a.mods || {});
     engine.state.enemy = sideB;
     engine.state.infiniteBonus = 0;
   }

@@ -5,6 +5,7 @@
 
 import { getCardEffects } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
+import { maxCopies, cardCost, deckCost } from "./rulesData.js";
 
 export const ELEMENT_INFO = {
   Fire: { key: "Fire", label: "Fogo", icon: "🔥", img: "ui/icons/attr-fire.png", css: "el-fire" },
@@ -691,7 +692,7 @@ export function getWaveConfig(waveNumber, cardList) {
       guard++;
       const c = pool[Math.floor(rng() * pool.length)];
       const cur = counts.get(c.id) || 0;
-      if (cur < 3) {
+      if (cur < maxCopies(c.id)) {
         deck.push(c.id);
         counts.set(c.id, cur + 1);
       }
@@ -798,17 +799,19 @@ export function openBoosterPack(pack, cardList, pity = { super: 0, legend: 0 }, 
  * @param {Record<string, number>} collection id -> quantidade possuída
  * @param {Map<string, object>} byId
  */
-export function autoBuildDeck(collection, byId) {
+export function autoBuildDeck(collection, byId, capacity = Infinity) {
   const owned = Object.entries(collection)
-    .map(([id, qty]) => ({ card: byId.get(id), qty: Math.min(3, qty) }))
+    .map(([id, qty]) => ({ card: byId.get(id), qty: Math.min(maxCopies(id), qty) }))
     .filter((o) => o.card && o.qty > 0);
 
   const monsterScore = (c) => c.power + (c.effects.length ? 450 : 0);
   const monsters = owned.filter((o) => o.card.isMonster).sort((a, b) => monsterScore(b.card) - monsterScore(a.card));
 
-  // Tipo dominante entre os 30 melhores candidatos
+  // Tipo dominante entre os 30 melhores candidatos (que caibam na Capacidade, se houver)
   const typeCount = new Map();
-  for (const o of monsters.slice(0, 30)) typeCount.set(o.card.monsterType, (typeCount.get(o.card.monsterType) || 0) + o.qty);
+  const perCard = Number.isFinite(capacity) ? capacity / 30 : Infinity;
+  const affordable = monsters.filter((o) => cardCost(o.card) <= perCard * 1.5);
+  for (const o of (affordable.length >= 10 ? affordable : monsters).slice(0, 30)) typeCount.set(o.card.monsterType, (typeCount.get(o.card.monsterType) || 0) + o.qty);
   const topType = [...typeCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   const scoreWithSyn = (c) => monsterScore(c) + (c.monsterType === topType ? 350 : 0);
   monsters.sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
@@ -816,26 +819,69 @@ export function autoBuildDeck(collection, byId) {
   const spellScore = (c) => c.rarityInfo.order * 1000 + (c.spellProfile?.atkBonus || c.spellProfile?.dmg || c.spellProfile?.power || 300);
   const spells = owned.filter((o) => !o.card.isMonster && !o.card.isField).sort((a, b) => spellScore(b.card) - spellScore(a.card));
 
-  const deck = [];
-  const add = (list, limit) => {
-    for (const o of list) {
-      for (let i = 0; i < o.qty && deck.length < limit; i++) deck.push(o.card.id);
-      if (deck.length >= limit) break;
-    }
-  };
-  add(spells.map((o) => ({ ...o, qty: Math.min(o.qty, 2) })), 6);
-  add(monsters, 30);
-  if (deck.length < 30) {
-    const counts = {};
-    deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
-    for (const o of spells) {
-      while ((counts[o.card.id] || 0) < o.qty && deck.length < 30) {
-        deck.push(o.card.id);
-        counts[o.card.id] = (counts[o.card.id] || 0) + 1;
+  /** monta com teto de custo por carta `cap`; devolve null se não fechar 30 */
+  const build = (cap) => {
+    const deck = [];
+    const add = (list, limit) => {
+      for (const o of list) {
+        if (cardCost(o.card) > cap) continue;
+        for (let i = 0; i < o.qty && deck.length < limit; i++) deck.push(o.card.id);
+        if (deck.length >= limit) break;
+      }
+    };
+    add(spells.map((o) => ({ ...o, qty: Math.min(o.qty, 2) })), 6);
+    add(monsters, 30);
+    if (deck.length < 30) {
+      const counts = {};
+      deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
+      for (const o of spells) {
+        if (cardCost(o.card) > cap) continue;
+        while ((counts[o.card.id] || 0) < o.qty && deck.length < 30) {
+          deck.push(o.card.id);
+          counts[o.card.id] = (counts[o.card.id] || 0) + 1;
+        }
       }
     }
+    return deck.length === 30 ? deck : null;
+  };
+
+  const full = build(Infinity);
+  if (!full || deckCost(full, byId) <= capacity) return full;
+  // Capacidade de Deck: maior teto de custo por carta que ainda cabe (custo cresce mais rápido que o poder)
+  const caps = [...new Set(owned.map((o) => cardCost(o.card)))].sort((a, b) => a - b);
+  let lo = 0;
+  let hi = caps.length - 1;
+  let best = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const d = build(caps[mid]);
+    if (d && deckCost(d, byId) <= capacity) {
+      best = d;
+      lo = mid + 1;
+    } else hi = mid - 1;
   }
-  return deck.length === 30 ? deck : null;
+  if (!best) return null;
+  // sobra de Capacidade: troca a carta mais fraca pela melhor que couber
+  let left = capacity - deckCost(best, byId);
+  const counts = {};
+  best.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
+  const ranked = monsters.slice().sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
+  for (let guard = 0; guard < 40; guard++) {
+    let wi = -1;
+    for (let i = 0; i < best.length; i++) {
+      const c = byId.get(best[i]);
+      if (c.isMonster && (wi < 0 || scoreWithSyn(c) < scoreWithSyn(byId.get(best[wi])))) wi = i;
+    }
+    if (wi < 0) break;
+    const weak = byId.get(best[wi]);
+    const up = ranked.find((o) => scoreWithSyn(o.card) > scoreWithSyn(weak) && (counts[o.card.id] || 0) < o.qty && cardCost(o.card) - cardCost(weak) <= left);
+    if (!up) break;
+    left -= cardCost(up.card) - cardCost(weak);
+    counts[weak.id]--;
+    counts[up.card.id] = (counts[up.card.id] || 0) + 1;
+    best[wi] = up.card.id;
+  }
+  return best;
 }
 
 /** Escolhe o campo da coleção que mais beneficia o deck (ou null). */

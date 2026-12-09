@@ -18,8 +18,8 @@
 
 import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT, fieldBonusFor } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
+import { RULES, synergyBonus, synergyPct, traitFor, starMultiplier } from "./rulesData.js";
 
-const SYNERGY_BONUS = 200;
 const TURN_HARD_CAP = 250; // rede de segurança; as regras anti-empate já encerram muito antes
 
 export const OTHER = { player: "enemy", enemy: "player" };
@@ -33,7 +33,7 @@ function shuffle(array, rng) {
   return arr;
 }
 
-function createSide(deckIds, rng, field = null, relics = []) {
+function createSide(deckIds, rng, field = null, relics = [], { stars = null, crafted = null } = {}) {
   const rel = {};
   for (const r of relics || []) if (RELICS[r?.id] && r.level > 0) rel[r.id] = Math.min(3, r.level);
   return {
@@ -51,6 +51,9 @@ function createSide(deckIds, rng, field = null, relics = []) {
     graveyardMonsters: [],
     synergyType: null,
     synergyTypePt: null,
+    synergyCount: 0,
+    stars: stars || {}, // { id: nível } — Estrelas (fusão de cópias)
+    crafted: crafted || {}, // { id: [efeito] } — Gravações
   };
 }
 
@@ -66,7 +69,8 @@ export class BattleEngine {
   // ==================== CICLO DE VIDA ====================
 
   /** @param {string|null} playerFieldId carta do slot de Campo do jogador (fora dos 30) */
-  startMatch(waveNumber, playerDeckIds, playerFieldId = null, playerRelics = []) {
+  /** @param {{stars?:object, crafted?:object}} playerMods Estrelas e Gravações da coleção do jogador */
+  startMatch(waveNumber, playerDeckIds, playerFieldId = null, playerRelics = [], playerMods = {}) {
     const waveCfg = getWaveConfig(waveNumber, this.cardDb.list);
     const duelist = getDuelistInfo(waveCfg.wave);
     this.state = {
@@ -82,7 +86,7 @@ export class BattleEngine {
       activeLane: null,
       result: null,
       stats: { player: { kills: 0, dmg: 0 }, enemy: { kills: 0, dmg: 0 } },
-      player: createSide(playerDeckIds, this.rng, this.fieldCard(playerFieldId), playerRelics),
+      player: createSide(playerDeckIds, this.rng, this.fieldCard(playerFieldId), playerRelics, playerMods),
       enemy: createSide(waveCfg.deckIds, this.rng, this.fieldCard(waveCfg.fieldId), waveCfg.relics || []),
     };
     this.emit({
@@ -172,8 +176,9 @@ export class BattleEngine {
 
   // ==================== HELPERS DE KEYWORDS ====================
 
+  /** Keywords do monstro: próprias + Gravação do dono + Traço de Tribo (enquanto a sinergia do Tipo está ativa). */
   getEffects(mon) {
-    return mon?.card?.effects || [];
+    return mon?.allEffects || mon?.card?.effects || [];
   }
 
   hasEffect(mon, type) {
@@ -185,22 +190,33 @@ export class BattleEngine {
   }
 
   createMonster(sideKey, card, bonusAtk = 0, bonusHp = 0, equips = []) {
+    const side = this.state?.[sideKey];
+    const star = side?.stars?.[card.id] || 1;
+    const mult = starMultiplier(star);
+    const own = [...(card.effects || []), ...(side?.crafted?.[card.id] || [])];
     return {
       uid: ++this.uidSeq,
       sideKey,
       card,
-      baseAtk: card.atk,
+      star,
+      baseAtk: Math.round(card.atk * mult),
       bonusAtk,
-      baseMaxHp: card.hp + bonusHp,
+      baseMaxHp: Math.round(card.hp * mult) + bonusHp,
       damageTaken: 0,
-      hasSynergy: false,
+      synBonus: 0,
+      ownEffects: own,
+      allEffects: own,
+      trait: null,
+      sturdyUsed: false,
       equips: [...equips],
       dead: false,
     };
   }
 
   getStats(mon) {
-    const synBonus = mon.hasSynergy ? SYNERGY_BONUS : 0;
+    const synBonus = mon.synBonus || 0;
+    const synPctAtk = mon.synPct ? Math.round((mon.baseAtk * mon.synPct) / 100) : 0;
+    const synPctHp = mon.synPct ? Math.round(((mon.card.hp * starMultiplier(mon.star)) * mon.synPct) / 100) : 0;
     let auraAtk = 0;
     let auraHp = 0;
     let dynamicAtk = 0;
@@ -244,8 +260,8 @@ export class BattleEngine {
       }
     }
 
-    const atk = Math.max(100, mon.baseAtk + mon.bonusAtk + synBonus + auraAtk + dynamicAtk + fieldAtk);
-    const maxHp = Math.max(100, mon.baseMaxHp + synBonus + auraHp + fieldHp);
+    const atk = Math.max(100, mon.baseAtk + mon.bonusAtk + synBonus + synPctAtk + auraAtk + dynamicAtk + fieldAtk);
+    const maxHp = Math.max(100, mon.baseMaxHp + synBonus + synPctHp + auraHp + fieldHp);
     const hp = Math.max(0, maxHp - mon.damageTaken);
     return { atk, maxHp, hp };
   }
@@ -258,7 +274,8 @@ export class BattleEngine {
     if (hpBefore <= 0) return { ...none, died: true };
 
     const lethal = rawDmg >= hpBefore || deathtouch;
-    if (lethal && this.hasEffect(mon, "sturdy") && hpBefore > 1) {
+    if (lethal && this.hasEffect(mon, "sturdy") && hpBefore > 1 && !(RULES.sturdyOnce && mon.sturdyUsed)) {
+      mon.sturdyUsed = true;
       mon.damageTaken = maxHp - 1;
       return { applied: hpBefore - 1, sturdy: true, deathtouch: false, died: false };
     }
@@ -395,22 +412,34 @@ export class BattleEngine {
       side.puzzleCount = n;
     }
     const prev = side.synergyType;
+    const prevCount = side.synergyCount;
     side.synergyType = bestType;
+    side.synergyCount = bestCount;
     side.synergyTypePt = bestType ? TYPE_PT[bestType] || bestType : null;
+    const bonus = bestType ? synergyBonus(bestCount) : 0;
+    const bonusPct = bestType ? synergyPct(bestCount) : 0;
+    const trait = bestType ? traitFor(bestType) : null;
     for (const mon of side.zones) {
       if (!mon) continue;
-      mon.hasSynergy = Boolean(bestType);
+      mon.synBonus = bonus;
+      mon.synPct = bonusPct;
+      const t = trait && mon.card.monsterType === bestType ? trait : null;
+      mon.trait = t;
+      mon.allEffects = t ? [...mon.ownEffects, ...t.effects.map((e) => ({ ...e, trait: t.name }))] : mon.ownEffects;
       const { maxHp } = this.getStats(mon);
       if (mon.damageTaken >= maxHp) mon.damageTaken = maxHp - 1; // perder a sinergia nunca mata
     }
-    if (prev !== bestType) {
+    if (prev !== bestType || prevCount !== bestCount) {
       this.emit({
         type: "synergy",
         side: sideKey,
         active: Boolean(bestType),
         typePt: side.synergyTypePt,
+        count: bestCount,
+        bonus,
+        trait: trait ? { name: trait.name, effects: trait.effects } : null,
         text: bestType
-          ? `✨ ${sideKey === "player" ? "Você ativou" : "Oponente ativou"} sinergia ${side.synergyTypePt}: +${SYNERGY_BONUS} ATK/HP.`
+          ? `✨ ${sideKey === "player" ? "Você ativou" : "Oponente ativou"} sinergia ${side.synergyTypePt} ×${bestCount}: +${bonus} ATK/HP${trait ? ` e traço ${trait.name}` : ""}.`
           : `Sinergia ${sideKey === "player" ? "sua" : "do oponente"} desfeita.`,
       });
     }
@@ -558,8 +587,8 @@ export class BattleEngine {
         const target = this.strongest(sideKey);
         if (target) {
           const mult = this.hasEffect(target.mon, "equip_master") ? 2 : 1;
-          const atkAdd = prof.atkBonus * mult;
-          const hpAdd = prof.hpBonus * mult;
+          const atkAdd = Math.round(prof.atkBonus * RULES.equipMult) * mult;
+          const hpAdd = Math.round(prof.hpBonus * RULES.equipMult) * mult;
           target.mon.bonusAtk += atkAdd;
           target.mon.baseMaxHp += hpAdd;
           target.mon.equips.push(card);
@@ -567,7 +596,7 @@ export class BattleEngine {
           push(sideKey, target.lane, target.mon, "buff", atkAdd, `${mult === 2 ? "2x " : ""}+${atkAdd} ATK`);
           log = `🗡️ ${who} ${card.name} equipou ${target.mon.card.name} (+${atkAdd} ATK / +${hpAdd} HP).`;
         } else {
-          own.laneBuffs[lane] += prof.atkBonus;
+          own.laneBuffs[lane] += Math.round(prof.atkBonus * RULES.equipMult);
           own.laneEquips[lane].push(card);
           extra.equipTarget = { side: sideKey, lane, uid: null, mult: 1 };
           targets.push({ side: sideKey, lane, uid: null, element: "Neutral", kind: "buff", amount: prof.atkBonus, text: `+${prof.atkBonus} ATK` });
@@ -598,7 +627,9 @@ export class BattleEngine {
             a.mon.damageTaken -= healed;
             const overflow = healed < prof.heal ? Math.round((prof.heal - healed) * 0.4) : 0;
             a.mon.baseMaxHp += overflow;
-            push(sideKey, a.lane, a.mon, "heal", healed + overflow, `+${healed + overflow} HP`);
+            const atkUp = Math.round((prof.heal * RULES.healAtkPct) / 100);
+            a.mon.bonusAtk += atkUp;
+            push(sideKey, a.lane, a.mon, "heal", healed + overflow, `+${healed + overflow} HP${atkUp ? ` +${atkUp} ATK` : ""}`);
           }
         } else {
           laneBuff(own, sideKey, lane, 250, "Water", "+250 ATK");
@@ -784,7 +815,8 @@ export class BattleEngine {
   /** Uma ação de compra por batida (legibilidade). Jogador primeiro, depois oponente. */
   stepDraw() {
     const s = this.state;
-    for (const sideKey of ["player", "enemy"]) {
+    const order = RULES.alternatePriority && s.turn % 2 === 0 ? ["enemy", "player"] : ["player", "enemy"];
+    for (const sideKey of order) {
       const side = s[sideKey];
       const extraInf = sideKey === "enemy" ? s.infiniteBonus : 0;
       for (let lane = 0; lane < 3; lane++) {

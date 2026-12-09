@@ -1738,3 +1738,43 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
   .theater-bar { padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); gap: 6px; }
   .theater-summary { flex-basis: 100%; text-align: center; margin: 0; }
 }
+
+/* ===================== Capacidade de Deck · Estrelas · Gravações ===================== */
+.deck-capacity { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--ink-2); margin-left: 8px; vertical-align: middle; }
+.deck-capacity b { color: var(--ink); }
+.deck-capacity i { position: relative; display: inline-block; width: 60px; height: 6px; background: var(--wood-900); border: 1px solid var(--gold-dk); }
+.deck-capacity i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); background: var(--hp); }
+.deck-capacity.over b { color: var(--hp-low); }
+.deck-capacity.over i::after { background: var(--hp-low); }
+.star-tag { color: var(--gold-hi); font-weight: normal; }
+.stars { color: var(--gold); letter-spacing: 1px; }
+.stars-off { color: var(--wood-500); }
+.star-up-val { color: var(--ink-3); }
+.kw-crafted { border-color: #9a7cff; }
+.engraved { color: #b9a3ff; font-weight: normal; }
+.forge { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--gold-dk); }
+.forge-title { flex-basis: 100%; margin: 0; color: var(--gold); font-size: 14px; }
+.forge-title small { color: var(--ink-3); }
+.forge-craft { display: flex; gap: 6px; align-items: center; }
+.forge-craft select { background: var(--wood-900); color: var(--ink); border: 1px solid var(--gold-dk); font: inherit; font-size: 13px; padding: 4px; max-width: 230px; }
+.forge-max { color: var(--gold-hi); }
+.btn[aria-disabled="true"] { opacity: 0.55; }
+.inspect-frame.star-burst { animation: star-burst 1.1s steps(8) both; }
+.inspect-frame.engrave-burst { animation: engrave-burst 1.1s steps(8) both; }
+@keyframes star-burst {
+  0% { box-shadow: 0 0 0 0 rgba(255, 240, 168, 0.9); filter: brightness(2); }
+  40% { box-shadow: 0 0 0 12px rgba(230, 184, 76, 0.5); filter: brightness(1.4); }
+  100% { box-shadow: 0 0 0 24px rgba(230, 184, 76, 0); filter: none; }
+}
+@keyframes engrave-burst {
+  0% { box-shadow: 0 0 0 0 rgba(185, 163, 255, 0.9); filter: hue-rotate(40deg) brightness(1.8); }
+  100% { box-shadow: 0 0 0 22px rgba(154, 124, 255, 0); filter: none; }
+}
+/* unidade em campo com Estrela / traço de tribo */
+.unit .unit-star { position: absolute; top: 2px; right: 2px; color: var(--gold-hi); font-size: 10px; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+.unit.trait-on { outline: 1px dashed #b9a3ff; outline-offset: -1px; }
+@media (prefers-reduced-motion: reduce) {
+  .inspect-frame.star-burst, .inspect-frame.engrave-burst { animation: none; }
+}
+.kw.kw-engraved { box-shadow: 0 0 0 1px #9a7cff; }
+.eng-count { color: #b9a3ff; margin-left: 6px; }

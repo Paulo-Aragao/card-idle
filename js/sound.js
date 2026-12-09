@@ -363,6 +363,26 @@ class RetroSoundEngine {
     this.noise({ duration: 0.7, gain: 0.22, filterFreq: 300, sweepTo: 2400 });
     this.arp([55, 62, 67, 74, 79], { type: "triangle", step: 0.08, duration: 0.3, gain: 0.26, delay: 0.05 });
   }
+  /** Montar deck automático / ação de oficina: martelinho + acorde curto. */
+  playCraft() {
+    if (!this.canPlay("craft")) return;
+    this.noise({ duration: 0.06, gain: 0.25, filterFreq: 2400 });
+    this.arp([60, 64, 67, 72], { type: "square", step: 0.045, duration: 0.1, gain: 0.22, delay: 0.04 });
+  }
+  /** Estrela subiu: fusão (varredura) + arpejo que sobe com o nível. */
+  playStarUp(level = 2) {
+    if (!this.canPlay("star-up")) return;
+    const root = 60 + Math.min(12, (level - 2) * 2);
+    this.noise({ duration: 0.5, gain: 0.2, filterFreq: 400, sweepTo: 5000 });
+    this.arp([root, root + 4, root + 7, root + 12, root + 16], { type: "triangle", step: 0.06, duration: 0.2, gain: 0.28, delay: 0.25 });
+    this.tone({ type: "square", freq: NOTE(root + 24), duration: 0.35, delay: 0.6, gain: 0.12 });
+  }
+  /** Gravação: cinzel (ruído agudo em pulsos) + acorde misterioso. */
+  playEngrave() {
+    if (!this.canPlay("engrave")) return;
+    for (let i = 0; i < 3; i++) this.noise({ duration: 0.05, delay: i * 0.09, gain: 0.22, filterFreq: 3800 });
+    this.arp([57, 61, 64, 68], { type: "triangle", step: 0.07, duration: 0.3, gain: 0.24, delay: 0.3 });
+  }
   playAnticipation(level = 1) {
     if (!this.canPlay("antic")) return;
     for (let i = 0; i < 3 + level * 2; i++) this.tone({ freq: NOTE(60 + i * (level + 1)), duration: 0.05, delay: i * 0.05, gain: 0.12 + level * 0.04 });

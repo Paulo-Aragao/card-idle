@@ -30,8 +30,10 @@
 ## 3. Regras do Auto-Battler (Loop de Combate)
 
 ### 3.1 Estrutura da Partida
-- **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta).
+- **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta; as **Limitadas** — Raigeki, Dark Hole, Final Destiny, Monster Reborn, Change of Heart, Brain Control, Pot of Greed, Mirror Force, Torrential Tribute — só **1**).
+- **Capacidade de Deck:** cada carta tem um **Custo** (monstro = `10 × (poder/1000)²`, +15% por keyword; magias/armadilhas por perfil). A soma das 30 cartas do jogador tem de caber na Capacidade: `1.500` no início, **+500** por duelista vencido e **+300** por fase do Torneio Infinito (teto `16.000`). O custo cresce mais rápido que o poder, então dois monstros de 2.500 custam metade de um de 5.000: é a escolha "poucas bombas × deck equilibrado/tribal". Os decks dos duelistas da IA não têm limite.
 - **Tabuleiro:** `3 zonas` para o jogador e `3 zonas` para o oponente, em confronto **1v1 por coluna**.
+- **Iniciativa alternada:** em turnos ímpares o jogador compra/conjura primeiro; nos pares, o oponente (antes o jogador sempre ia primeiro, o que dava 16% a 67% de vantagem de mesa nos espelhos).
 - **Velocidades:** `1x`, `2x`, `4x` + botão **Pausar/Retomar**.
 - **Condição de Vitória:** A partida termina apenas quando um dos lados fica com **0 cartas no deck**, **0 monstros em campo** e **0 recrutamentos pendentes**. Em caso de destruição mútua simultânea no último monstro, o desempate favorece o jogador.
 
@@ -52,7 +54,18 @@
      - **Zona Oposta Vazia:** O monstro faz **Ataque Direto**, descartando **1 carta** do topo do deck adversário. Se o deck adversário já estiver vazio (`0`), o monstro **flanqueia** o primeiro monstro inimigo ainda vivo em outra coluna (regra anti-empate infinito).
 
 ### 3.3 Sinergia de Tipo
-- Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** enquanto a sinergia estiver ativa.
+- Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** (**`+400`** com os 3 do mesmo Tipo) enquanto a sinergia estiver ativa.
+- **Traço de Tribo:** com a sinergia ativa, os monstros **daquele Tipo** ganham também uma keyword do Tipo (`TRIBE_TRAITS` em `js/rulesData.js`), por exemplo Guerreiro = Disciplina (Fúria por abate), Demônio = Pacto (Dreno), Máquina = Blindagem (Reflexo), Inseto = Enxame (Toque Mortífero), Fada = Bênção (aura de HP). Nenhum traço dá Perfurante (em 3 monstros vira vitória por deck vazio).
+
+### 3.4 Estrelas (fusão de cópias)
+- Cada carta (todas as cópias do mesmo id) sobe de **★1 a ★7**; cada estrela dá **+5% do ATK e do HP base** (★7 = +30%).
+- Subir para ★n consome cópias livres (fora do deck salvo) em progressão exponencial — ter a carta em ★n custa `2^(n−1)` cópias no total (★2 = 2, ★3 = 4 … ★7 = 64) — mais DP pela raridade (Comum 20 → Secreta 2.000, ×2 a cada nível).
+- Estrelas **não aumentam o Custo** da carta: é o caminho de longo prazo para ficar mais forte dentro da Capacidade e o destino das cópias repetidas.
+
+### 3.5 Gravações (craft de keywords)
+- Qualquer monstro pode receber **1 Gravação** (keyword extra, marcada com ⚒) pagando DP (base da receita × multiplicador da raridade) + 2 cópias livres. Regravar troca a anterior.
+- Receitas (`CRAFT` em `js/rulesData.js`): Dreno 60%, Reflexo 30%, Fúria +350 por abate / +250 por turno, Toque Mortífero, Ataque Direto, Imune a Magias, Recrutar (do próprio Tipo), Aura do próprio Tipo. Sobrevida e Perfurante não são graváveis (fortes demais em simulação). Não muda moldura nem raridade.
+- No duelo valem só as **3 cartas gravadas mais fortes do deck** (gravar o deck inteiro dava +30 a +40 pontos de win%).
 
 ---
 

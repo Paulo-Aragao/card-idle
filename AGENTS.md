@@ -26,6 +26,8 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `styles.css` | Tema mogno/dourado/feltro, variáveis `--pp-w1..4` / `--pp-h1..4` / `--pp-cell` / `--pp-hair`, `body.lcd`, `body.motion-reduced|motion-full`, raridades (`.r-*`, `.rar-*`, `.aura-*`). |
 | `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP — moeda única, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
 | `js/cardData.js` | Carrega/normaliza as 900 cartas, `spellProfile` das 127 magias/armadilhas, raridade (`RARITY`), deck inicial, duelistas (`getDuelistInfo`, `getWaveConfig`), `BOOSTER_PACKS`, `PITY_RULES`, `openBoosterPack`, `autoBuildDeck`, `createRng`. |
+| `js/rulesData.js` | **Fonte única das regras de balanceamento**: `RULES` (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, buffs de equip/cura), `LIMITED`/`maxCopies`, `TRIBE_TRAITS`, `STARS`, `CRAFT` (+ `activeEngravings`), `COST`/`cardCost`/`deckCost` e `CAPACITY`/`deckCapacity`. O motor e a UI só leem daqui; `sim/variants.mjs` liga/desliga cada regra. |
+| `sim/` | Simulador headless (Node, motor real): `run-all.mjs` roda tudo; `tournament`, `experiments`, `campaign`, `pvp`, `capacity` (meta por orçamento), `forge` (Estrelas/Gravações), `variants` (A/B de regras). Relatório curado em `sim/RELATORIO-SIMULACOES.md`; `sim/baseline/` = números antes desta branch. |
 | `js/relicsData.js` | **Fonte única das Relíquias do Milênio** (`RELICS` com valores por nível, `RELIC_REWARDS`, `relicSlotsFor`, `RELIC_UPGRADE`, `fragmentsForWin`). |
 | `js/relics.js` | `RelicView`: aba Relíquias (slots, equipar/tirar, melhorar com Fragmentos + DP). |
 | `js/effectsData.js` | **Fonte única de verdade das Keywords (`KEYWORD_META` e `CARD_EFFECTS`).** Edite aqui para atribuir/remover efeitos em qualquer carta. |
@@ -80,13 +82,16 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
   - ❌ **NÃO adicionar `Entrada` (*Battlecry*)** — foi explicitamente descartada.
   - ✅ **`Recrutar` (`recruit`)** — dispara **somente ao morrer**, busca o **monstro mais forte do `monsterType` específico** no deck e coloca em `side.pendingRecruit[lane]` para entrar no **próximo turno**.
   - ✅ **`Ataque Direto` (`direct_strike`)** — enquanto o deck rival tiver cartas (`deck.length > 0`), tira 1 carta do deck inimigo, causa **0 de dano** ao monstro oposto e **sofre o ataque dele normalmente**. Quando o deck rival chegar a `0`, combate normalmente para evitar empate infinito.
-  - ✅ **`Sobrevida` (`sturdy`)** — só protege se `hpBefore > 1` (deixando em exatamente `1 HP`); se `hpBefore === 1`, o monstro morre normalmente.
+  - ✅ **`Sobrevida` (`sturdy`)** — só protege se `hpBefore > 1` (deixando em exatamente `1 HP`); se `hpBefore === 1`, o monstro morre normalmente. **Dispara só 1 vez por monstro** (`RULES.sturdyOnce`): Sobrevida + Dreno (Revival Jam) criava empate infinito.
+- **Keywords efetivas de um monstro** = próprias (`CARD_EFFECTS`) + Gravação ativa do dono + Traço de Tribo (enquanto a sinergia do Tipo está ativa). No motor use sempre `getEffects(mon)`/`hasEffect`, nunca `mon.card.effects`.
+- **Estrelas** multiplicam o ATK/HP **base** em `createMonster` (`starMultiplier`); não mexem no Custo.
 
 ### 3.4 Invariantes de Estabilidade do Combate
 - **Zero empates infinitos (anti-stalemate):**
   - Mantenha o flanqueamento quando a zona oposta estiver vazia e o deck rival já tiver `0` cartas.
   - Mantenha `pendingRecruit` verificado em `checkMatchOver()` para não encerrar o duelo antes de um monstro recrutado entrar.
   - Mantenha o piso mínimo de HP para monstros com `DEF = 0` (`max(300, floor(ATK / 2))`).
+- **Capacidade de Deck:** o deck salvo do jogador nunca passa de `deckCapacity(maxUnlockedWave − 1)`; o editor não salva acima disso e `enforceCapacity()` remonta saves antigos. `autoBuildDeck(collection, byId, capacity)` respeita o limite.
 - **`battleEngine.js` puro:** Mantenha toda manipulação de DOM, GSAP, Canvas e áudio fora de `js/battleEngine.js`; comunique tudo via eventos emitidos para `arena.js`.
 
 ### 3.5 Padrão de *Juiciness* e Feedback
