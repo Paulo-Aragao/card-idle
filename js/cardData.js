@@ -4,15 +4,44 @@
  */
 
 import { getCardEffects } from "./effectsData.js";
+import { RELIC_ORDER } from "./relicsData.js";
 
 export const ELEMENT_INFO = {
-  Fire: { key: "Fire", label: "Fogo", icon: "🔥", css: "el-fire" },
-  Wind: { key: "Wind", label: "Vento", icon: "🌪️", css: "el-wind" },
-  Earth: { key: "Earth", label: "Terra", icon: "🪨", css: "el-earth" },
-  Thunder: { key: "Thunder", label: "Trovão", icon: "⚡", css: "el-thunder" },
-  Water: { key: "Water", label: "Água", icon: "💧", css: "el-water" },
-  Neutral: { key: "Neutral", label: "Neutro", icon: "✨", css: "el-neutral" },
+  Fire: { key: "Fire", label: "Fogo", icon: "🔥", img: "ui/icons/attr-fire.png", css: "el-fire" },
+  Wind: { key: "Wind", label: "Vento", icon: "🌪️", img: "ui/icons/attr-wind.png", css: "el-wind" },
+  Earth: { key: "Earth", label: "Terra", icon: "🪨", img: "ui/icons/attr-earth.png", css: "el-earth" },
+  Thunder: { key: "Thunder", label: "Trovão", icon: "⚡", img: "ui/icons/attr-thunder.png", css: "el-thunder" },
+  Water: { key: "Water", label: "Água", icon: "💧", img: "ui/icons/attr-water.png", css: "el-water" },
+  Light: { key: "Light", label: "Luz", icon: "☀️", img: "ui/icons/attr-light.png", css: "el-light" },
+  Dark: { key: "Dark", label: "Trevas", icon: "🌑", img: "ui/icons/attr-dark.png", css: "el-dark" },
+  // só magias/armadilhas (monstro nunca é Neutro)
+  Neutral: { key: "Neutral", label: "Neutro", icon: "✨", img: "ui/icons/attr-spell.png", css: "el-neutral" },
 };
+
+/** Luz × Trevas: opostos sem ciclo. No confronto direto, quem tem mais ATK ataca primeiro. */
+export const ELEMENT_OPPOSED = { Light: "Dark", Dark: "Light" };
+export function isOpposed(a, b) {
+  return Boolean(a && ELEMENT_OPPOSED[a] === b);
+}
+
+/** Ícones pixel art (16×16, ui/icons) para os painéis de info. */
+export function elementIcon(element, title = true) {
+  const info = ELEMENT_INFO[element] || ELEMENT_INFO.Neutral;
+  return `<img class="px-icon" src="${info.img}" alt="${info.label}"${title ? ` title="${info.label}"` : ""} draggable="false" />`;
+}
+export function typeIcon(monsterType) {
+  if (!monsterType) return "";
+  const file = monsterType.toLowerCase().replace(/ /g, "-");
+  return `<img class="px-icon" src="ui/icons/type-${file}.png" alt="${TYPE_PT[monsterType] || monsterType}" title="${TYPE_PT[monsterType] || monsterType}" draggable="false" />`;
+}
+const SPELL_SUBTYPE_ICON = { equip: "equip", field: "field", ritual: "ritual" };
+/** Ícone da categoria (Magia/Armadilha) e, quando existe, do subtipo (Equipamento, Campo, Ritual). */
+export function categoryIcon(card) {
+  if (card.isMonster) return elementIcon(card.element);
+  const cat = card.category === "Trap" ? ["trap", "Armadilha"] : ["spell", "Magia"];
+  const sub = SPELL_SUBTYPE_ICON[card.spellProfile?.kind];
+  return `<img class="px-icon" src="ui/icons/attr-${cat[0]}.png" alt="${cat[1]}" title="${cat[1]}" draggable="false" />${sub ? `<img class="px-icon" src="ui/icons/st-${sub}.png" alt="" draggable="false" />` : ""}`;
+}
 
 // Ciclo elemental: Fogo > Vento > Terra > Trovão > Água > Fogo
 export const ELEMENT_BEATS = {
@@ -134,7 +163,7 @@ export const FIELD_SPELLS = {
   "332": { boost: ["Dragon", "Winged Beast", "Thunder"], atk: 200, hp: 200, element: "Wind", color: "#7fb0c8" },
   "333": { boost: ["Warrior", "Beast-Warrior"], atk: 200, hp: 200, element: "Earth", color: "#9fbf4a" },
   "334": { boost: ["Fish", "Sea Serpent", "Thunder", "Aqua"], atk: 200, hp: 200, element: "Water", color: "#3f9fe0" },
-  "335": { boost: ["Fiend", "Spellcaster"], weaken: ["Fairy"], atk: 200, hp: 200, element: "Neutral", color: "#6a3a9a" },
+  "335": { boost: ["Fiend", "Spellcaster"], weaken: ["Fairy"], atk: 200, hp: 200, element: "Dark", color: "#6a3a9a" },
 };
 
 /** Bônus do campo para um monstro (0/0 se não combina). */
@@ -192,8 +221,17 @@ function fixCardName(name) {
   return name;
 }
 
-function mapElement(rawAlignment, monsterType) {
+function mapElement(rawAlignment, monsterType, tcgAttribute) {
   switch (rawAlignment) {
+    case "Light":
+      return "Light";
+    case "Dark":
+    case "Fiend":
+      return "Dark";
+    case "Dreams":
+      return tcgAttribute === "LIGHT" ? "Light" : "Dark";
+    case "Divine":
+      return tcgAttribute === "DARK" ? "Dark" : "Light";
     case "Fire":
       return "Fire";
     case "Wind":
@@ -207,7 +245,8 @@ function mapElement(rawAlignment, monsterType) {
       return "Water";
     default:
       if (monsterType === "Thunder") return "Thunder";
-      return "Neutral";
+      // sem alinhamento elemental: Luz ou Trevas pelo atributo do TCG (nunca Neutro)
+      return tcgAttribute === "DARK" || monsterType === "Fiend" || monsterType === "Zombie" ? "Dark" : "Light";
   }
 }
 
@@ -372,6 +411,17 @@ function classifySpellOrTrap(id, name, rawCat) {
     };
   }
 
+  // Força Espelho (#902): reflete o ataque em TODOS os inimigos
+  if (n === "mirror force") {
+    return {
+      kind: "aoe_dmg",
+      badge: "🪞 FORÇA ESPELHO",
+      vfx: "light_swords",
+      dmg: 900,
+      summary: "Barreira espelhada devolve o ataque a TODOS os inimigos (-900 HP)!",
+    };
+  }
+
   // 13. Armadilhas de abate/emboscada (#681-#690, etc.)
   if (rawCat === "Trap") {
     const isKillTrap = [685, 686, 683, 684].includes(num);
@@ -398,7 +448,27 @@ function classifySpellOrTrap(id, name, rawCat) {
   };
 }
 
+// cartas personalizadas (fora das 900 do GBA) com raridade escolhida à mão
+const RARITY_OVERRIDE = {
+  "901": "legend", // Dogmatika Ecclesia
+  "902": "legend", // Mirror Force
+  "903": "secret", // Black Luster Soldier - Envoy of the Beginning
+  "904": "secret", // Chaos Emperor Dragon - Envoy of the End
+  "905": "legend", // Elemental HERO Flame Wingman
+  "906": "super", // Cyber Dragon
+  "908": "legend", // Stardust Dragon
+  "909": "legend", // Red Dragon Archfiend
+  "910": "legend", // Number 39: Utopia
+  "911": "legend", // Galaxy-Eyes Photon Dragon
+  "913": "secret", // Raidraptor - Ultimate Falcon
+  "915": "legend", // Elemental HERO Divine Neos
+  "924": "super", // Crystal Beast Sapphire Pegasus
+  "925": "legend", // Crystal Beast Rainbow Dragon
+  "933": "secret", // Valkyrie Sigrun (a mais forte das Valquírias)
+};
+
 function computeRarity(card) {
+  if (RARITY_OVERRIDE[card.id]) return RARITY_OVERRIDE[card.id];
   if (!card.isMonster) {
     const k = card.spellProfile?.kind;
     if (["raigeki", "board_wipe", "reborn", "mind_control"].includes(k)) return "legend";
@@ -437,7 +507,7 @@ export async function loadCardDatabase() {
     // Quando o TCG tem uma raça de monstro conhecida, ela vence; senão fica a do GBA.
     const tcgRace = ygo?.race && TYPE_PT[ygo.race] ? ygo.race : null;
     const monsterType = isMonster ? (tcgRace || sc.type || "Fiend") : null;
-    const element = isMonster ? mapElement(sc.alignment, monsterType) : "Neutral";
+    const element = isMonster ? mapElement(sc.alignment, monsterType, ygo?.attribute) : "Neutral";
 
     const spellProfile = isMonster ? null : classifySpellOrTrap(entry.tsc_id, ygo?.name || entry.tsc_name, rawCat);
     const effects = isMonster ? getCardEffects(entry.tsc_id) : [];
@@ -494,7 +564,7 @@ export function buildStarterDeck(cardList) {
     .filter((c) => c.isMonster && c.atk >= 500 && c.atk <= 950 && c.hp >= 500 && c.hp <= 1100 && c.power >= 1050 && c.power <= 1450)
     .sort((a, b) => a.power - b.power);
 
-  const elementsOrder = ["Fire", "Wind", "Earth", "Thunder", "Water", "Neutral"];
+  const elementsOrder = ["Fire", "Wind", "Earth", "Thunder", "Water", "Light", "Dark"];
   const picked = [];
   const counts = new Map();
 
@@ -642,6 +712,19 @@ export function getWaveConfig(waveNumber, cardList) {
     if (best && best.score >= 6) fieldId = best.card.id;
   }
 
+  // Relíquias do rival no Torneio Infinito: 1 a partir do Nv.2, 2 no Nv.8, 3 no Nv.15
+  const relics = [];
+  if (wave > DUELIST_WAVES.length) {
+    const extra = wave - DUELIST_WAVES.length;
+    const count = extra >= 15 ? 3 : extra >= 8 ? 2 : extra >= 2 ? 1 : 0;
+    const level = Math.min(3, 1 + Math.floor(extra / 10));
+    const pool = [...RELIC_ORDER];
+    while (relics.length < count && pool.length) {
+      const [id] = pool.splice(Math.floor(rng() * pool.length), 1);
+      relics.push({ id, level });
+    }
+  }
+
   return {
     wave,
     name: cfg.name,
@@ -649,6 +732,7 @@ export function getWaveConfig(waveNumber, cardList) {
     infiniteBonus,
     deckIds: deck,
     fieldId,
+    relics,
   };
 }
 

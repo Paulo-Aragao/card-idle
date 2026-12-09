@@ -13,6 +13,8 @@ export const ELEMENT_PALETTE = {
   Wind: ["#f1fff4", "#9ff0b8", "#4fd18b", "#1f8a5b"],
   Earth: ["#f4e2b8", "#d2a35c", "#9a6a2f", "#5b3a17"],
   Thunder: ["#ffffff", "#fff27a", "#ffd21f", "#c79a00"],
+  Light: ["#ffffff", "#fff6c8", "#ffe07a", "#d6a72a"],
+  Dark: ["#f0d8ff", "#b46cff", "#6a2bb0", "#2a0a4a"],
   Water: ["#e8fbff", "#8fdcff", "#3aa0ff", "#1b5fc4"],
   Neutral: ["#ffffff", "#f1dcff", "#c39bff", "#7b4fd1"],
   Gold: ["#ffffff", "#fff0a8", "#ffcf4a", "#c58a17"],

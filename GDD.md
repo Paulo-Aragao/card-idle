@@ -23,7 +23,7 @@
   - `HP (Resistência)` = `sacred_cards.def`. Monstros com `DEF = 0` (ex.: *Armored Zombie*, *Relinquished*) recebem piso funcional `max(300, floor(ATK / 2))` para não morrerem ao entrar.
   - `Tipo` = raça do TCG (`ygoprodeck.race`) quando é uma raça de monstro conhecida; senão o tipo do GBA. O GBA trocou alguns tipos (Deuses viraram Guerreiro/Dragão/Máquina, Cyber Raider Guerreiro, Worm Drake Inseto…); agora Obelisk, Slifer e Ra são **Divino** (`Divine-Beast`).
   - O texto original das cartas (TCG) **não aparece** no jogo: só keywords, perfil de magia/armadilha e atributos importam.
-  - `Elemento` = derivado de `sacred_cards.alignment`: `Fire` → 🔥 Fogo, `Wind` → 🌪️ Vento, `Earth`/`Forest` → 🪨 Terra, `Thunder` → ⚡ Trovão, `Water` → 💧 Água; demais alinhamentos GBA (`Light`, `Dark`, `Fiend`, `Dreams`, `Divine`) → ✨ Neutro.
+  - `Elemento` = derivado de `sacred_cards.alignment`: `Fire` → 🔥 Fogo, `Wind` → 🌪️ Vento, `Earth`/`Forest` → 🪨 Terra, `Thunder` → ⚡ Trovão, `Water` → 💧 Água; `Light` → Luz, `Dark`/`Fiend` → Trevas; `Dreams`/`Divine` e monstros sem alinhamento → Luz ou Trevas pelo atributo do TCG. Luz e Trevas ficam fora do ciclo: no confronto entre as duas, o maior ATK ataca primeiro. Nenhum monstro é Neutro (só magias/armadilhas).
 
 ---
 
@@ -106,7 +106,7 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 2. **Raridades (5):** N Comum (cinza), R Rara (azul), SR Super Rara (dourado/laranja), UR Ultra Rara (azul + roxo) e **SEC Secreta** (prisma arco-íris). Comum→UR vêm do poder (ATK+HP), com +1 degrau para quem tem keyword; magias “de tabuleiro” (Raigeki, Dark Hole, Monster Reborn, Change of Heart) são UR. **SEC = monstros com ATK 4000+**: Obelisk, Slifer, Ra, Five-Headed Dragon, Dragon Master Knight e as Blue-Eyes Ultimate Dragon (7 cartas). Ícones pixel art N / R / SR / UR / SEC (adaptados de `ui/raritys`; o SEC foi desenhado no mesmo estilo) aparecem na Dex, no deck, no inspetor, na loja e no teatro.
    - **Bordas e auras seguem as cores dos ícones**, com movimento crescente: N estática, R com aura pulsando, SR com faixa de luz correndo, UR com borda azul↔roxo girando, SEC com prisma girando e aura trocando de cor. Movimento reduzido deixa tudo estático (cores mantidas). Foil nas cartas fica para depois.
    - **SEC no duelo:** entrada com flash, anéis prismáticos, pilar de luz, tremor e fanfarra própria. No teatro: pausa dramática mais longa, raios arco-íris, confete prismático e acorde de duas oitavas.
-   - **Cartas montadas pelo jogo:** a ilustração 22×22 recebe uma moldura pixel art pelo tipo **no jogo**: Normal (amarela), Efeito (laranja — qualquer monstro com keyword, mesmo que seja Normal no TCG), Fusão (violeta), Ritual (azul), Magia (verde-água), Armadilha (magenta). A faixa inferior traz a gema do elemento e a da raridade; SR/UR/SEC ganham cantos coloridos na cor da raridade.
+   - **Cartas montadas pelo jogo:** a ilustração 22×22 recebe uma moldura pixel art pelo tipo **no jogo**: Normal (amarela, sem keyword) e Efeito (laranja, com keyword — mesmo que seja Normal no TCG), Magia (verde-água) e Armadilha (magenta). Fusão e Ritual do TCG **não** têm moldura própria enquanto o jogo não tiver essas mecânicas. A faixa inferior traz a gema do elemento e a da raridade; SR/UR/SEC ganham cantos coloridos na cor da raridade.
    - **Feedback de efeitos:** toda keyword que dispara mostra um cartão de ativação com a art de quem ativou, o nome do efeito e o que ele fez (“Sobrevida — resistiu com 1 HP”). Efeitos contínuos (Aura, Anula Armadilhas, Imune…) se anunciam ao entrar em campo. 📣 Recrutar vira uma sequência: cartão do efeito → fantasma do monstro aponta para o deck → a carta mais forte do tipo sai do deck e se revela → vira a ficha “entra no próximo turno” na zona → no turno seguinte entra com pilar de luz e fanfarra. Os cartões têm duração mínima em tempo real para serem legíveis a 4x.
 3. **Loja de Boosters + Teatro Full-Screen:**
    - 3 pacotes de **5 cartas**: *Cidade das Batalhas* 60 DP (garante 1 Rara), *Duelista Veterano* 150 DP (garante 1 Super), *Cartas Sagradas* 360 DP (garante 1 Ultra Rara). SEC só sai no Veterano (~1 a cada 157 pacotes) e no Cartas Sagradas (~1 a cada 17). As chances por carta aparecem no pacote com os ícones.
@@ -126,3 +126,34 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 - **Paleta:** Marrom mogno escuro (`#0d0704` / `#28190f`), dourado antigo (`#e6b84c` / `#fff0a8`), feltro verde-esmeralda de duelo (`#162b21`) e bordas duplas estilo menu GBA.
 - **Perfect Pixel:** `image-rendering: pixelated` (declarado por último), escalas exclusivamente inteiras (`1x=28×32`, `2x=56×64`, `3x=84×96`, `4x=112×128`) ajustadas em tempo real pelo `window.devicePixelRatio`, mais filtro opcional **📺 LCD** estilo GBA SP (AGS-101).
 - **Áudio:** Sintetizador 100% Web Audio API ([js/sound.js](file:///E:/Projetos/Web/ygo-like/js/sound.js)), sem arquivos MP3 externos, com controle separado de efeitos e música (loop chiptune em Lá menor) na barra superior.
+- **Filtro LCD em todas as cartas:** quando ligado, a grade de 1 texel vale na arena, no cut-in, no inspetor, no teatro de boosters, no deck editor e na Dex (o período da grade acompanha o tamanho de cada sprite).
+- **Cliques padronizados:** clique esquerdo numa carta sempre abre os detalhes (arena, Dex, booster revelado, deck editor). No deck editor, o **botão direito** põe (lista) ou tira (deck/campo) a carta; arrastar também funciona.
+
+---
+
+## 8. Relíquias do Milênio (implementado)
+
+Camada de meio para fim de jogo, no espírito dos *jokers* de Balatro e parecida com o slot de Campo: fica **fora do deck**, já começa ativa e **muda regras**, não só números. A decisão do jogador é *quais* relíquias combinar com *qual* deck. Aba própria **Relíquias** no console.
+
+**Slots e obtenção** (`RELIC_REWARDS`, `relicSlotsFor` em `js/relicsData.js`)
+- 1º slot ao vencer Pegasus (Fase 10), 2º ao vencer Marik (Fase 13), 3º no Torneio Infinito 10 (fase 23).
+- 1ª vitória: Pegasus → 👁️ Olho, Kaiba (11) → ⚖️ Balança, Yugi (12) → 🔺 Enigma, Marik (13) → 🪄 Cetro. Infinito 3 → ⭕ Anel, Infinito 6 → 🗝️ Chave, Infinito 10 → 📿 Colar. Uma relíquia nova entra sozinha num slot livre.
+- Níveis 1→3 com **Fragmentos do Milênio** (1 por vitória no Torneio Infinito, +1 a cada 5 fases) + Pó: Nv 2 = 5 🧩 + 300 ★, Nv 3 = 12 🧩 + 800 ★.
+
+**As 7 relíquias (valores Nv 1 / 2 / 3)**
+| Relíquia | Regra | Combina com |
+|---|---|---|
+| 🔺 Enigma | Com 2+ elementos diferentes em campo, +60/80/100 ATK por elemento (máx. 3) para todos. | Decks arco-íris. |
+| 👁️ Olho | Anula as 1/2/3 primeiras magias ou armadilhas do rival no duelo. | Decks frágeis, Jinzo. |
+| ⭕ Anel | Golpes no monstro rival mais forte causam +7/11/15% de dano. | Perfurante, Toque Mortífero. |
+| 🪄 Cetro | Cada inimigo destruído em combate dá +10/14/18 ATK acumulado a todos os seus monstros (os de agora e os que vierem). | Sobrevida, Fúria, HP alto. |
+| ⚖️ Balança | Com deck menor que o do rival, monstros entram com +100/150/200 HP. | Recuperação em desvantagem. |
+| 🗝️ Chave | Ao descartar cartas do deck rival, todos os seus monstros em campo ganham +100/150/200 ATK por carta. | Mill / Perfurante / Ataque Direto. |
+| 📿 Colar | Se o topo é um monstro sem vantagem contra o rival da zona, olha 4/6/8 cartas e traz um de força parecida (≥75%) com vantagem elemental. | Elementos mistos. |
+
+**Regras técnicas**
+- Declarativo em `js/relicsData.js`; ganchos em `battleEngine.js` (`getStats`, `executeStrike`, `millDeck`, `stepDraw`, `castSpell`) leem só `relicValue(id, nível)`. O motor segue puro e emite `relics_ready` e `relic_proc`.
+- Rivais do Torneio Infinito usam relíquias (1 a partir do Inf 2, 2 no Inf 8, 3 no Inf 15; nível sobe a cada 10 fases).
+- Feedback: barra de ícones (rival no cabeçalho, sua ao lado do medidor), ícone pisca + número na unidade a cada disparo, cartão de ativação só no 1º disparo de cada relíquia no duelo, timbre próprio em `sound.playRelic`. Disparos frequentes vão só para o registro (não para o ticker).
+- Balanço (simulação headless, deck espelho fases 11–13, 300–400 duelos): Nv 1 ≈ +4 a +20 pontos, Nv 3 ≈ +10 a +35; Chave e Colar ≈ 0 em decks temáticos mas +6/+11 (mill) e +20/+29 (elementos mistos) nos decks certos. Nenhum empate (máx. 226 batidas).
+- Save: `save.relics = { owned: {id: nível}, equipped: [id…], fragments }`, sanitizado em `storage.js` (ids válidos, nível 1–3, equipadas ⊆ obtidas, ≤ 3).

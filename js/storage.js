@@ -33,6 +33,7 @@ export function createDefaultSave(starterDeckIds) {
     seen: Object.fromEntries(Object.keys(collection).map((id) => [id, true])),
     deck: [...starterDeckIds],
     field: null, // slot de Magia de Campo (fora dos 30)
+    relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
     pity: { super: 0, legend: 0 },
     stats: { packsOpened: 0, kills: 0, legendsPulled: 0, crafted: 0 },
     settings: { ...DEFAULT_SETTINGS },
@@ -44,6 +45,23 @@ const int = (v, min = 0, fallback = 0) => {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) ? Math.max(min, n) : fallback;
 };
+
+const RELIC_IDS = ["puzzle", "eye", "ring", "rod", "scale", "key", "necklace"];
+function sanitizeRelics(raw) {
+  const out = { owned: {}, equipped: [], fragments: 0 };
+  if (!raw || typeof raw !== "object") return out;
+  if (raw.owned && typeof raw.owned === "object") {
+    for (const id of RELIC_IDS) {
+      const lv = Math.floor(Number(raw.owned[id]));
+      if (lv >= 1) out.owned[id] = Math.min(3, lv);
+    }
+  }
+  if (Array.isArray(raw.equipped)) {
+    for (const id of raw.equipped) if (out.owned[id] && !out.equipped.includes(id) && out.equipped.length < 3) out.equipped.push(id);
+  }
+  out.fragments = int(raw.fragments);
+  return out;
+}
 
 function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const base = createDefaultSave(starterDeckIds);
@@ -99,6 +117,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     collection,
     seen,
     deck: finalDeck,
+    relics: sanitizeRelics(parsed.relics),
     field: typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null,
     pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
     stats: {

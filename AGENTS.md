@@ -26,6 +26,8 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `styles.css` | Tema mogno/dourado/feltro, variáveis `--pp-w1..4` / `--pp-h1..4` / `--pp-cell` / `--pp-hair`, `body.lcd`, `body.motion-reduced|motion-full`, raridades (`.r-*`, `.rar-*`, `.aura-*`). |
 | `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP, Pó, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
 | `js/cardData.js` | Carrega/normaliza as 900 cartas, `spellProfile` das 127 magias/armadilhas, raridade (`RARITY`), deck inicial, duelistas (`getDuelistInfo`, `getWaveConfig`), `BOOSTER_PACKS`, `PITY_RULES`, `openBoosterPack`, `autoBuildDeck`, `createRng`. |
+| `js/relicsData.js` | **Fonte única das Relíquias do Milênio** (`RELICS` com valores por nível, `RELIC_REWARDS`, `relicSlotsFor`, `RELIC_UPGRADE`, `fragmentsForWin`). |
+| `js/relics.js` | `RelicView`: aba Relíquias (slots, equipar/tirar, melhorar com Fragmentos + Pó). |
 | `js/effectsData.js` | **Fonte única de verdade das Keywords (`KEYWORD_META` e `CARD_EFFECTS`).** Edite aqui para atribuir/remover efeitos em qualquer carta. |
 | `js/battleEngine.js` | Motor puro (sem DOM): `BattleEngine.step()` avança uma batida e devolve o atraso sugerido; emite eventos (`match_start`, `summon`, `spell_cast`, `combat_calc`, `strike`, `keyword`, `destroyed`, `direct_attack`, `flank_attack`, `mill`, `synergy`, `match_end`…). `BattleClock` agenda as batidas (1x/2x/4x, pausa, `requestHold`). |
 | `js/arena.js` | `ArenaView`: traduz eventos do motor em coreografia (nós persistentes por `uid`, voo de cartas, cut-in de magia, hit-stop, números em degraus, shatter, banners) e `sync(state)` a cada batida. |
@@ -37,8 +39,10 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `js/vfx.js` | Canvas 2D (`ArenaVFX`) com partículas alinhadas à grade física: raios, vórtice, pilar, runa, projétil, shatter do próprio sprite, confete. Descarta efeitos antigos após lacuna de frames e não cria nada com a aba oculta. |
 | `js/sound.js` | Sintetizador Web Audio (`sound`): SFX por categoria/raridade/keyword e música chiptune, com `canPlay()` contra spam. |
 | `js/storage.js` | `localStorage` (`sacred_cards_idle_save_v1`, `version: 2`), `loadSave()` → `{ save, isNew }`, sanitização com defaults, Exportar/Importar Base64. |
-| `js/cardFrame.js` | Monta cada carta 28×32 no boot: art do atlas + moldura pixel art desenhada por tipo **no jogo** (`frameTypeOf`: efeito em `effectsData.js` ⇒ laranja; senão Normal/Fusão/Ritual do TCG; Magia; Armadilha) + gemas de elemento e raridade. Gera `card.image` (carta montada) e `card.artImage` (só a ilustração). `rarityIcon()` devolve o ícone pixel art. |
+| `js/cardFrame.js` | Monta cada carta 28×32 no boot: art do atlas + moldura pixel art desenhada por tipo **no jogo** (`frameTypeOf`: efeito em `effectsData.js` ⇒ laranja; senão Normal; Magia; Armadilha — sem moldura de Fusão/Ritual por decisão do criador) + gemas de elemento e raridade. Gera `card.image` (carta montada) e `card.artImage` (só a ilustração). `rarityIcon()` devolve o ícone pixel art. |
+| Cartas personalizadas (#901+) | Fora das 900 do GBA: arte original do YGOProDeck (`image_url_cropped`) → `python custom_art.py <imagem> <NNN>` (quadrado central, 22×22, saturação/contraste, 32 cores, cor 15 bits do GBA; as 900 têm ~49 cores) gera a folha `cards/NNN.png`; cadastrar no `cards.json` (`match_method: "custom"`) e rodar `python build_art.py`. Raridade escolhida à mão em `RARITY_OVERRIDE` (`cardData.js`), efeitos em `CARD_EFFECTS`. |
 | `cards.json` + `cards/*.png` | Banco com 900 cartas + 900 folhas originais `28 × 32` (fonte do pipeline e fallback se o atlas não carregar). |
+| `ui/icons/` | Ícones pixel art 16×16 (fundo transparente): `attr-*` (elementos + magia/armadilha; `attr-thunder` desenhado no mesmo estilo), `type-*` (24 tipos), `st-*` (subtipos de magia), `deck-*`, `lv-*`. Use pelas funções `elementIcon`, `typeIcon`, `categoryIcon` (`cardData.js`) e a classe `.px-icon` (tamanho inteiro via `--pp-t1/--pp-t2`). |
 | `art/` + `ui/raritys/px/` | Gerados por `build_art.py`: ilustrações 22×22, atlas e ícones de raridade pixel art. |
 
 ---
@@ -58,6 +62,10 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 
 - **Magias de Campo ficam fora dos 30:** `save.field` (slot próprio, ativo desde o início via `startMatch(wave, deck, fieldId)` e evento `field_activate`). Bônus declarado em `FIELD_SPELLS` (`cardData.js`) e aplicado em `getStats()` por `fieldBonusFor()`. Nunca deixe `isField` entrar em deck de 30 (jogador, `autoBuildDeck` ou ondas).
 - **Tipos:** a raça do TCG vence o tipo do GBA quando existe em `TYPE_PT` (Deuses = `Divine-Beast`/Divino).
+- **Elementos:** Fogo > Vento > Terra > Trovão > Água > Fogo, mais **Luz** e **Trevas** (opostos, fora do ciclo: no confronto Luz × Trevas o maior ATK ataca primeiro). Nenhum monstro é Neutro: alinhamentos Light/Dark/Fiend/Dreams/Divine e monstros sem alinhamento viram Luz ou Trevas pelo atributo do TCG (`mapElement`). Neutro existe só para magias/armadilhas.
+- **UI estável:** painéis de info com tamanho fixo (prévia do deck, cabeçalho com blocos e os 7 elementos sempre na mesma ordem); passar o mouse ou editar o deck nunca muda a altura de nada.
+
+- **Relíquias do Milênio ficam fora do deck:** até 3 equipadas (`save.relics.equipped`), passadas em `startMatch(wave, deck, fieldId, relics)`. Regras declaradas em `js/relicsData.js`; o motor só lê `relicValue()` e emite `relics_ready`/`relic_proc`. Toda relíquia nova precisa de simulação (alvo +8–15 pontos num deck que combina) e feedback visual + sonoro.
 
 ### 3.3 Sistema de Efeitos Base (Keywords)
 - **Sempre declarativo:** Efeitos de monstros devem ser configurados via `CARD_EFFECTS` em `js/effectsData.js` usando keywords base reutilizáveis, nunca hardcoded por nome/ID dentro de `battleEngine.js`.

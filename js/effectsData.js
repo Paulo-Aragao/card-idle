@@ -51,6 +51,8 @@ const EL_LABELS_PT = {
   Earth: "Terra",
   Thunder: "Trovão",
   Water: "Água",
+  Light: "Luz",
+  Dark: "Trevas",
   Neutral: "Neutro",
 };
 
@@ -230,6 +232,38 @@ export const CARD_EFFECTS = {
 
   // 🛡️ SOBREVIDA (FIRMEZA — 1 HP)
   "058": [{ type: "sturdy" }], // Kuriboh
+  "901": [{ type: "sturdy" }, { type: "recruit", monsterType: "Spellcaster" }], // Dogmatika Ecclesia (carta personalizada)
+  // --- cartas adicionadas (#902+) ---
+  "903": [{ type: "piercing", value: 2 }], // Black Luster Soldier - Envoy of the Beginning
+  "904": [{ type: "deathtouch" }], // Chaos Emperor Dragon - Envoy of the End
+  "905": [{ type: "piercing", value: 1 }], // Elemental HERO Flame Wingman
+  "906": [{ type: "recruit", monsterType: "Machine" }], // Cyber Dragon
+  "907": [{ type: "piercing", value: 2 }], // Cyber End Dragon
+  "908": [{ type: "spellproof" }, { type: "sturdy" }], // Stardust Dragon
+  "909": [{ type: "fury", value: 300, trigger: "kill" }], // Red Dragon Archfiend
+  "910": [{ type: "sturdy" }], // Number 39: Utopia
+  "911": [{ type: "dragon_slayer", value: 400 }], // Galaxy-Eyes Photon Dragon
+  "913": [{ type: "negate_traps" }, { type: "spellproof" }], // Raidraptor - Ultimate Falcon
+  "915": [{ type: "grave_power", value: 200, filterType: "Warrior" }], // Elemental HERO Divine Neos
+  "916": [{ type: "piercing", value: 2 }], // Rainbow Neos
+  "917": [{ type: "grave_power", value: 200 }], // Rainbow Dragon
+  "918": [{ type: "recruit", monsterType: "Beast" }], // Crystal Beast Ruby Carbuncle
+  "919": [{ type: "direct_strike" }], // Crystal Beast Amethyst Cat
+  "920": [{ type: "sturdy" }], // Crystal Beast Emerald Tortoise
+  "921": [{ type: "fury", value: 200, trigger: "turn" }], // Crystal Beast Topaz Tiger
+  "922": [{ type: "reflect", value: 50 }], // Crystal Beast Amber Mammoth
+  "923": [{ type: "aura", targetElement: "Wind", atk: 200, hp: 100 }], // Crystal Beast Cobalt Eagle
+  "924": [{ type: "recruit", monsterType: "Beast" }, { type: "sturdy" }], // Crystal Beast Sapphire Pegasus
+  "925": [{ type: "spellproof" }, { type: "grave_power", value: 150, filterType: "Beast" }], // Crystal Beast Rainbow Dragon
+  "926": [{ type: "deathtouch" }], // Valkyrie Erste
+  "927": [{ type: "piercing", value: 1 }], // Valkyrie Zweite
+  "928": [{ type: "grave_power", value: 200, filterType: "Fairy" }], // Valkyrie Dritte
+  "929": [{ type: "lifesteal", value: 50 }], // Valkyrie Vierte
+  "930": [{ type: "aura", targetType: "Fairy", atk: 200, hp: 0 }], // Valkyrie Funfte
+  "931": [{ type: "sturdy" }], // Valkyrie Sechste
+  "932": [{ type: "sturdy" }, { type: "fury", value: 200, trigger: "kill" }], // Valkyrie Brunhilde
+  "933": [{ type: "aura", targetType: "Fairy", atk: 300, hp: 200 }, { type: "recruit", monsterType: "Fairy" }], // Valkyrie Sigrun
+  "934": [{ type: "reflect", value: 50 }], // Valkyrie Erda
   "838": [{ type: "sturdy" }], // Rocket Warrior
   "800": [{ type: "sturdy" }], // Talons of Shurilane
   "362": [{ type: "sturdy" }], // Millennium Shield
@@ -290,8 +324,8 @@ export const CARD_EFFECTS = {
   "524": [{ type: "aura", targetElement: "Water", atk: 350, hp: 0 }],  // Star Boy
   "527": [{ type: "aura", targetElement: "Earth", atk: 350, hp: 0 }],  // Milus Radiant
   "609": [{ type: "aura", targetElement: "Wind", atk: 350, hp: 0 }],   // Bladefly
-  "492": [{ type: "aura", targetElement: "Neutral", atk: 300, hp: 0 }],// Hoshiningen
-  "628": [{ type: "aura", targetElement: "Neutral", atk: 300, hp: 0 }],// Witch's Apprentice
+  "492": [{ type: "aura", targetElement: "Light", atk: 300, hp: 0 }],// Hoshiningen
+  "628": [{ type: "aura", targetElement: "Dark", atk: 300, hp: 0 }],// Witch's Apprentice
   "083": [{ type: "aura", targetType: "Zombie", atk: 300, hp: 300 }],  // Castle of Dark Illusions
   "407": [{ type: "aura", targetType: "Machine", atk: 300, hp: 0 }],   // Machine King
   "762": [{ type: "aura", targetType: "Insect", atk: 300, hp: 0 }],    // Insect Queen

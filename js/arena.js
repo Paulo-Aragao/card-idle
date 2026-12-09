@@ -6,7 +6,8 @@
  * `sync(state)` (chamado após cada batida) atualiza números, pilhas e destaques sem recriar nós.
  */
 
-import { ELEMENT_INFO, FIELD_SPELLS } from "./cardData.js";
+import { ELEMENT_INFO, FIELD_SPELLS, hasElementalAdvantage, elementIcon } from "./cardData.js";
+import { RELICS, relicValue } from "./relicsData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
@@ -133,7 +134,7 @@ export class ArenaView {
         <div class="unit-flash"></div>
         <div class="kw-row">${kw}</div>
         <div class="equip-row"></div>
-        <span class="el-badge" title="${ELEMENT_INFO[card.element].label}">${ELEMENT_INFO[card.element].icon}</span>
+        <span class="el-badge">${elementIcon(card.element)}</span>
       </div>
       <div class="unit-name">${escapeHtml(card.name)}</div>
       <div class="unit-stats"><span class="unit-atk">⚔0</span><span class="unit-hp">♥0</span></div>
@@ -360,8 +361,7 @@ export class ArenaView {
   }
 
   hasAdv(a, b) {
-    const beats = { Fire: "Wind", Wind: "Earth", Earth: "Thunder", Thunder: "Water", Water: "Fire" };
-    return beats[a.card.element] === b.card.element;
+    return hasElementalAdvantage(a.card.element, b.card.element);
   }
 
   clearBoard() {
@@ -410,6 +410,10 @@ export class ArenaView {
         return this.onSynergy(ev, state);
       case "field_activate":
         return this.onFieldActivate(ev, state);
+      case "relics_ready":
+        return this.renderRelicBar(ev.side, ev.relics);
+      case "relic_proc":
+        return this.onRelicProc(ev, state);
       case "match_end":
         return this.onMatchEnd(ev, state);
       default:
@@ -431,6 +435,71 @@ export class ArenaView {
     const color = id ? FIELD_SPELLS[id]?.color : null;
     sideEl.classList.toggle("has-field", !!color);
     if (color) sideEl.style.setProperty("--field-color", color);
+  }
+
+  /** Ícones das relíquias equipadas (cabeçalho = rival, barra de momento = você). */
+  renderRelicBar(side, relics) {
+    const bar = this.$(`${side}-relics`);
+    if (!bar) return;
+    bar.innerHTML = relics
+      .map(({ id, level }) => {
+        const r = RELICS[id];
+        return `<span class="relic-pip" data-relic="${id}" style="--relic:${r.color}" title="${escapeHtml(`${r.name} (Nv ${level}): ${r.desc(relicValue(id, level))}`)}">${r.icon}</span>`;
+      })
+      .join("");
+  }
+
+  /**
+   * Disparo de relíquia: o ícone sempre pisca e o número sobe na unidade;
+   * o cartão de ativação aparece só na 1ª vez de cada relíquia no duelo (para não poluir).
+   */
+  onRelicProc(ev) {
+    const pip = this.$(`${ev.side}-relics`)?.querySelector(`[data-relic="${ev.relic}"]`);
+    if (pip) {
+      pip.classList.remove("proc");
+      void pip.offsetWidth;
+      pip.classList.add("proc");
+    }
+    sound.playRelic(ev.relic);
+    const unit = ev.uid != null ? this.units.get(ev.uid) : null;
+    if (unit && ev.pop) {
+      const c = this.at(unit.el);
+      popText(this.fxLayer, { x: c.x, y: c.top - 4 }, ev.pop, "relic", 0);
+    } else if (ev.pop) {
+      const zone = ev.lane != null ? this.zones[ev.side]?.[ev.lane] : null;
+      const c = zone ? this.at(zone) : this.at(this.mat);
+      popText(this.fxLayer, { x: c.x, y: c.y }, ev.pop, "relic", 0);
+    }
+    this.relicSeen = this.relicSeen || new Set();
+    const key = `${ev.side}-${ev.relic}`;
+    if (this.relicSeen.has(key)) return;
+    this.relicSeen.add(key);
+    this.relicCallout(ev);
+  }
+
+  relicCallout(ev) {
+    const r = RELICS[ev.relic];
+    if (!r) return;
+    const el = document.createElement("div");
+    el.className = `relic-callout side-${ev.side}`;
+    el.style.setProperty("--relic", r.color);
+    el.innerHTML = `
+      <span class="relic-callout-icon">${r.icon}</span>
+      <div class="callout-text">
+        <div class="callout-title">${escapeHtml(r.name)} <small>Nv ${ev.level}</small></div>
+        <div class="callout-line">${escapeHtml(ev.text || r.desc(relicValue(ev.relic, ev.level)))}</div>
+      </div>`;
+    this.fxLayer.appendChild(el);
+    if (!juice.reduced) {
+      const c = this.at(this.mat);
+      this.vfx.ring(c.x, ev.side === "player" ? this.mat.clientHeight * 0.75 : this.mat.clientHeight * 0.25, { color: r.color, maxR: 90, life: 0.6 });
+    }
+    const g = gsap();
+    const life = Math.max(t(1400), 900);
+    if (g) {
+      g.fromTo(el, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.18, ease: "back.out(2)" });
+      g.to(el, { opacity: 0, duration: 0.25, delay: life / 1000, onComplete: () => el.remove() });
+    } else setTimeout(() => el.remove(), life);
   }
 
   onFieldActivate(ev) {
@@ -465,6 +534,9 @@ export class ArenaView {
 
   onMatchStart(ev) {
     this.clearBoard();
+    this.relicSeen = new Set();
+    this.renderRelicBar("player", []);
+    this.renderRelicBar("enemy", []);
     const d = ev.duelist;
     const avatar = this.$("foe-avatar");
     avatar.textContent = d.avatar;
@@ -840,10 +912,11 @@ export class ArenaView {
     if (adv) {
       const [w, l] = adv === "player" ? [pI, eI] : [eI, pI];
       badge.className = "calc-badge";
-      badge.innerHTML = `${w.icon} vence ${l.icon} <span class="arrow">${adv === "player" ? "▲ você ataca primeiro" : "▼ rival ataca primeiro"}</span>`;
+      const verb = ev.opposed ? "mais forte que" : "vence";
+      badge.innerHTML = `${elementIcon(w.key, false)} ${verb} ${elementIcon(l.key, false)} <span class="arrow">${adv === "player" ? "▲ você ataca primeiro" : "▼ rival ataca primeiro"}</span>`;
     } else {
       badge.className = "calc-badge neutral";
-      badge.textContent = `${pI.icon} = ${eI.icon} golpes simultâneos`;
+      badge.innerHTML = `${elementIcon(pI.key, false)} = ${elementIcon(eI.key, false)} golpes simultâneos`;
     }
     const gem = this.at(this.gems[ev.lane]);
     badge.style.left = `${Math.round(gem.x)}px`;

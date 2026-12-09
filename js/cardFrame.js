@@ -2,7 +2,9 @@
  * Monta as cartas em pixel art: a ilustração 22×22 (recortada por build_art.py em art/atlas.png)
  * recebe uma moldura desenhada aqui, texel a texel, conforme o tipo NO JOGO:
  *   normal (amarela) · effect (laranja: qualquer monstro com keyword em effectsData.js)
- *   fusion (violeta) · ritual (azul) · spell (verde-água) · trap (magenta)
+ *   spell (verde-água) · trap (magenta)
+ * Fusão/Ritual do TCG não têm moldura própria por enquanto (viram Normal ou Efeito) para não
+ * sugerir uma mecânica que o jogo ainda não tem.
  * Faixa inferior: gema do elemento (esq.) e gema da raridade (dir.).
  * O resultado continua sendo um PNG 28×32, então todo o pipeline Perfect Pixel segue igual.
  */
@@ -17,8 +19,6 @@ const ART_Y = 3;
 export const FRAME_PALETTE = {
   normal: { base: "#d9a948", light: "#f6d988", dark: "#9a6a24", label: "Monstro Normal" },
   effect: { base: "#d0662a", light: "#f6a05a", dark: "#86340f", label: "Monstro de Efeito" },
-  fusion: { base: "#8e52c4", light: "#c690f2", dark: "#55267f", label: "Monstro de Fusão" },
-  ritual: { base: "#3f70d2", light: "#86b0fa", dark: "#223f94", label: "Monstro de Ritual" },
   spell: { base: "#1a9a82", light: "#5ad8b8", dark: "#0a5e4c", label: "Magia" },
   trap: { base: "#b23c88", light: "#ea7ac2", dark: "#6e1c56", label: "Armadilha" },
 };
@@ -28,6 +28,8 @@ const ELEMENT_GEM = {
   Wind: ["#b8f8b0", "#40c860", "#186830"],
   Earth: ["#e8c890", "#a87838", "#5c3c14"],
   Thunder: ["#fff8a0", "#f0c820", "#8c6c00"],
+  Light: ["#fffbe0", "#f2d24a", "#9c7a10"],
+  Dark: ["#e6b8ff", "#8a3cc8", "#3a0f5c"],
   Water: ["#a8e0ff", "#3890e8", "#14408c"],
   Neutral: ["#ffffff", "#c8c8e0", "#6c6c8c"],
   spell: ["#d8fff0", "#40d0a8", "#0c5c48"],
@@ -55,11 +57,7 @@ const INNER = "#28201c";
 /** Tipo de moldura que a carta usa no jogo. */
 export function frameTypeOf(card) {
   if (!card.isMonster) return card.category === "Trap" ? "trap" : "spell";
-  if (card.effects?.length) return "effect";
-  const ft = String(card.tcgFrame || "").toLowerCase();
-  if (ft.includes("fusion")) return "fusion";
-  if (ft.includes("ritual")) return "ritual";
-  return "normal";
+  return card.effects?.length ? "effect" : "normal";
 }
 
 function hexToRgb(hex) {

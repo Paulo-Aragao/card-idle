@@ -16,7 +16,8 @@
  * recruit, direct_strike, aura, negate_traps, spellproof, grave_power, dragon_slayer, equip_master.
  */
 
-import { hasElementalAdvantage, getWaveConfig, getDuelistInfo, TYPE_PT, fieldBonusFor } from "./cardData.js";
+import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT, fieldBonusFor } from "./cardData.js";
+import { RELICS, relicValue } from "./relicsData.js";
 
 const SYNERGY_BONUS = 200;
 const TURN_HARD_CAP = 250; // rede de segurança; as regras anti-empate já encerram muito antes
@@ -32,9 +33,15 @@ function shuffle(array, rng) {
   return arr;
 }
 
-function createSide(deckIds, rng, field = null) {
+function createSide(deckIds, rng, field = null, relics = []) {
+  const rel = {};
+  for (const r of relics || []) if (RELICS[r?.id] && r.level > 0) rel[r.id] = Math.min(3, r.level);
   return {
     deck: shuffle(deckIds, rng),
+    relics: rel, // { id: nível } — Relíquias do Milênio equipadas
+    eyeLeft: relicValue("eye", rel.eye || 0),
+    puzzleCount: 0,
+    rodStacks: 0,
     field, // Magia de Campo do slot próprio (ativa desde o início) ou null
     zones: [null, null, null],
     pendingRecruit: [null, null, null],
@@ -59,7 +66,7 @@ export class BattleEngine {
   // ==================== CICLO DE VIDA ====================
 
   /** @param {string|null} playerFieldId carta do slot de Campo do jogador (fora dos 30) */
-  startMatch(waveNumber, playerDeckIds, playerFieldId = null) {
+  startMatch(waveNumber, playerDeckIds, playerFieldId = null, playerRelics = []) {
     const waveCfg = getWaveConfig(waveNumber, this.cardDb.list);
     const duelist = getDuelistInfo(waveCfg.wave);
     this.state = {
@@ -75,8 +82,8 @@ export class BattleEngine {
       activeLane: null,
       result: null,
       stats: { player: { kills: 0, dmg: 0 }, enemy: { kills: 0, dmg: 0 } },
-      player: createSide(playerDeckIds, this.rng, this.fieldCard(playerFieldId)),
-      enemy: createSide(waveCfg.deckIds, this.rng, this.fieldCard(waveCfg.fieldId)),
+      player: createSide(playerDeckIds, this.rng, this.fieldCard(playerFieldId), playerRelics),
+      enemy: createSide(waveCfg.deckIds, this.rng, this.fieldCard(waveCfg.fieldId), waveCfg.relics || []),
     };
     this.emit({
       type: "match_start",
@@ -85,6 +92,10 @@ export class BattleEngine {
       text: `Fase ${duelist.wave}: duelo contra ${duelist.name} (+${waveCfg.reward} DP).`,
     });
     let delay = 600;
+    for (const side of ["player", "enemy"]) {
+      const list = Object.entries(this.state[side].relics).map(([id, level]) => ({ id, level }));
+      if (list.length) this.emit({ type: "relics_ready", side, relics: list });
+    }
     for (const side of ["player", "enemy"]) {
       const field = this.state[side].field;
       if (!field) continue;
@@ -103,6 +114,23 @@ export class BattleEngine {
       delay += 700;
     }
     return delay;
+  }
+
+  relicLevel(sideKey, id) {
+    return this.state?.[sideKey]?.relics?.[id] || 0;
+  }
+
+  /** Disparo de relíquia: a UI pisca o ícone e mostra o cartão na 1ª vez do duelo. */
+  emitRelic(sideKey, id, extra = {}) {
+    const r = RELICS[id];
+    const level = this.relicLevel(sideKey, id);
+    this.emit({ type: "relic_proc", side: sideKey, relic: id, level, name: r.name, icon: r.icon, ...extra });
+  }
+
+  /** Enigma: elementos diferentes entre os monstros do lado (conta só a partir de 2). */
+  puzzleElements(sideKey) {
+    const els = new Set(this.state[sideKey].zones.filter(Boolean).map((m) => m.card.element));
+    return els.size >= 2 ? Math.min(3, els.size) : 0;
   }
 
   fieldCard(id) {
@@ -185,6 +213,9 @@ export class BattleEngine {
       const fb = fieldBonusFor(own.field, mon.card);
       fieldAtk = fb.atk;
       fieldHp = fb.hp;
+      if (own.rodStacks) fieldAtk += own.rodStacks * relicValue("rod", own.relics.rod);
+      const pz = own.relics.puzzle;
+      if (pz) fieldAtk += this.puzzleElements(mon.sideKey) * relicValue("puzzle", pz);
 
       for (const ally of own.zones) {
         if (!ally) continue;
@@ -251,7 +282,17 @@ export class BattleEngine {
       if (c?.isMonster) side.graveyardMonsters.push(c);
       if (c) cards.push(c);
     }
-    if (cards.length) this.emit({ type: "mill", side: sideKey, count: cards.length, cards });
+    if (cards.length) {
+      this.emit({ type: "mill", side: sideKey, count: cards.length, cards });
+      const thief = OTHER[sideKey];
+      const keyLv = this.relicLevel(thief, "key");
+      const allies = keyLv ? this.living(thief) : [];
+      if (allies.length) {
+        const v = relicValue("key", keyLv) * cards.length;
+        for (const a of allies) a.mon.bonusAtk += v;
+        this.emitRelic(thief, "key", { lane: allies[0].lane, uid: allies[0].mon.uid, pop: `🗝️ +${v}`, text: `🗝️ Chave do Milênio: ${cards.length} carta(s) descartada(s), seus monstros ganham +${v} ATK.` });
+      }
+    }
     return cards;
   }
 
@@ -345,6 +386,14 @@ export class BattleEngine {
         bestCount = n;
       }
     }
+    if (side.relics.puzzle) {
+      const n = this.puzzleElements(sideKey);
+      if (n > side.puzzleCount) {
+        const v = relicValue("puzzle", side.relics.puzzle);
+        this.emitRelic(sideKey, "puzzle", { pop: `🔺 +${n * v}`, text: `🔺 Enigma do Milênio: ${n} elementos em campo, +${n * v} ATK para todos.` });
+      }
+      side.puzzleCount = n;
+    }
     const prev = side.synergyType;
     side.synergyType = bestType;
     side.synergyTypePt = bestType ? TYPE_PT[bestType] || bestType : null;
@@ -394,6 +443,12 @@ export class BattleEngine {
     const extraInf = sideKey === "enemy" ? this.state.infiniteBonus : 0;
     const who = sideKey === "player" ? "Sua" : "Do oponente:";
 
+    if (opp.eyeLeft > 0) {
+      opp.eyeLeft--;
+      own.graveyard++;
+      this.emitRelic(oppKey, "eye", { card, pop: "👁️ ANULADA", text: `👁️ Olho do Milênio previu e anulou ${isTrap ? "a armadilha" : "a magia"} ${card.name}.` });
+      return;
+    }
     if (isTrap) {
       const jinzo = this.living(oppKey).find((s) => this.hasEffect(s.mon, "negate_traps"));
       if (jinzo) {
@@ -689,6 +744,43 @@ export class BattleEngine {
     return 260;
   }
 
+  /** Balança: bônus de HP se o deck do lado tem menos cartas que o do rival. */
+  scaleBonus(sideKey) {
+    this.lastScale = 0;
+    const lv = this.relicLevel(sideKey, "scale");
+    if (!lv) return 0;
+    const s = this.state;
+    if (s[sideKey].deck.length >= s[OTHER[sideKey]].deck.length) return 0;
+    this.lastScale = relicValue("scale", lv);
+    return this.lastScale;
+  }
+
+  /** Colar: traz para o topo o monstro com vantagem elemental sobre o rival da zona. */
+  necklaceForesee(sideKey, lane) {
+    const lv = this.relicLevel(sideKey, "necklace");
+    if (!lv) return;
+    const side = this.state[sideKey];
+    const foe = this.state[OTHER[sideKey]].zones[lane];
+    if (!foe) return;
+    const top = this.cardDb.byId.get(side.deck[0]);
+    // só substitui um monstro sem vantagem (nunca empurra magias/armadilhas para baixo)
+    if (!top?.isMonster || hasElementalAdvantage(top.element, foe.card.element)) return;
+    const n = Math.min(relicValue("necklace", lv), side.deck.length);
+    let pick = -1;
+    for (let i = 1; i < n; i++) {
+      const c = this.cardDb.byId.get(side.deck[i]);
+      if (c?.isMonster && hasElementalAdvantage(c.element, foe.card.element) && c.power >= top.power * 0.75) {
+        pick = i;
+        break;
+      }
+    }
+    if (pick <= 0) return;
+    const [id] = side.deck.splice(pick, 1);
+    side.deck.unshift(id);
+    const c = this.cardDb.byId.get(id);
+    this.emitRelic(sideKey, "necklace", { lane, card: c, pop: "📿 previsto", text: `📿 Colar do Milênio previu ${c.name}, com vantagem sobre ${foe.card.name}.` });
+  }
+
   /** Uma ação de compra por batida (legibilidade). Jogador primeiro, depois oponente. */
   stepDraw() {
     const s = this.state;
@@ -709,7 +801,8 @@ export class BattleEngine {
           const card = side.pendingRecruit[lane];
           side.pendingRecruit[lane] = null;
           const q = takeQueue();
-          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf, q.equips);
+          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf + this.scaleBonus(sideKey), q.equips);
+          mon.scaleHp = this.lastScale;
           side.zones[lane] = mon;
           this.emit({
             type: "summon",
@@ -725,12 +818,14 @@ export class BattleEngine {
         }
 
         if (!side.deck.length) continue;
+        this.necklaceForesee(sideKey, lane);
         const card = this.cardDb.byId.get(side.deck.shift());
         if (!card) return 100;
 
         if (card.isMonster) {
           const q = takeQueue();
-          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf, q.equips);
+          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf + this.scaleBonus(sideKey), q.equips);
+          mon.scaleHp = this.lastScale;
           side.zones[lane] = mon;
           this.emit({
             type: "summon",
@@ -743,6 +838,7 @@ export class BattleEngine {
             text: `${sideKey === "player" ? "Você invocou" : "Oponente invocou"} ${card.name} (${card.atk}/${card.hp}).`,
           });
           this.recalcSynergy(sideKey);
+          if (mon.scaleHp) this.emitRelic(sideKey, "scale", { lane, uid: mon.uid, pop: `⚖️ +${mon.scaleHp} HP`, text: `⚖️ Balança do Milênio: ${card.name} entrou com +${mon.scaleHp} HP (deck em desvantagem).` });
           return 340;
         }
 
@@ -772,13 +868,22 @@ export class BattleEngine {
       }
       s.activeLane = s.lane;
       if (p && e) {
-        const pAdv = hasElementalAdvantage(p.card.element, e.card.element);
-        const eAdv = hasElementalAdvantage(e.card.element, p.card.element);
+        let pAdv = hasElementalAdvantage(p.card.element, e.card.element);
+        let eAdv = hasElementalAdvantage(e.card.element, p.card.element);
+        const opposed = isOpposed(p.card.element, e.card.element);
+        if (opposed) {
+          // Luz × Trevas: o mais forte (ATK atual) golpeia primeiro; empate = simultâneo
+          const pa = this.getStats(p).atk;
+          const ea = this.getStats(e).atk;
+          pAdv = pa > ea;
+          eAdv = ea > pa;
+        }
         s.advantageSide = pAdv ? "player" : eAdv ? "enemy" : null;
         this.emit({
           type: "combat_calc",
           lane: s.lane,
           advantageSide: s.advantageSide,
+          opposed,
           player: { uid: p.uid, card: p.card, ...this.getStats(p) },
           enemy: { uid: e.uid, card: e.card, ...this.getStats(e) },
         });
@@ -875,7 +980,13 @@ export class BattleEngine {
       return;
     }
 
-    const atk = this.getStats(attacker).atk;
+    let atk = this.getStats(attacker).atk;
+    const ringLv = this.relicLevel(attackerSide, "ring");
+    let ringed = false;
+    if (ringLv && this.strongest(defenderSide)?.mon === defender) {
+      atk = Math.round(atk * (1 + relicValue("ring", ringLv) / 100));
+      ringed = true;
+    }
     const hpBefore = this.getStats(defender).hp;
     const deathtouch = this.hasEffect(attacker, "deathtouch");
     const hit = this.applyDamage(defender, atk, { deathtouch });
@@ -894,6 +1005,7 @@ export class BattleEngine {
       hpAfter: this.getStats(defender).hp,
       maxHp: this.getStats(defender).maxHp,
     });
+    if (ringed) this.emitRelic(attackerSide, "ring", { lane, uid: attacker.uid, pop: `⭕ +${relicValue("ring", ringLv)}%`, text: `⭕ Anel do Milênio: golpe no mais forte (+${relicValue("ring", ringLv)}%).` });
 
     if (hit.sturdy) {
       this.emit({ type: "keyword", keyword: "sturdy", side: defenderSide, lane, uid: defender.uid, pop: "🛡️ 1 HP", text: `🛡️ ${defender.card.name} resistiu com 1 HP.` });
@@ -929,6 +1041,13 @@ export class BattleEngine {
     }
 
     if (hit.died) {
+      const rodLv = this.relicLevel(attackerSide, "rod");
+      if (rodLv) {
+        const own = s[attackerSide];
+        own.rodStacks++;
+        const total = own.rodStacks * relicValue("rod", rodLv);
+        this.emitRelic(attackerSide, "rod", { lane, uid: attacker.uid, stacks: own.rodStacks, pop: `🪄 +${total}`, text: `🪄 Cetro do Milênio: ${own.rodStacks} abate(s), seus monstros têm +${total} ATK.` });
+      }
       const pierce = this.getEffect(attacker, "piercing");
       if (pierce) {
         const milled = this.millDeck(defenderSide, pierce.value || 1);

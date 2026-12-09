@@ -4,7 +4,7 @@
  * Nada aqui roda em tick de combate: só re-renderiza quando a coleção/aba muda.
  */
 
-import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, autoBuildDeck, autoPickField, fieldBonusFor, TYPE_PT } from "./cardData.js";
+import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, autoBuildDeck, autoPickField, fieldBonusFor, TYPE_PT, elementIcon, typeIcon, categoryIcon } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
 import { rarityIcon } from "./cardFrame.js";
@@ -14,6 +14,7 @@ const gsap = () => window.gsap || null;
 const DECK_SIZE = 30;
 const MAX_COPIES = 3;
 const DEX_PAGE = 60;
+const ELEMENT_ORDER = ["Fire", "Water", "Wind", "Earth", "Thunder", "Light", "Dark"];
 const CAT_PT = { Monster: "Monstro", Magic: "Magia", Trap: "Armadilha" };
 const kindOrder = (c) => (c.isMonster ? 0 : c.isField ? 2 : c.category === "Magic" ? 1 : 3);
 const SORTERS = {
@@ -49,35 +50,56 @@ export class CollectionView {
     // ---- Deck: busca em lista (direita) ----
     ["pool-search", "pool-cat", "pool-el", "pool-sort"].forEach((id) => this.$(id).addEventListener("input", () => this.renderPool()));
     const pool = this.$("pool");
+    // esquerdo = detalhes (como no resto do jogo) · direito = pôr no deck
     pool.addEventListener("click", (e) => {
       const row = e.target.closest(".s-row");
-      if (row) this.addToDraft(row.dataset.id, row);
+      if (row) this.inspect(row.dataset.id);
+    });
+    pool.addEventListener("contextmenu", (e) => {
+      const row = e.target.closest(".s-row");
+      if (!row) return;
+      e.preventDefault();
+      this.addToDraft(row.dataset.id, row);
+    });
+    pool.addEventListener("keydown", (e) => {
+      const row = e.target.closest(".s-row");
+      if (!row) return;
+      if (e.key === "Enter") this.inspect(row.dataset.id);
+      else if (e.key === "+" || e.key === " ") {
+        e.preventDefault();
+        this.addToDraft(row.dataset.id, row);
+      }
     });
     // ---- Deck: grid (esquerda) ----
     const grid = this.$("deck-grid");
+    // esquerdo = detalhes · direito = tirar do deck
     grid.addEventListener("click", (e) => {
       const slot = e.target.closest(".d-slot[data-id]");
-      if (slot) this.removeFromDraft(slot.dataset.id);
+      if (slot) this.inspect(slot.dataset.id);
     });
-    this.$("deck-field").addEventListener("click", () => this.setField(null));
-    // detalhes: botão direito ou do meio (roda) em qualquer carta do deckbuilder
+    grid.addEventListener("contextmenu", (e) => {
+      const slot = e.target.closest(".d-slot[data-id]");
+      if (!slot) return;
+      e.preventDefault();
+      this.removeFromDraft(slot.dataset.id);
+    });
+    grid.addEventListener("keydown", (e) => {
+      const slot = e.target.closest(".d-slot[data-id]");
+      if (slot && (e.key === "Delete" || e.key === "Backspace" || e.key === "-")) {
+        e.preventDefault();
+        this.removeFromDraft(slot.dataset.id);
+      }
+    });
+    const fslot = this.$("deck-field");
+    fslot.addEventListener("click", () => fslot.dataset.id && this.inspect(fslot.dataset.id));
+    fslot.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      this.setField(null);
+    });
     const deckPanel = this.$("panel-deck");
     const idAt = (e) => e.target.closest("[data-id]")?.dataset.id || null;
-    deckPanel.addEventListener("contextmenu", (e) => {
-      const id = idAt(e);
-      if (!id) return;
-      e.preventDefault();
-      this.inspect(id);
-    });
-    deckPanel.addEventListener("mousedown", (e) => {
-      if (e.button === 1 && idAt(e)) e.preventDefault(); // evita o autoscroll do botão do meio
-    });
-    deckPanel.addEventListener("auxclick", (e) => {
-      const id = idAt(e);
-      if (e.button !== 1 || !id) return;
-      e.preventDefault();
-      this.inspect(id);
-    });
+    // nenhum menu do navegador sobre cartas do deck editor
+    deckPanel.addEventListener("contextmenu", (e) => idAt(e) && e.preventDefault());
     // prévia ao passar o mouse / focar
     const preview = (e) => {
       const id = idAt(e);
@@ -181,7 +203,7 @@ export class CollectionView {
     const owned = this.app.save.collection[id] || 0;
     const counts = this.draftCounts();
     const inDeck = counts[id] || 0;
-    if (this.draft.length >= DECK_SIZE) return this.denied("O deck já tem 30 cartas. Clique numa carta do deck para tirá-la.");
+    if (this.draft.length >= DECK_SIZE) return this.denied("O deck já tem 30 cartas. Botão direito numa carta do deck para tirá-la.");
     if (inDeck >= MAX_COPIES) return this.denied("Máximo de 3 cópias por carta.");
     if (inDeck >= owned) return this.denied("Você não tem mais cópias desta carta.");
     this.draft.push(id);
@@ -312,12 +334,12 @@ export class CollectionView {
       fslot.dataset.id = field.id;
       fslot.dataset.from = "deck";
       fslot.draggable = true;
-      fslot.title = `${field.name}: clique para tirar`;
+      fslot.title = `${field.name}: clique para detalhes, botão direito para tirar`;
       fslot.innerHTML = `<img class="card-sprite" src="${field.image}" alt="${escapeHtml(field.name)}" draggable="false" />`;
     } else {
       delete fslot.dataset.id;
       fslot.draggable = false;
-      fslot.title = "Sem Magia de Campo: clique numa carta de Campo da lista (filtro Campo)";
+      fslot.title = "Sem Magia de Campo: botão direito numa carta de Campo da lista (filtro Campo)";
       fslot.innerHTML = `<span>🌍</span>`;
     }
 
@@ -340,25 +362,37 @@ export class CollectionView {
         if (c.effects.length) fx += q;
         if (field && fieldBonusFor(field, c).atk > 0) boosted += q;
         els[c.element] = (els[c.element] || 0) + q;
-        types[c.monsterTypePt] = (types[c.monsterTypePt] || 0) + q;
+        const tk = c.monsterType;
+        types[tk] = (types[tk] || 0) + q;
       } else if (c.category === "Trap") traps += q;
       else spells += q;
     }
-    const topType = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
-    const elChips = Object.entries(els)
-      .sort((a, b) => b[1] - a[1])
-      .map(([el, q]) => `<span class="chip" title="${ELEMENT_INFO[el]?.label || el}">${ELEMENT_INFO[el]?.icon || ""} <b>${q}</b></span>`)
-      .join("");
+    const topRaw = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
+    const topType = topRaw ? [{ key: topRaw[0], pt: TYPE_PT[topRaw[0]] || topRaw[0] }, topRaw[1]] : null;
+    // layout fixo: sempre os mesmos blocos e os 7 elementos na mesma ordem (zerados ficam apagados)
+    const elCells = ELEMENT_ORDER.map(
+      (el) => `<span class="da-el${els[el] ? "" : " zero"}" title="${ELEMENT_INFO[el].label}: ${els[el] || 0}">${elementIcon(el, false)}<b>${els[el] || 0}</b></span>`
+    ).join("");
+    const avg = (v) => (mons ? Math.round(v / mons) : 0);
     this.$("deck-analytics").innerHTML = `
-      <span class="chip">Monstros <b>${mons}</b></span>
-      <span class="chip">Magias <b>${spells}</b></span>
-      <span class="chip">Armadilhas <b>${traps}</b></span>
-      <span class="chip" title="Média dos monstros">ATK médio <b>${mons ? Math.round(atk / mons) : 0}</b></span>
-      <span class="chip" title="Média dos monstros">HP médio <b>${mons ? Math.round(hp / mons) : 0}</b></span>
-      <span class="chip" title="Monstros com keyword">Com efeito <b>${fx}</b></span>
-      ${topType ? `<span class="chip" title="Três ou mais monstros do mesmo tipo em campo ativam sinergia">Tipo principal <b>${escapeHtml(topType[0])} ×${topType[1]}</b></span>` : ""}
-      ${field ? `<span class="chip chip-field" title="Monstros do deck que o campo fortalece">🌍 ${escapeHtml(field.name)} fortalece <b>${boosted}</b></span>` : ""}
-      ${elChips}`;
+      <div class="da-group" aria-label="Composição">
+        <span class="da-cell" title="Monstros"><img class="px-icon" src="ui/icons/deck-monster.png" alt="" /><b>${mons}</b></span>
+        <span class="da-cell" title="Magias"><img class="px-icon" src="ui/icons/attr-spell.png" alt="" /><b>${spells}</b></span>
+        <span class="da-cell" title="Armadilhas"><img class="px-icon" src="ui/icons/attr-trap.png" alt="" /><b>${traps}</b></span>
+      </div>
+      <div class="da-group" aria-label="Média dos monstros">
+        <span class="da-cell" title="ATK médio dos monstros">ATK <b>${avg(atk)}</b></span>
+        <span class="da-cell" title="HP médio dos monstros">HP <b>${avg(hp)}</b></span>
+        <span class="da-cell" title="Monstros com efeito (keyword)">Efeito <b>${fx}</b></span>
+      </div>
+      <div class="da-group da-els" aria-label="Elementos">${elCells}</div>
+      <div class="da-group da-type" title="${topType ? "Tipo com mais monstros: 3 do mesmo tipo em campo ativam sinergia" : ""}">
+        ${topType ? `${typeIcon(topType[0].key)}<span class="da-ellip">${escapeHtml(topType[0].pt)}</span><b>×${topType[1]}</b>` : `<span class="muted">Sem monstros</span>`}
+      </div>
+      <div class="da-group da-field" title="${field ? `${escapeHtml(field.name)}: fortalece ${boosted} monstro(s) do deck` : "Sem Magia de Campo"}">
+        <img class="px-icon" src="ui/icons/st-field.png" alt="Campo" />
+        ${field ? `<span class="da-ellip">${escapeHtml(field.name)}</span><b>+${boosted}</b>` : `<span class="muted">Sem campo</span>`}
+      </div>`;
   }
 
   /** Painel de detalhes da carta sob o mouse (estilo deck editor). */
@@ -370,6 +404,7 @@ export class CollectionView {
       el.innerHTML = `<p class="empty-note">Passe o mouse numa carta para ver os detalhes.</p>`;
       return;
     }
+    // tamanho fixo (CSS): trocar de carta nunca empurra o grid do deck
     const kws = c.isMonster
       ? c.effects.map((eff) => {
           const meta = KEYWORD_META[eff.type];
@@ -392,10 +427,10 @@ export class CollectionView {
         <div class="pv-tags">
           ${rarityIcon(c.rarity, c.rarityInfo.label)}
           <span class="chip frame-chip frame-${c.frame || "normal"}">${c.frameInfo?.label || CAT_PT[c.category]}</span>
-          ${c.isMonster ? `<span class="chip">${c.elementInfo?.icon || ""} ${escapeHtml(c.monsterTypePt)}</span>` : ""}
+          ${c.isMonster ? `<span class="chip chip-ic">${elementIcon(c.element)}${typeIcon(c.monsterType)} ${escapeHtml(c.monsterTypePt)}</span>` : `<span class="chip chip-ic">${categoryIcon(c)}</span>`}
           ${fieldNote}
         </div>
-        ${c.isMonster ? `<div class="pv-stats"><span>ATK <b>${c.atk}</b></span><span>HP <b>${c.hp}</b></span>${c.level ? `<span>Nv <b>${c.level}</b></span>` : ""}</div>` : ""}
+        <div class="pv-stats">${c.isMonster ? `<span>ATK <b>${c.atk}</b></span><span>HP <b>${c.hp}</b></span>${c.level ? `<span class="pv-lv"><img class="px-lv" src="ui/icons/lv-level.png" alt="Nível" /><b>${c.level}</b></span>` : ""}` : `<span>${escapeHtml(c.spellProfile?.badge || CAT_PT[c.category])}</span>`}</div>
         <ul class="pv-kw">${kws.join("") || `<li class="muted">Sem efeito: só atributos.</li>`}</ul>
         <div class="pv-own">No deck ${inDeck} · você tem ${owned}</div>
       </div>`;
@@ -423,14 +458,14 @@ export class CollectionView {
           const used = c.isField ? (field === c.id ? 1 : 0) : counts[c.id] || 0;
           const left = c.isField ? (field === c.id ? 0 : 1) : owned - used;
           const sub = c.isMonster
-            ? `${c.atk}/${c.hp} · ${escapeHtml(c.monsterTypePt)}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
+            ? `${elementIcon(c.element)}${typeIcon(c.monsterType)} ${c.atk}/${c.hp}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
             : c.isField
-              ? `Campo · ${c.spellProfile.boost.map((t) => TYPE_PT[t] || t).join(", ")}`
-              : escapeHtml(c.spellProfile?.badge || CAT_PT[c.category]);
+              ? `${categoryIcon(c)} ${c.spellProfile.boost.map((t) => TYPE_PT[t] || t).join(", ")}`
+              : `${categoryIcon(c)} ${escapeHtml(c.spellProfile?.badge || CAT_PT[c.category])}`;
           return `
             <li class="s-row r-edge-${c.rarity}${left <= 0 ? " maxed" : ""}" data-id="${c.id}" data-from="pool" draggable="true" tabindex="0"
-                title="Clique para pôr no ${c.isField ? "slot de Campo" : "deck"} · botão direito ou do meio para detalhes">
-              <img class="card-sprite" src="${c.image}" alt="" loading="lazy" draggable="false" />
+                title="Clique para detalhes · botão direito para pôr no ${c.isField ? "slot de Campo" : "deck"}">
+              <span class="s-art"><img class="card-sprite" src="${c.image}" alt="" loading="lazy" draggable="false" /></span>
               <span class="s-main"><b>${escapeHtml(c.name)}</b><small>${sub}</small></span>
               <span class="s-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
               <span class="s-qty" title="No deck / disponíveis">${used}/${owned}</span>
@@ -496,7 +531,7 @@ export class CollectionView {
             <button class="tile rar-${c.rarity}${qty ? "" : " locked"}${isNew ? " is-new" : ""}" data-id="${c.id}" title="${qty ? escapeHtml(c.name) : "Ainda não obtida"}">
               <span class="tile-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
               ${qty ? `<span class="tile-qty">×${qty}</span>` : ""}
-              <img class="card-sprite" src="${c.image}" alt="" loading="lazy" />
+              <span class="tile-art"><img class="card-sprite" src="${c.image}" alt="" loading="lazy" /></span>
               <span class="tile-name">${qty ? escapeHtml(c.name) : "???"}</span>
               <span class="tile-num">#${c.id}</span>
             </button>`;
@@ -544,9 +579,11 @@ export class CollectionView {
 
     const tags = [`<span class="chip">#${c.id}</span>`, `<span class="chip frame-chip frame-${c.frame || "normal"}">${c.frameInfo?.label || CAT_PT[c.category]}</span>`];
     if (c.isMonster) {
-      tags.push(`<span class="chip">${c.elementInfo?.icon || ""} ${c.elementInfo?.label || c.element}</span>`);
-      tags.push(`<span class="chip">${escapeHtml(c.monsterTypePt)}</span>`);
-      if (c.level) tags.push(`<span class="chip">Nível ${c.level}</span>`);
+      tags.push(`<span class="chip chip-ic">${elementIcon(c.element)} ${c.elementInfo?.label || c.element}</span>`);
+      tags.push(`<span class="chip chip-ic">${typeIcon(c.monsterType)} ${escapeHtml(c.monsterTypePt)}</span>`);
+      if (c.level) tags.push(`<span class="chip chip-ic"><img class="px-lv" src="ui/icons/lv-level.png" alt="" /> Nível ${c.level}</span>`);
+    } else {
+      tags.push(`<span class="chip chip-ic">${categoryIcon(c)} ${CAT_PT[c.category]}</span>`);
     }
     this.$("inspect-tags").innerHTML = tags.join("");
 
@@ -560,10 +597,12 @@ export class CollectionView {
         : [];
     this.$("inspect-kw").innerHTML = kws.join("");
 
-    const beats = c.isMonster && ELEMENT_BEATS[c.element] ? ELEMENT_INFO[ELEMENT_BEATS[c.element]] : null;
+    const beatsEl = c.isMonster ? ELEMENT_BEATS[c.element] || ELEMENT_OPPOSED[c.element] : null;
+    const beats = beatsEl ? ELEMENT_INFO[beatsEl] : null;
+    const beatsNote = ELEMENT_OPPOSED[c.element] ? " <small>(se tiver mais ATK)</small>" : "";
     this.$("inspect-stats").innerHTML = c.isMonster
       ? `<dt>ATK</dt><dd>${c.atk}</dd><dt>HP</dt><dd>${c.hp}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
-         <dt>Poder</dt><dd>${c.power}</dd><dt>Vence</dt><dd>${beats ? `${beats.icon} ${beats.label}` : "—"}</dd>`
+         <dt>Poder</dt><dd>${c.power}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>`
       : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
     this.renderInspectActions();
 

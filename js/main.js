@@ -3,7 +3,8 @@
  * e cuida da economia (DP, Pó estelar, desbloqueio de fases, ganhos offline).
  */
 
-import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField } from "./cardData.js";
+import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField, CAMPAIGN_LENGTH } from "./cardData.js";
+import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
 import { BattleEngine, BattleClock } from "./battleEngine.js";
 import { loadSave, persistSave, resetStoredSave, importSaveFromBase64 } from "./storage.js";
 import { ArenaVFX } from "./vfx.js";
@@ -11,6 +12,7 @@ import { ArenaView } from "./arena.js";
 import { BoosterShop } from "./boosters.js";
 import { CollectionView } from "./collection.js";
 import { GameUI } from "./ui.js";
+import { RelicView } from "./relics.js";
 import { buildCardImages } from "./cardFrame.js";
 import { sound } from "./sound.js";
 import { initPerfectPixel, getCell } from "./pixel.js";
@@ -65,6 +67,7 @@ class SacredCardsIdleApp {
     this.ui = new GameUI(this);
     this.collection = new CollectionView(this);
     this.boosters = new BoosterShop(this);
+    this.relics = new RelicView(this);
 
     this.applySettings();
     this.setSpeed(this.save.speed, true);
@@ -135,9 +138,35 @@ class SacredCardsIdleApp {
   startMatch() {
     this.clock.clear();
     this.ui.clearLog();
-    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck, this.save.field);
+    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck, this.save.field, this.equippedRelics());
     this.arena.sync(this.engine.state);
     if (!this.paused) this.clock.start(delay);
+  }
+
+  // ==================== RELÍQUIAS ====================
+
+  relicSlots() {
+    return relicSlotsFor(this.save.maxUnlockedWave - 1);
+  }
+
+  equippedRelics() {
+    const r = this.save.relics;
+    return r.equipped.slice(0, this.relicSlots()).map((id) => ({ id, level: r.owned[id] || 1 }));
+  }
+
+  /** 1ª vitória contra o duelista da relíquia + Fragmentos no Torneio Infinito. */
+  grantRelicRewards(wave) {
+    const r = this.save.relics;
+    const msgs = [];
+    const id = RELIC_REWARDS[wave];
+    if (id && !r.owned[id]) {
+      r.owned[id] = 1;
+      if (r.equipped.length < this.relicSlots()) r.equipped.push(id);
+      msgs.push({ relic: id });
+    }
+    const frags = fragmentsForWin(wave, CAMPAIGN_LENGTH);
+    if (frags) r.fragments += frags;
+    return { msgs, frags };
   }
 
   /** Clique na campanha: troca de duelista na hora. */
@@ -161,6 +190,7 @@ class SacredCardsIdleApp {
 
   onMatchResult(ev) {
     const s = this.save;
+    const slotsBefore = this.relicSlots();
     s.dp += ev.earnedDp;
     s.stats.kills += ev.stats?.player?.kills || 0;
     if (ev.won) {
@@ -173,6 +203,12 @@ class SacredCardsIdleApp {
         setTimeout(() => this.ui.toast(`${next.avatar} ${next.name} quer duelar! Fase ${next.wave} liberada.`, "good"), t(1600));
       }
       if (s.autoAdvance && ev.wave === s.currentWave) s.currentWave = Math.min(s.maxUnlockedWave, ev.wave + 1);
+      const reward = this.grantRelicRewards(ev.wave);
+      const slotsNow = this.relicSlots();
+      for (const m of reward.msgs) setTimeout(() => this.ui.relicUnlocked(RELICS[m.relic]), t(2200));
+      if (slotsNow > slotsBefore && !reward.msgs.length) setTimeout(() => this.ui.toast(`Novo slot de Relíquia liberado (${slotsNow}/3)!`, "good"), t(2200));
+      if (reward.frags) setTimeout(() => this.ui.toast(`+${reward.frags} Fragmento(s) do Milênio`, "good"), t(1800));
+      this.relics?.render();
     } else {
       s.totalLosses++;
       s.winStreak = 0;

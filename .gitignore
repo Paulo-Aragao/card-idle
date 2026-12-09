@@ -9,3 +9,6 @@ desktop.ini
 .vscode/
 .idea/
 *.log
+
+# Saves exportados (dados do jogador)
+save_*.txt

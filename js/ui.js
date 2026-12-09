@@ -94,6 +94,14 @@ export class GameUI {
     toast(this.$("toasts"), text, kind);
   }
 
+  /** Relíquia nova: toast especial + som + ponto na aba. */
+  relicUnlocked(relic) {
+    sound.playRelicUnlock();
+    toast(this.$("toasts"), `${relic.icon} Você obteve o ${relic.name}! Equipe na aba Relíquias.`, "relic");
+    this.$("relic-dot")?.classList.remove("hidden");
+    if (this.activeTab === "relics") this.app.relics.render();
+  }
+
   // ==================== HUD ====================
 
   renderHud(animate = true) {
@@ -158,6 +166,7 @@ export class GameUI {
     if (tab === "dex") this.app.collection.renderDex();
     if (tab === "shop") this.app.boosters.render();
     if (tab === "duel") this.renderCampaign();
+    if (tab === "relics") this.app.relics.render();
     const panel = this.$(`panel-${tab}`);
     const g = gsap();
     if (g && !this.app.reducedMotion()) g.fromTo(panel, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.18, onComplete: () => settle(panel, "transform,opacity") });
@@ -220,6 +229,7 @@ export class GameUI {
     while (log.children.length > LOG_MAX) log.lastChild.remove();
 
     if (ev.type === "turn_start" || ev.type === "strike") return; // ticker só com o que importa
+    if (ev.type === "relic_proc" && ["ring", "rod", "key", "puzzle", "scale"].includes(ev.relic)) return; // frequentes: só no registro
     const tick = document.createElement("li");
     tick.textContent = ev.text;
     const ticker = this.$("ticker");

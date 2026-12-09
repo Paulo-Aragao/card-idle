@@ -70,6 +70,7 @@
               <div class="foe-name" id="foe-name">Tristan Taylor</div>
               <div class="foe-sub"><span id="foe-title">Brigão de rua</span> <span class="foe-wave" id="foe-wave">Fase 1</span></div>
             </div>
+            <div class="relic-bar" id="enemy-relics" aria-label="Relíquias do oponente"></div>
           </div>
           <div class="turn-box">
             <span class="turn-label" id="turn-label">Turno 1</span>
@@ -135,6 +136,7 @@
         </div>
 
         <div class="momentum" title="Quem está na frente (cartas no deck + monstros em campo)">
+          <div class="relic-bar" id="player-relics" aria-label="Suas relíquias"></div>
           <span class="momentum-label">Você</span>
           <div class="momentum-track"><i id="momentum-fill"></i></div>
           <span class="momentum-label">Rival</span>
@@ -150,6 +152,7 @@
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-shop" data-tab="shop">Boosters <span class="tab-dot hidden" id="shop-dot"></span></button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-deck" data-tab="deck">Deck</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-dex" data-tab="dex">Dex <span class="tab-count hidden" id="dex-new-count"></span></button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-relics" data-tab="relics">Relíquias <span class="tab-dot hidden" id="relic-dot"></span></button>
         </nav>
 
         <!-- DUELO / CAMPANHA -->
@@ -202,7 +205,7 @@
                   </div>
                 </div>
                 <div class="deck-grid" id="deck-grid"></div>
-                <p class="deck-hint">Clique para tirar · botão direito ou do meio para detalhes · arraste cartas entre as listas</p>
+                <p class="deck-hint">Clique para detalhes · botão direito põe/tira · ou arraste entre a lista e o deck</p>
               </div>
             </div>
             <div class="deck-search" id="deck-search">
@@ -223,7 +226,8 @@
                   <option value="Earth">Terra</option>
                   <option value="Thunder">Trovão</option>
                   <option value="Water">Água</option>
-                  <option value="Neutral">Neutro</option>
+                  <option value="Light">Luz</option>
+                  <option value="Dark">Trevas</option>
                 </select>
                 <select id="pool-sort" aria-label="Ordenar">
                   <option value="power">Mais fortes</option>
@@ -238,6 +242,17 @@
               <ul class="search-list" id="pool" aria-label="Sua coleção"></ul>
             </div>
           </div>
+        </div>
+
+        <!-- RELÍQUIAS -->
+        <div class="panel" id="panel-relics" role="tabpanel">
+          <div class="panel-head">
+            <h2>Relíquias do Milênio</h2>
+            <div class="relic-currency" id="relic-currency"></div>
+          </div>
+          <p class="panel-note" id="relic-note"></p>
+          <div class="relic-slots" id="relic-slots"></div>
+          <div class="relic-list" id="relic-list"></div>
         </div>
 
         <!-- DEX -->

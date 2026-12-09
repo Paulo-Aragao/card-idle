@@ -323,6 +323,23 @@ class RetroSoundEngine {
       this.tone({ type: "sawtooth", freq: NOTE(36), duration: 1.0, gain: 0.2 });
     }
   }
+  /** Relíquia do Milênio dispara: gongo grave + brilho (timbre por relíquia). */
+  playRelic(id = "puzzle") {
+    if (!this.canPlay(`relic-${id}`)) return;
+    const root = { puzzle: 57, eye: 59, ring: 55, rod: 52, scale: 60, key: 62, necklace: 64 }[id] || 57;
+    this.tone({ type: "triangle", freq: NOTE(root - 12), duration: 0.35, gain: 0.22 });
+    this.arp([root, root + 7, root + 12], { type: "square", step: 0.05, duration: 0.12, gain: 0.12, delay: 0.04 });
+  }
+  /** Relíquia obtida/melhorada: fanfarra egípcia curta. */
+  playRelicUnlock() {
+    if (!this.canPlay("relic-unlock")) return;
+    this.arp([57, 60, 61, 64, 69, 72, 73, 76], { type: "triangle", step: 0.07, duration: 0.25, gain: 0.3 });
+    this.noise({ duration: 0.8, gain: 0.18, filterFreq: 600, sweepTo: 6000 });
+  }
+  playRelicEquip() {
+    if (!this.canPlay("relic-equip")) return;
+    this.arp([64, 69, 76], { type: "triangle", step: 0.06, duration: 0.16, gain: 0.24 });
+  }
   /** Magia de Campo entrando no início do duelo: varredura grave + acorde aberto. */
   playFieldActivate() {
     if (!this.canPlay("field")) return;
