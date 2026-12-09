@@ -1,5 +1,5 @@
 /**
- * Capacidade de Deck: torneio de arquétipos montados DENTRO de um orçamento de custo.
+ * (Experimento histórico — a regra foi tirada do jogo.) Capacidade de Deck: torneio de arquétipos montados DENTRO de um orçamento de custo.
  *   node sim/capacity.mjs --games=60 --budgets=2000,4000,7000,12000
  * Mede, para cada orçamento, o ranking e a diversidade do meta (replicador).
  */
@@ -8,7 +8,7 @@ import { DeckLab, S } from "./lib/decks.mjs";
 import { buildBudget } from "./lib/budget.mjs";
 import { roundRobin } from "./tournament.mjs";
 import { nash as replicator, effectiveN, nearTop } from "./lib/meta.mjs";
-import { cardCost, RULES } from "../js/rulesData.js";
+import { cardCost } from "./lib/budget.mjs";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
 const TRIBES = [["Dragon", "Dragão"], ["Warrior", "Guerreiro"], ["Spellcaster", "Mago"], ["Fiend", "Demônio"], ["Machine", "Máquina"], ["Fairy", "Fada"], ["Insect", "Inseto"], ["Aqua", "Aqua"], ["Beast", "Besta"], ["Zombie", "Zumbi"], ["Rock", "Rocha"], ["Winged Beast", "Besta Alada"], ["Beast-Warrior", "Besta-Guerreira"], ["Plant", "Planta"], ["Dinosaur", "Dinossauro"]];

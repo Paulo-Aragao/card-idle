@@ -13,7 +13,7 @@ import { duel } from "./lib/duel.mjs";
 import { DeckLab, deckProfile, TIER_PT } from "./lib/decks.mjs";
 import { BOOSTER_PACKS, openBoosterPack, autoBuildDeck, autoPickField, buildStarterDeck, getDuelistInfo, createRng, CAMPAIGN_LENGTH, RARITY } from "../js/cardData.js";
 import { RELIC_REWARDS, relicSlotsFor, fragmentsForWin, RELIC_UPGRADE } from "../js/relicsData.js";
-import { deckCapacity, deckCost, starCost, STARS } from "../js/rulesData.js";
+import { starCost, STARS } from "../js/rulesData.js";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
 const WAVES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 23, 28, 33, 43, 53, 63];
@@ -53,7 +53,7 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
 
   const slots = () => relicSlotsFor(st.maxUnlocked - 1);
   const rebuild = () => {
-    const ids = autoBuildDeck(collection, db.byId, deckCapacity(st.maxUnlocked - 1, CAMPAIGN_LENGTH));
+    const ids = autoBuildDeck(collection, db.byId);
     if (ids) deck.ids = ids;
     deck.field = autoPickField(deck.ids, collection, db.byId);
   };
@@ -155,7 +155,6 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
       if (current === st.maxUnlocked) {
         firstWin[current] = { minutes: st.minutes, matches: st.matches, packs: st.packs, dex: Object.keys(collection).length, power: deckProfile(db, deck).avgPower };
         st.maxUnlocked++;
-        rebuild(); // Capacidade de Deck subiu
         sinceWall = 0;
       }
       const rid = RELIC_REWARDS[current];

@@ -5,7 +5,8 @@
 
 import { getCardEffects } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
-import { maxCopies, cardCost, deckCost } from "./rulesData.js";
+import { maxCopies } from "./rulesData.js";
+import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
 
 export const ELEMENT_INFO = {
   Fire: { key: "Fire", label: "Fogo", icon: "🔥", img: "ui/icons/attr-fire.png", css: "el-fire" },
@@ -159,39 +160,37 @@ export const CAMPAIGN_LENGTH = DUELIST_WAVES.length;
  * Magias de Campo (slot próprio, fora dos 30): bônus contínuo para os monstros DO DONO cujos tipos combinam.
  * Para criar um novo campo (ex.: um "Mundo Toon"), adicione aqui: boost (tipos), weaken (opcional), atk, hp.
  */
-export const FIELD_SPELLS = {
-  "330": { boost: ["Insect", "Beast", "Plant", "Beast-Warrior"], atk: 200, hp: 200, element: "Earth", color: "#4f9a3a" },
-  "331": { boost: ["Dinosaur", "Zombie", "Rock"], atk: 200, hp: 200, element: "Earth", color: "#a8743c" },
-  "332": { boost: ["Dragon", "Winged Beast", "Thunder"], atk: 200, hp: 200, element: "Wind", color: "#7fb0c8" },
-  "333": { boost: ["Warrior", "Beast-Warrior"], atk: 200, hp: 200, element: "Earth", color: "#9fbf4a" },
-  "334": { boost: ["Fish", "Sea Serpent", "Thunder", "Aqua"], atk: 200, hp: 200, element: "Water", color: "#3f9fe0" },
-  "335": { boost: ["Fiend", "Spellcaster"], weaken: ["Fairy"], atk: 200, hp: 200, element: "Dark", color: "#6a3a9a" },
-};
+/** Campos: definidos em fieldsData.js (clássicos + 1 por Tipo + 1 por Atributo). Mantido como alias. */
+export const FIELD_SPELLS = FIELD_DEFS;
 
 /** Bônus do campo para um monstro (0/0 se não combina). */
 export function fieldBonusFor(fieldCard, monsterCard) {
   const prof = fieldCard?.spellProfile;
   if (!prof || prof.kind !== "field" || !monsterCard?.isMonster) return { atk: 0, hp: 0 };
-  if (prof.boost.includes(monsterCard.monsterType)) return { atk: prof.atkBonus, hp: prof.hpBonus };
-  if (prof.weaken.includes(monsterCard.monsterType)) return { atk: -prof.atkBonus, hp: -prof.hpBonus };
-  return { atk: 0, hp: 0 };
+  const m = fieldMatch(FIELD_DEFS[fieldCard.id], monsterCard);
+  return { atk: prof.atkBonus * m, hp: prof.hpBonus * m };
 }
 
 /** Melhor campo para uma lista de cartas (mais monstros beneficiados, menos prejudicados). */
-export function bestFieldFor(deckCards, fieldCards) {
+/**
+ * Melhor campo para uma lista de cartas: maior bônus total (ATK+HP somados nos monstros beneficiados,
+ * já com o nível do campo). `score` = nº de monstros beneficiados (menos os prejudicados).
+ */
+export function bestFieldFor(deckCards, fieldCards, levelOf = () => 1) {
   let best = null;
-  let bestScore = 0;
+  let bestValue = 0;
   for (const f of fieldCards) {
-    const score = deckCards.reduce((acc, c) => {
-      const b = fieldBonusFor(f, c);
-      return acc + Math.sign(b.atk);
-    }, 0);
-    if (score > bestScore) {
-      best = f;
-      bestScore = score;
+    const def = FIELD_DEFS[f.id];
+    if (!def) continue;
+    let score = 0;
+    for (const c of deckCards) score += fieldMatch(def, c);
+    const value = score * (def.atk + def.hp) * levelMult(levelOf(f.id));
+    if (value > bestValue) {
+      best = { card: f, score, value };
+      bestValue = value;
     }
   }
-  return best ? { card: best, score: bestScore } : null;
+  return best;
 }
 
 export function getDuelistInfo(waveNumber) {
@@ -320,10 +319,10 @@ function classifySpellOrTrap(id, name, rawCat) {
     };
   }
 
-  // 6. Magias de Campo (#330-#335): não entram no deck; ficam no slot de Campo e já começam ativas.
+  // 6. Magias de Campo (#330-#335 e #935+): não entram no deck; ficam no slot de Campo e já começam ativas.
   const field = FIELD_SPELLS[String(num).padStart(3, "0")];
   if (field) {
-    const boostPt = field.boost.map((t) => TYPE_PT[t] || t).join(", ");
+    const boostPt = [...field.boost.map((t) => TYPE_PT[t] || t), ...field.elements.map((e) => ELEMENT_INFO[e]?.label || e)].join(", ");
     const weakPt = (field.weaken || []).map((t) => TYPE_PT[t] || t).join(", ");
     return {
       kind: "field",
@@ -331,10 +330,12 @@ function classifySpellOrTrap(id, name, rawCat) {
       vfx: "field",
       element: field.element,
       boost: field.boost,
+      elements: field.elements,
+      fieldKind: field.kind,
       weaken: field.weaken || [],
       atkBonus: field.atk,
       hpBonus: field.hp,
-      summary: `Slot de Campo: ativo desde o início. ${boostPt} aliados +${field.atk} ATK / +${field.hp} HP${weakPt ? `; ${weakPt} aliados -${field.atk} ATK / -${field.hp} HP` : ""}.`,
+      summary: `Slot de Campo: ativo desde o início. ${boostPt} aliados +${field.atk} ATK / +${field.hp} HP no Nv1 (+${FIELD_RULES.perLevel * 100}% por nível)${weakPt ? `; ${weakPt} aliados -${field.atk} ATK / -${field.hp} HP` : ""}.`,
     };
   }
 
@@ -452,6 +453,8 @@ function classifySpellOrTrap(id, name, rawCat) {
 
 // cartas personalizadas (fora das 900 do GBA) com raridade escolhida à mão
 const RARITY_OVERRIDE = {
+  // campos novos: de Tipo = SR, de Atributo = SR (os clássicos seguem Raros)
+  ...Object.fromEntries(NEW_FIELD_IDS.map((id) => [id, "super"])),
   "901": "legend", // Dogmatika Ecclesia
   "902": "legend", // Mirror Force
   "903": "secret", // Black Luster Soldier - Envoy of the Beginning
@@ -707,8 +710,10 @@ export function getWaveConfig(waveNumber, cardList) {
   tryAdd(tierMonsters, 30);
 
   // Campo do duelista: temático na campanha; no Torneio Infinito, o que mais combina com o deck
-  const fields = cardList.filter((c) => c.isField);
+  // a IA usa só os 6 campos clássicos; no Torneio Infinito o campo dela sobe 1 nível a cada 10 fases
+  const fields = cardList.filter((c) => c.isField && FIELD_DEFS[c.id]?.kind === "classic");
   let fieldId = cfg.field || null;
+  const fieldLevel = wave > DUELIST_WAVES.length ? Math.min(10, 1 + Math.floor((wave - DUELIST_WAVES.length) / 10)) : 1;
   if (!fieldId && wave > DUELIST_WAVES.length) {
     const best = bestFieldFor(deck.map((id) => cardList.find((c) => c.id === id)), fields);
     if (best && best.score >= 6) fieldId = best.card.id;
@@ -734,6 +739,7 @@ export function getWaveConfig(waveNumber, cardList) {
     infiniteBonus,
     deckIds: deck,
     fieldId,
+    fieldLevel,
     relics,
   };
 }
@@ -799,7 +805,7 @@ export function openBoosterPack(pack, cardList, pity = { super: 0, legend: 0 }, 
  * @param {Record<string, number>} collection id -> quantidade possuída
  * @param {Map<string, object>} byId
  */
-export function autoBuildDeck(collection, byId, capacity = Infinity) {
+export function autoBuildDeck(collection, byId) {
   const owned = Object.entries(collection)
     .map(([id, qty]) => ({ card: byId.get(id), qty: Math.min(maxCopies(id), qty) }))
     .filter((o) => o.card && o.qty > 0);
@@ -807,11 +813,9 @@ export function autoBuildDeck(collection, byId, capacity = Infinity) {
   const monsterScore = (c) => c.power + (c.effects.length ? 450 : 0);
   const monsters = owned.filter((o) => o.card.isMonster).sort((a, b) => monsterScore(b.card) - monsterScore(a.card));
 
-  // Tipo dominante entre os 30 melhores candidatos (que caibam na Capacidade, se houver)
+  // Tipo dominante entre os 30 melhores candidatos
   const typeCount = new Map();
-  const perCard = Number.isFinite(capacity) ? capacity / 30 : Infinity;
-  const affordable = monsters.filter((o) => cardCost(o.card) <= perCard * 1.5);
-  for (const o of (affordable.length >= 10 ? affordable : monsters).slice(0, 30)) typeCount.set(o.card.monsterType, (typeCount.get(o.card.monsterType) || 0) + o.qty);
+  for (const o of monsters.slice(0, 30)) typeCount.set(o.card.monsterType, (typeCount.get(o.card.monsterType) || 0) + o.qty);
   const topType = [...typeCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   const scoreWithSyn = (c) => monsterScore(c) + (c.monsterType === topType ? 350 : 0);
   monsters.sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
@@ -819,74 +823,31 @@ export function autoBuildDeck(collection, byId, capacity = Infinity) {
   const spellScore = (c) => c.rarityInfo.order * 1000 + (c.spellProfile?.atkBonus || c.spellProfile?.dmg || c.spellProfile?.power || 300);
   const spells = owned.filter((o) => !o.card.isMonster && !o.card.isField).sort((a, b) => spellScore(b.card) - spellScore(a.card));
 
-  /** monta com teto de custo por carta `cap`; devolve null se não fechar 30 */
-  const build = (cap) => {
-    const deck = [];
-    const add = (list, limit) => {
-      for (const o of list) {
-        if (cardCost(o.card) > cap) continue;
-        for (let i = 0; i < o.qty && deck.length < limit; i++) deck.push(o.card.id);
-        if (deck.length >= limit) break;
-      }
-    };
-    add(spells.map((o) => ({ ...o, qty: Math.min(o.qty, 2) })), 6);
-    add(monsters, 30);
-    if (deck.length < 30) {
-      const counts = {};
-      deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
-      for (const o of spells) {
-        if (cardCost(o.card) > cap) continue;
-        while ((counts[o.card.id] || 0) < o.qty && deck.length < 30) {
-          deck.push(o.card.id);
-          counts[o.card.id] = (counts[o.card.id] || 0) + 1;
-        }
-      }
+  const deck = [];
+  const add = (list, limit) => {
+    for (const o of list) {
+      for (let i = 0; i < o.qty && deck.length < limit; i++) deck.push(o.card.id);
+      if (deck.length >= limit) break;
     }
-    return deck.length === 30 ? deck : null;
   };
-
-  const full = build(Infinity);
-  if (!full || deckCost(full, byId) <= capacity) return full;
-  // Capacidade de Deck: maior teto de custo por carta que ainda cabe (custo cresce mais rápido que o poder)
-  const caps = [...new Set(owned.map((o) => cardCost(o.card)))].sort((a, b) => a - b);
-  let lo = 0;
-  let hi = caps.length - 1;
-  let best = null;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const d = build(caps[mid]);
-    if (d && deckCost(d, byId) <= capacity) {
-      best = d;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
-  if (!best) return null;
-  // sobra de Capacidade: troca a carta mais fraca pela melhor que couber
-  let left = capacity - deckCost(best, byId);
-  const counts = {};
-  best.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
-  const ranked = monsters.slice().sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
-  for (let guard = 0; guard < 40; guard++) {
-    let wi = -1;
-    for (let i = 0; i < best.length; i++) {
-      const c = byId.get(best[i]);
-      if (c.isMonster && (wi < 0 || scoreWithSyn(c) < scoreWithSyn(byId.get(best[wi])))) wi = i;
+  add(spells.map((o) => ({ ...o, qty: Math.min(o.qty, 2) })), 6);
+  add(monsters, 30);
+  if (deck.length < 30) {
+    const counts = {};
+    deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
+    for (const o of spells) {
+      while ((counts[o.card.id] || 0) < o.qty && deck.length < 30) {
+        deck.push(o.card.id);
+        counts[o.card.id] = (counts[o.card.id] || 0) + 1;
+      }
     }
-    if (wi < 0) break;
-    const weak = byId.get(best[wi]);
-    const up = ranked.find((o) => scoreWithSyn(o.card) > scoreWithSyn(weak) && (counts[o.card.id] || 0) < o.qty && cardCost(o.card) - cardCost(weak) <= left);
-    if (!up) break;
-    left -= cardCost(up.card) - cardCost(weak);
-    counts[weak.id]--;
-    counts[up.card.id] = (counts[up.card.id] || 0) + 1;
-    best[wi] = up.card.id;
   }
-  return best;
+  return deck.length === 30 ? deck : null;
 }
 
 /** Escolhe o campo da coleção que mais beneficia o deck (ou null). */
-export function autoPickField(deckIds, collection, byId) {
+export function autoPickField(deckIds, collection, byId, levelOf = () => 1) {
   const fields = Object.keys(collection).map((id) => byId.get(id)).filter((c) => c?.isField);
-  const best = bestFieldFor(deckIds.map((id) => byId.get(id)).filter(Boolean), fields);
+  const best = bestFieldFor(deckIds.map((id) => byId.get(id)).filter(Boolean), fields, levelOf);
   return best ? best.card.id : null;
 }

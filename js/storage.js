@@ -1,4 +1,5 @@
-import { maxCopies, STARS, CRAFT } from "./rulesData.js";
+import { maxCopies, STARS } from "./rulesData.js";
+import { FIELD_DEFS, FIELD_RULES, AFFIXES, AFFIX_TIERS } from "./fieldsData.js";
 /**
  * Persistência no localStorage + Exportar/Importar em Base64.
  * A chave continua `sacred_cards_idle_save_v1` (saves antigos são migrados: campos novos recebem default).
@@ -35,7 +36,7 @@ export function createDefaultSave(starterDeckIds) {
     field: null, // slot de Magia de Campo (fora dos 30)
     relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
     stars: {}, // Estrelas: { id: 2..7 } (só guardado acima de ★1)
-    crafted: {}, // Gravações: { id: receita } (1 keyword gravada por carta)
+    fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
     pity: { super: 0, legend: 0 },
     stats: { packsOpened: 0, kills: 0, legendsPulled: 0, sold: 0, bought: 0 },
     settings: { ...DEFAULT_SETTINGS },
@@ -58,10 +59,17 @@ function sanitizeStars(raw, validCardIds) {
   return out;
 }
 
-function sanitizeCrafted(raw, validCardIds) {
+/** Campos: { id: { level 1..max, affix {key,tier}|null } } (só ids de campo conhecidos) */
+function sanitizeFields(raw, validCardIds) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
-  for (const [id, r] of Object.entries(raw)) if (validCardIds.has(id) && typeof r === "string" && CRAFT.recipes[r]) out[id] = r;
+  for (const [id, v] of Object.entries(raw)) {
+    if (!FIELD_DEFS[id] || !validCardIds.has(id) || !v || typeof v !== "object") continue;
+    const level = Math.max(1, Math.min(FIELD_RULES.maxLevel, Math.floor(Number(v.level)) || 1));
+    const a = v.affix;
+    const affix = a && AFFIXES[a.key] && AFFIX_TIERS.some((t) => t.key === a.tier) ? { key: a.key, tier: a.tier } : null;
+    out[id] = { level, affix };
+  }
   return out;
 }
 
@@ -139,7 +147,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     deck: finalDeck,
     relics: sanitizeRelics(parsed.relics),
     stars: sanitizeStars(parsed.stars, validCardIds),
-    crafted: sanitizeCrafted(parsed.crafted, validCardIds),
+    fields: sanitizeFields(parsed.fields, validCardIds),
     field: typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null,
     pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
     stats: {

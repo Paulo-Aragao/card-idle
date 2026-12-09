@@ -1,31 +1,20 @@
 # Relatório de simulações — estratégias, campanha, farm e PvP
 
-> **Branch `feat/meta-balance` — Parte 2 (diversificar o meta, Estrelas, Gravações).** A Parte 2 vem primeiro. A Parte 1 (o diagnóstico com as regras originais) continua abaixo, sem mudanças. Os números originais estão em [`baseline/`](baseline/), e os desta branch em [`out/`](out/) (`node sim/run-all.mjs`, 25 min).
+> **Branch `feat/meta-balance` — Parte 2 (meta, Estrelas, Campos novos).** A Parte 2 vem primeiro; a Parte 1 (diagnóstico com as regras originais) continua abaixo, sem mudanças. Números originais em [`baseline/`](baseline/), desta branch em [`out/`](out/).
+>
+> **Rodada 2 (depois da sua leitura):** a **Capacidade de Deck saiu** (o farm é o teto), as **Gravações saíram**, as **Estrelas ficaram**, e entrou o sistema de **Campos novos** (1 por Tipo + 1 por Atributo, níveis, pureza e efeito sorteado no drop) — seção 2.2.
 
 ## Parte 2 — o que mudou e o que os testes mostraram
 
 ### Resumo
 
-1. **Ajustar regras sem limitar o deck NÃO diversifica o Endgame.** Testei 12 combinações de regras (`sim/variants.mjs`):
-   - Testadas: Limitadas, sinergia ×3, Traços de Tribo, buff de equip/cura, sinergia em %, teto de 8–10 magias.
-   - Em todas, o 1º lugar do Endgame continua sendo Força bruta + magias (91–97%), e o equilíbrio de Nash fica com 1 deck só.
-   - Enquanto "pegar as 30 cartas mais fortes" for permitido, nenhum bônus de sinergia compensa a distância de poder.
-2. **O que diversifica é a Capacidade de Deck**, a regra principal desta branch.
-   - Cada carta tem um Custo que cresce como o **quadrado** do poder, e as 30 precisam caber num orçamento que sobe com a campanha.
-   - Com isso o 1º lugar varia por orçamento: Tribal Mago, Tribal Dragão, Valquírias, Toque Mortífero, Mill, Reflexo.
-   - O meta de Nash tem 2–3 decks em 5 de 7 orçamentos, contra 1 deck antes.
-   - **Força bruta + magias sai do topo** (magias UR custam caro).
-3. **Bugs corrigidos:**
-   - *Sobrevida 1x por monstro* acaba com o empate infinito do Revival Jam: no Meio, os duelos que batiam no limite de turnos caíram de 34 para 0.
-   - *Iniciativa alternada* tira a vantagem do lado da mesa: média dos espelhos 49,5%, contra 16–67% antes.
-   - O "Montar automático" travava (chamava `sound.playCraft()`, que não existia).
-4. **Traços de Tribo** dão keywords a muitos mais monstros (o pedido "dá efeitos para outros monstros"): enquanto a sinergia de um Tipo está ativa, todos os monstros desse Tipo ganham uma keyword.
-5. **Estrelas ★1–★7** (fundir cópias, custo exponencial `2^(n−1)` cópias): **+5% de ATK/HP base por estrela**.
-   - Com +10%, ★2 já valia +19 pontos de win%. Com 5%, ★4 ≈ ter 25% a mais de Capacidade.
-   - Estrelas não aumentam o Custo, então são a progressão de longo prazo e o destino das cópias repetidas.
-6. **Gravações** (craft de keyword em qualquer monstro): no máximo **3 cartas gravadas ativas por deck**.
-   - Sobrevida e Perfurante saíram das receitas: gravadas valiam +19 e +36 pontos.
-   - As receitas restantes ficam entre −0 e +7 pontos.
+1. **Só mexer nas regras não diversifica o Endgame** (12 variantes, seção 2.1): enquanto "pegar as 30 cartas mais fortes" for permitido, o 1º lugar é Força bruta + magias e o Nash tem 1 deck.
+2. **Campos novos (seção 2.2)** — 27 cartas novas (#935–#961, SR, arte gerada): 20 de Tipo (+300/+300) e 7 de Atributo (+200/+200), **Nv1–Nv10** (+50% do bônus base por nível, Nv10 = 5,5×), **pureza** (campo de Tipo/Atributo só dá bônus cheio com 24 das 30 cartas no Tipo/Atributo; 0 abaixo de 12) e **efeito sorteado** em cada drop (Comum/Raro/Épico/Lendário).
+   - **Endgame:** com campos Nv10, pela 1ª vez um tribal empata no topo: **Tribal Dragão +6Mg 93% = Força bruta 15M+15Mg 93%**, 3 tribais no top 10 (antes 1). Contra a Força bruta direto (os dois com campo Nv10), o Tribal Dragão +6Mg vai a **52%** sem efeito e **65–73%** com efeito Lendário; o Tribal Mago a 57% com Espinhos.
+   - **Meio:** o campo vira o min-max de verdade: 8 dos 10 primeiros são tribais, e com efeito Lendário o 1º lugar muda de Tribal Dragão para **Tribal Besta Alada 97%**, seguido de Valquírias, Aqua e Guerreiro.
+   - **Limite honesto:** Demônio, Máquina, Fada, Aqua, Besta Alada etc. continuam perdendo ~100% para a Força bruta de Endgame mesmo com campo Nv10 Lendário — o problema deles são as **cartas** (poder médio baixo), não o bônus. Para esses tipos o próximo passo é dar monstros fortes novos (cartas customizadas, como as #901+).
+3. **Estrelas ★1–★7** ficam (+5%/estrela, cópias exponenciais): progressão de endgame que também serve para cartas fracas no começo.
+4. **Traços de Tribo**, sinergia ×3 = +400, Sobrevida 1x, iniciativa alternada, Limitadas, equip ×1,6 e cura → ATK continuam ligados.
 
 ### 2.1 Por que só mexer nas regras não basta (A/B de 12 variantes)
 
@@ -46,42 +35,75 @@ Torneio completo (47 decks, todos contra todos, com espelhos, 60 duelos por conf
 - O teto de magias só troca "15 magias" por "6–10 magias".
 - O motivo é estrutural: no Endgame, o deck "força bruta" **já é** um deck de Dragões (os monstros mais fortes do jogo dividem esse Tipo), então ganha a sinergia de graça.
 
-### 2.2 Capacidade de Deck (a mudança que funciona)
+### 2.2 Campos novos — o min-max da caça aos campos (`sim/fields.mjs`, `out/fields*.md`)
 
-- **Custo de um monstro:** `10 × (poder/1000)²`, +15% por keyword. Exemplos:
-  - Kuriboh: 3
-  - Valkyrie Erste (3.400 de poder): 133
-  - Blue-Eyes (5.500 de poder): 303
-  - Five-Headed Dragon (10.000 de poder): 1.000
-- **Custo das magias** por perfil: Raigeki 400, Change of Heart 350, Mirror Force 300, equips 25 por 100 de ATK, curas 40.
-- **Capacidade:**
-  - `1.500` no início.
-  - **+500** por duelista vencido, o que dá 8.000 depois do Marik.
-  - **+300** por fase do Torneio Infinito, até o teto de 16.000.
-  - O deck inicial custa 904.
-- **No editor:** barra `🎴 custo/capacidade` ao lado de "30/30". O deck não salva acima do limite, e o "Montar automático" monta dentro dele.
-- **Saves antigos** acima do limite são remontados automaticamente, com um aviso.
-- **A IA da campanha não tem limite.**
+**Desenho** (`js/fieldsData.js`, fonte única):
+- **Clássicos** (#330–#335, Raros): como antes (+200/+200 para 2–4 Tipos), agora com nível; **não** sofrem pureza. A IA usa só esses, e no Torneio Infinito o campo dela sobe 1 nível a cada 10 fases.
+- **De Tipo** (#935–#954, SR): 1 por Tipo (Vale dos Dragões, Cidadela Arcana, Coliseu, Pandemônio, Fábrica de Engrenagens, Picos Ventosos, Santuário Celeste…), **+300/+300** só para aquele Tipo.
+- **De Atributo** (#955–#961, SR): Terra Flamejante, Corrente Ascendente, Coração da Terra, Campo Elétrico, Maré Alta, Clarão Celestial, Zona Sombria — **+200/+200** para todo monstro do elemento.
+- **Nível** Nv1–Nv10: `bônus × (1 + 0,5 × (Nv−1))`. Subir consome cópias livres do campo (1 até Nv4, 2 até Nv7, 3 até Nv10) + DP (150 × 1,6^(Nv−2): 150 → ~6.400).
+- **Pureza** (Tipo/Atributo): fatia das 30 cartas que o campo beneficia; **0% do bônus abaixo de 12 cartas, cheio com 24**. É o que impede o deck "30 mais fortes" de pegar o campo de Dragão de graça.
+- **Efeito sorteado** a cada cópia que cai (fica o melhor entre o atual e o novo; as outras cópias viram nível). Qualidade Comum 50% / Raro 30% / Épico 15% / Lendário 5%:
 
-Meta por orçamento (`out/capacity.md`, 42 arquétipos montados dentro do orçamento nos estilos *equilibrado* e *bombas*, 80 duelos por confronto):
+| Efeito | Comum / Raro / Épico / Lendário | Quem recebe |
+| --- | --- | --- |
+| 💚 Vigor | +5/10/15/25% do HP base | monstros beneficiados |
+| ⚔️ Ímpeto | +5/10/15/25% do ATK base | idem |
+| 🩸 Vampírico | Dreno 20/35/50/75% | idem |
+| 🌵 Espinhos | Reflexo 15/25/35/50% | idem |
+| 🔥 Fúria | +150/250/350/500 ATK por abate | idem |
+| ✨ Ressonância | +100/200/300/450 ATK/HP com sinergia ativa | idem |
+| 💀 Maldição | −100/150/250/400 ATK | **todos** os monstros rivais |
+| ✨ Santuário | Imune a Magias/Armadilhas (só Épico+) | monstros beneficiados |
 
-| Orçamento | ≈ quando no jogo | Meta de Nash (fatia de cada deck) | Decks a ≤5 pts do 1º | Grupos no top 10 |
+**Como testei:** cada cenário dá a **todos** os 47 decks do torneio o melhor campo disponível para eles (o "min-max"), no nível indicado, e roda todos contra todos com espelhos (40 duelos por confronto). Nos cenários com efeito, cada deck testa os 8 efeitos contra um grupo fixo de rivais e fica com o melhor.
+
+**Endgame (tudo):**
+
+| Cenário | 1º colocado (campo) | 2º–4º | Tribais no top 10 |
+| --- | --- | --- | --- |
+| C1 hoje: só 6 clássicos Nv1 | Força bruta 15M+15Mg (Mountain) 95% | 3 Força bruta | 1 |
+| N10 todos os campos Nv10, sem pureza | Força bruta 15M+15Mg (**Vale dos Dragões**) 96% | Força bruta, Tribal Dragão, Mill | 2 |
+| P10 / D10 pureza 80% (monstros / deck) | Força bruta 15M+15Mg 94–96% | Tribal Dragão +6Mg 89% | 2 |
+| D10A + efeito Lendário | Força bruta 94% | Mill (Clarão Celestial) 92%, Só Secretas 89% | 2 |
+| **F10** pureza 40%→80% no deck + 50%/nível | **Tribal Dragão +6Mg (Vale dos Dragões) 93%** | Força bruta 15M+15Mg 93%, Mono-Luz 90%, Tribal Dragão 88% | **3** |
+| F10A + efeito Lendário | Força bruta 92% | Mill 92%, Tribal Dragão +6Mg 91% | 2 |
+
+**Meio (até SR):**
+
+| Cenário | 1º | 2º–4º | Tribais no top 10 |
+| --- | --- | --- | --- |
+| C1 hoje | Inf. 10 (deck da IA) 98% | Tribal Mago, Tribal Dragão ×2 | 7 |
+| F10 | Tribal Dragão 97% | Tribal Mago 94%, **Tribal Máquina 92%**, Tribal Dragão +6Mg | 8 |
+| F10A + Lendário | **Tribal Besta Alada 97%** | **Valquírias 93%, Tribal Aqua 88%, Tribal Guerreiro 86%** | 8 |
+
+**Duelo direto contra a Força bruta 15M+15Mg de Endgame (com Mountain Nv10), 60 duelos:**
+
+| Deck tribal (campo Nv10) | Sem efeito | Espinhos L | Santuário L | Vigor L |
 | --- | --- | --- | --- | --- |
-| 2.000 | 1ª vitória | Tribal Mago 45%, Tribal Dragão 43%, Tribal Inseto 12% | 3 | 2 |
-| 3.500 | fase 5 | Tribal Dragão 66%, **Valquírias 32%** | 2 | 3 |
-| 5.000 | fase 8 | Tribal Mago 60%, **Toque Mortífero 21%**, Tribal Dragão 10%, **Mill 10%** | 4 | 3 |
-| 7.000 | fase 12 | Tribal Mago 100% | 3 | 2 |
-| 9.500 | Inf. 5 | Tribal Mago (bombas) 62%, Toque Mortífero 26%, Mill 12% | 4 | 2 |
-| 12.000 | Inf. 13 | **Reflexo 51%, Mill 44%**, Tribal Mago 5% | 3 | 4 |
-| 14.000 | Inf. 20 | Reflexo 100% (Força bruta +12Mg em 7º, 86%) | 4 | 4 |
+| Tribal Dragão — campos a +25%/nível | 27% | 45% | 45% | 47% |
+| Tribal Dragão — **+50%/nível + pureza 40→80% (adotado)** | 37% | 53% | 62% | 57% |
+| Tribal Dragão +6Mg — adotado | 52% | 65% | 67% | **73%** |
+| Tribal Mago — adotado | 33% | 57% | 55% | 33% |
+| Tribal Guerreiro — adotado | 2% | 20% | 2% | 3% |
+| Tribal Dragão — +78%/nível (Nv10 = 8×) | 72% | 73% | 83% | 65% |
+| Tribal Mago — +78%/nível | 37% | **78%** | 53% | 37% |
+| Tribal Guerreiro — +78%/nível | 5% | 33% | 8% | 10% |
+| Demônio, Máquina, Fada, Besta Alada, Aqua | 0–2% em qualquer força de campo | | | |
 
-- Antes: um único deck (Força bruta 15M+15Mg) em todos os tiers do fim do jogo.
-- Agora: o meta **muda ao longo da progressão** e mistura tribo, keyword e estratégia própria.
-- O deck "Bombas + enchimento" (poucas cartas enormes e o resto barato) não entra no topo em nenhum orçamento. O custo quadrático funciona como pensado.
+**Leitura:**
+- Sem pureza, o campo novo **reforça** a Força bruta (o deck dela já é de Dragões e pega o Vale dos Dragões). Pureza é obrigatória.
+- Com pureza + níveis fortes (F10), o tribal mais forte do jogo (Dragão) passa a disputar o 1º lugar, e no Meio o campo muda quem é meta conforme o efeito que caiu — a caça por campo bom + efeito Lendário vira o min-max pedido.
+- Os efeitos mais escolhidos pelos decks: **Espinhos** (Reflexo), Vigor e Ímpeto; Maldição para decks de controle. Santuário é situacional: forte contra decks de muitas magias (até +25 pts contra a Força bruta), inútil no resto.
+- **Os tipos fracos não sobem só com campo.** O bônus é plano (+1.650 no Nv10), mas a diferença de ATK/HP médio para os Dragões de Endgame é maior que isso e eles não têm remoção. Próximo passo para cada tribo virar meta: cartas novas fortes por Tipo.
+- **Escolha adotada (F10):** +50% por nível, pureza no deck de 12 → 24 cartas. Valores em `FIELD_RULES`; `node sim/fields.mjs --only=F10,F10A` repete o teste.
 
-**Pontos de atenção para tunar depois:**
-- O Traço Arcano do Mago (Poder do Cemitério +150 por Mago morto) deixa o Tribal Mago presente em quase todo orçamento. Candidato a nerf: +100.
-- No topo (14.000), o deck de Reflexo domina.
+**No jogo:**
+- As 27 cartas caem nos boosters como SR (arte em pixel art gerada por `gen_field_art.py`: cena na cor do campo + ícone do Tipo/Atributo).
+- Cada drop sorteia o efeito; um aviso diz se ficou (✨ som) ou se a cópia vai para nível.
+- Inspetor do campo: nível, bônus atual, **pureza do deck em edição** (ex.: `18/30 → 50%`), efeito com cor da qualidade e **Oficina → 🌍 Subir → Nv n** (brilho verde na moldura + som próprio).
+- Lista da coleção: `Nv3` + bolinha da cor do efeito. Arena: o corte de ativação mostra `Seu Campo Nv4 · ✨ Ressonância…`, a pilha do campo mostra o nível e brilha na cor do efeito, e o tooltip traz o bônus real (com pureza).
+- Save: `fields: { id: { level, affix } }`, sanitizado (ids de campo conhecidos, nível 1–10, efeito e qualidade válidos).
 
 ### 2.3 Traços de Tribo — efeitos para muito mais monstros
 
@@ -118,7 +140,7 @@ Enquanto a sinergia de um Tipo está ativa (2+ em campo), os monstros desse Tipo
 - Ter a carta em ★n custa `2^(n−1)` cópias (★2 = 2, ★3 = 4, ★4 = 8, ★5 = 16, ★6 = 32, ★7 = 64), mais DP: Rara 50 → 1.600, ×2 por nível; Secreta 2.000 → 64.000.
 - Usa só cópias **livres** (fora do deck salvo).
 
-Win% contra o campo do orçamento 5.000, com o deck inteiro em ★n (`out/forge.md`):
+Win% contra um grupo de decks do Meio, com o deck inteiro em ★n (medido na rodada anterior; o script `forge.mjs` saiu junto com as Gravações):
 
 | Deck | ★1 | ★2 | ★3 | ★4 | ★5 | ★6 | ★7 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -127,65 +149,29 @@ Win% contra o campo do orçamento 5.000, com o deck inteiro em ★n (`out/forge.
 | Valquírias | 72% | 79% | 85% | 88% | 91% | 92% | 93% |
 | Tribal Demônio | 57% | 67% | 78% | 85% | 87% | 90% | 92% |
 
-- Como referência, montar a Força bruta com 50% mais Capacidade (7.500) dá 70%, mais ou menos o mesmo que ★5. A 10% por estrela (primeira versão), ★2 já dava +19 a +22 pontos.
+- A 10% por estrela (primeira versão), ★2 já dava +19 a +22 pontos; por isso ficou em 5%.
 - **Na progressão:** jogadores que fundem estrelas antes de comprar pacotes chegaram ao Inf. 33 em 30 h, contra Inf. 29 sem estrelas.
-- **Ponto de atenção para PvP:** um jogador com o deck inteiro em ★5 ganha ~90% de jogadores ★1 com o mesmo deck. Na ladder, normalizar estrelas (por exemplo, contar até ★3) ou parear por Capacidade + estrelas.
+- **Ponto de atenção para PvP:** um jogador com o deck inteiro em ★5 ganha ~90% de jogadores ★1 com o mesmo deck. Na ladder, normalizar estrelas (por exemplo, contar até ★3).
 
-### 2.5 Gravações (craft de keywords em qualquer monstro)
-
-- No Inspetor → **Oficina**, escolha uma keyword e pague DP (base × raridade: Comum ×1 → Secreta ×8) + 2 cópias livres. A keyword é gravada na carta, com o selo ⚒ no Inspetor e na arena.
-- Regravar troca a anterior.
-- **Só as 3 cartas gravadas mais fortes do deck valem no duelo.** O editor mostra `⚒ 2/3`.
-
-Ganho de win% ao gravar a receita nas 3 cartas mais fortes do deck (média de 4 decks de referência, orçamento 5.000):
-
-| Receita | DP base | Ganho médio |
-| --- | --- | --- |
-| Aura do próprio Tipo (+200 ATK) | 450 | +7,3 |
-| Reflexo 30% | 250 | +7,2 |
-| Toque Mortífero | 800 | +6,9 |
-| Dreno 60% | 250 | +4,0 |
-| Fúria +350 por abate | 250 | +2,2 |
-| Fúria +250 por turno | 350 | +1,7 |
-| Recrutar (próprio Tipo) | 400 | +1,3 |
-| Ataque Direto | 200 | +0,5 |
-| Imune a Magias | 200 | −0,2 (só vale contra decks de magia, como no PvP) |
-| ~~Sobrevida~~ | — | removida: +18,7 com limite de 3; +39,8 gravando o deck todo |
-| ~~Perfurante~~ | — | removida: +35,8 gravando o deck todo (vitória por deck vazio) |
-
-- **Sem o limite de 3 cartas,** gravar o deck inteiro dava +30 a +40 pontos e todo mundo usaria a mesma receita.
-- **Com o limite:**
-  - As 3 melhores receitas ficam empatadas em ~+7.
-  - Quando todos podem gravar, 12 decks ficam a ≤5 pontos do 1º.
-  - O Nash pende para Mill + Reflexo.
-
-### 2.6 Outras regras novas (ligadas, valores em `RULES`)
+### 2.5 Outras regras novas (ligadas, valores em `RULES`)
 
 - **Limitadas** (1 cópia): Raigeki, Dark Hole, Final Destiny, Monster Reborn, Change of Heart, Brain Control, Pot of Greed, Mirror Force, Torrential Tribute. O editor avisa "Carta Limitada", e saves com 3 cópias perdem o excesso e o deck é completado.
 - **Equipamentos ×1,6**: estavam no tier D.
 - **Curas dão ATK permanente** igual a 50% da cura.
 
-### 2.7 Campanha com Capacidade (`out/campaign.md`, 6 jogadores por estratégia, 30 h)
+### 2.6 O que saiu na rodada 2
 
-- **A campanha não ficou mais lenta:** o Marik cai em 21–32 min, como antes. A Capacidade nunca segura o jogador na campanha, porque a IA é mais fraca que o limite em todas as fases.
-- **No Torneio Infinito,** quem usa "Avançar sozinho" (sempre a maior fase liberada) chega a **Inf. 16–33 em 30 h** (antes: Inf. 7–28 em 24 h).
-- **Problema novo:** quem *farma* (política "esperto") **trava no Marik/Inf. 1–2**. Com o deck no teto da Capacidade, farmar DP não deixa o deck mais forte: só estrelas e fases novas aumentam o poder.
-- **Recomendação:**
-  - Reduzir o bônus do Infinito de +150 para +100 por fase, ou dar Capacidade também por vitórias repetidas (por exemplo, +50 a cada 10 vitórias na fase mais alta).
-  - O pedido antigo de alongar a campanha (Parte 1, item 8) continua valendo.
+- **Capacidade de Deck** (orçamento por custo quadrático): removida do jogo. Ela diversificava o meta (Nash 2–3 decks), mas tirava o farm como teto de progressão. O código do experimento ficou só no simulador (`sim/lib/budget.mjs`, `sim/capacity.mjs`, `out/capacity.md`) como registro.
+- **Gravações** (craft de keyword): removidas do jogo e do simulador.
+- **Campanha** (`out/campaign.md`, sem Capacidade): o Marik cai em 21–32 min e quem avança sozinho chega a Inf. 16–33 em 30 h; com o deck livre, farmar DP volta a deixar o deck mais forte.
 
-### 2.8 Recomendações finais (Parte 2)
+### 2.7 Recomendações finais (Parte 2)
 
-1. **Manter** a Capacidade de Deck, as Limitadas, a Sobrevida 1x, a iniciativa alternada, os Traços de Tribo, a sinergia ×3 = +400, as Estrelas a 5% e as Gravações com limite de 3. Tudo está ligado nesta branch, e cada valor fica em `js/rulesData.js`.
-2. **Tunar com o simulador:**
-   - Traço Arcano do Mago (+150 → +100).
-   - Capacidade no Infinito.
-   - Custo das cartas de Reflexo no topo (multiplicador de keyword de 15% para 25%).
-3. **Para o PvP assíncrono:**
-   - Parear por faixa de Capacidade.
-   - Limitar estrelas na ladder (contar até ★3).
-   - A iniciativa alternada já resolve o lado da mesa.
-4. **Testado no navegador** (preview local, save de teste): barra de Capacidade, Montar automático (que travava antes) dentro do limite, Fundir ★2 (ATK 300→315, toast, cópia consumida), Gravar Dreno 60% (selo ⚒ no Inspetor e na arena), contador ⚒ 1/3, etiqueta `Sinergia Mago ×2 +200 · Arcano` com contorno de traço, e Sobrevida 1x no duelo. Sem erros no console. Não conferi o caso de deck acima da Capacidade pela UI, nem os sons (só que tocam sem erro).
+1. **Manter:** Limitadas, Sobrevida 1x, iniciativa alternada, Traços de Tribo, sinergia ×3 = +400, Estrelas a 5% e os Campos (F10). Valores em `js/rulesData.js` e `js/fieldsData.js`.
+2. **Próximos passos para mais tribos no meta:** monstros novos fortes para Demônio, Máquina, Fada, Aqua, Besta Alada (o campo dá o bônus, faltam as cartas); depois rodar `sim/fields.mjs` de novo.
+3. **Tunar com o simulador:** Traço Arcano do Mago (+150 → +100); peso do efeito Lendário (5%) se a caça ficar longa demais.
+4. **PvP assíncrono:** limitar estrelas e nível de campo na ladder (ex.: contar até ★3 / Nv5).
+5. **Testado no navegador** (preview local, save de teste): drop de campo novo com efeito sorteado e aviso, Inspetor com nível/pureza/efeito, Subir Nv (DP e cópia consumidos, brilho, som sem erro), corte de ativação e pilha do campo na arena com nível e efeito. Sem erros no console. Não ouvi os sons (só que tocam sem erro) e não abri boosters até cair um campo pela UI (o drop foi simulado chamando `addCards`).
 
 ---
 

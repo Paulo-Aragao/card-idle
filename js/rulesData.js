@@ -6,7 +6,6 @@
  *   LIMITED         cartas limitadas a 1 cópia por deck (as "bombas" que criavam o meta de 15 magias)
  *   TRIBE_TRAITS    traço de cada Tipo: keyword que os monstros do Tipo ganham enquanto a sinergia dele está ativa
  *   STARS           Estrelas: fundir cópias da mesma carta para subir os status base (custo exponencial)
- *   CRAFT           Gravação: gravar uma keyword em qualquer monstro (1 por carta)
  */
 
 export const RULES = {
@@ -121,104 +120,4 @@ export function starCost(card, toLevel) {
 /** Total de cópias (incluindo a que fica) para ter a carta em ★n. */
 export function copiesForStar(level) {
   return 2 ** (Math.max(1, level) - 1);
-}
-
-// ------------------------------------------------------------------ gravação (craft)
-/**
- * Gravações: 1 keyword por carta (id), somada às keywords próprias. Não muda a raridade nem a moldura.
- * `dp` = custo base, multiplicado por CRAFT.rarityMult[raridade]. `copies` = cópias extras consumidas.
- * Os valores são mais fracos que as versões "naturais" para a carta original continuar especial.
- */
-export const CRAFT = {
-  rarityMult: { common: 1, rare: 1.5, super: 2.5, legend: 4, secret: 8 },
-  copies: 2,
-  /** Só as Gravações das 3 cartas gravadas mais fortes do deck valem no duelo (gravar o deck todo dava +40 pts). */
-  maxPerDeck: 3,
-  recipes: {
-    // Sobrevida e Perfurante ficaram de fora: gravadas valiam +19 e +36 pts de win% (as outras ~+7). Ver sim/forge.mjs.
-    lifesteal: { effect: { type: "lifesteal", value: 60 }, dp: 250 },
-    reflect: { effect: { type: "reflect", value: 30 }, dp: 250 },
-    fury_kill: { effect: { type: "fury", value: 350, trigger: "kill" }, dp: 250 },
-    fury_turn: { effect: { type: "fury", value: 250, trigger: "turn" }, dp: 350 },
-    deathtouch: { effect: { type: "deathtouch" }, dp: 800 },
-    direct_strike: { effect: { type: "direct_strike" }, dp: 200 },
-    spellproof: { effect: { type: "spellproof" }, dp: 200 },
-    recruit: { effect: { type: "recruit", monsterType: null }, dp: 400 }, // monsterType = o Tipo da própria carta
-    aura_type: { effect: { type: "aura", targetType: null, atk: 200, hp: 0 }, dp: 450 }, // targetType = o Tipo da própria carta
-  },
-};
-
-/** Efeito concreto de uma gravação para uma carta (preenche Tipo próprio quando a receita pede). */
-export function craftEffect(recipeId, card) {
-  const r = CRAFT.recipes[recipeId];
-  if (!r || !card?.isMonster) return null;
-  const e = { ...r.effect, crafted: true };
-  if (e.type === "recruit" && !e.monsterType) e.monsterType = card.monsterType;
-  if (e.type === "aura" && !e.targetType && !e.targetElement) e.targetType = card.monsterType;
-  return e;
-}
-
-/** Gravações que valem no duelo: as `maxPerDeck` cartas gravadas de maior poder entre as do deck. */
-export function activeEngravings(deckIds, crafted, byId) {
-  const ids = [...new Set(deckIds)].filter((id) => crafted?.[id] && CRAFT.recipes[crafted[id]]);
-  ids.sort((a, b) => (byId.get(b)?.power || 0) - (byId.get(a)?.power || 0));
-  const out = {};
-  for (const id of ids.slice(0, CRAFT.maxPerDeck)) {
-    const e = craftEffect(crafted[id], byId.get(id));
-    if (e) out[id] = [e];
-  }
-  return out;
-}
-
-export function craftCost(recipeId, card) {
-  const r = CRAFT.recipes[recipeId];
-  if (!r) return null;
-  return { dp: Math.round(r.dp * (CRAFT.rarityMult[card.rarity] ?? 1)), copies: CRAFT.copies };
-}
-
-// ------------------------------------------------------------------ custo e capacidade de deck
-/**
- * Custo de cada carta (inspirado na "Deck Capacity" do Sacred Cards): cresce MAIS RÁPIDO que o poder,
- * então um monstro de 5000/5000 custa muito mais que dois de 2500/2500. A soma dos 30 tem de caber na
- * Capacidade de Deck, que sobe com a campanha. Isso cria a escolha "poucas bombas × deck equilibrado/tribal".
- */
-export const COST = {
-  enabled: true,
-  /** custo de monstro = round(k × (poder/1000)^exp × (1 + kw × nº de keywords)) */
-  k: 10,
-  exp: 2,
-  kw: 0.15,
-  /** custo de magias/armadilhas por perfil */
-  spell: { raigeki: 400, mind_control: 350, board_wipe: 250, reborn: 250, aoe_dmg: 160, debuff_all: 120, mill: 120, burn: 70, heal: 40, ritual: 80, trap_snipe: 90, trap_weaken: 50, field: 0 },
-  equipPerAtk: 0.25, // equipamento: 25 de custo por 100 de ATK
-};
-
-export function cardCost(card) {
-  if (!card) return 0;
-  if (card.isMonster) {
-    const base = COST.k * (card.power / 1000) ** COST.exp;
-    return Math.round(base * (1 + COST.kw * (card.effects?.length || 0)));
-  }
-  const p = card.spellProfile || {};
-  if (p.kind === "equip") return Math.round((p.atkBonus || 300) * COST.equipPerAtk);
-  if (p.kind === "aoe_dmg" && (p.dmg || 0) >= 900) return 300; // Mirror Force
-  return COST.spell[p.kind] ?? 80;
-}
-
-export function deckCost(ids, byId) {
-  return ids.reduce((s, id) => s + cardCost(byId.get(id)), 0);
-}
-
-/**
- * Capacidade de Deck pelo progresso: cada duelista vencido na campanha +500, cada fase do Torneio Infinito +300.
- * `cleared` = fases vencidas (maxUnlockedWave − 1). Infinity quando a regra está desligada.
- */
-export const CAPACITY = { base: 1500, perCampaignWave: 500, perInfiniteWave: 300, max: 16000 };
-
-export function deckCapacity(cleared, campaignLength = 13) {
-  if (!COST.enabled) return Infinity;
-  const c = Math.max(0, cleared | 0);
-  const camp = Math.min(c, campaignLength);
-  const inf = Math.max(0, c - campaignLength);
-  return Math.min(CAPACITY.max, CAPACITY.base + camp * CAPACITY.perCampaignWave + inf * CAPACITY.perInfiniteWave);
 }

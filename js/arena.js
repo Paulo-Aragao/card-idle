@@ -6,6 +6,7 @@
  * `sync(state)` (chamado após cada batida) atualiza números, pilhas e destaques sem recriar nós.
  */
 
+import { affixLabel, tierInfo } from "./fieldsData.js";
 import { ELEMENT_INFO, FIELD_SPELLS, hasElementalAdvantage, elementIcon } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
@@ -123,10 +124,10 @@ export class ArenaView {
     el.tabIndex = 0;
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", `${card.name}, ver detalhes`);
-    // keywords próprias + Gravação (⚒); o Traço de Tribo aparece como contorno quando ativo
+    // keywords próprias; o Traço de Tribo aparece como contorno quando ativo
     const kw = (mon.ownEffects || card.effects)
       .map((eff) => {
-        return `<span class="kw${eff.crafted ? " kw-engraved" : ""}" data-kw="${eff.type}" title="${eff.crafted ? "⚒ Gravada — " : ""}${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
+        return `<span class="kw" data-kw="${eff.type}" title="${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
       })
       .join("");
     const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="★${mon.star}: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star}</span>` : "";
@@ -521,7 +522,12 @@ export class ArenaView {
       const slot = this.fieldSlots[side];
       const sideEl = slot.closest(".side");
       this.showCutin({ card: ev.card, side, isTrap: false, profile: ev.card.spellProfile });
-      this.$("cutin-kind").textContent = side === "player" ? "Seu Campo" : "Campo do oponente";
+      const lv = ev.level > 1 ? ` Nv${ev.level}` : "";
+      this.$("cutin-kind").textContent = `${side === "player" ? "Seu Campo" : "Campo do oponente"}${lv}${ev.affix ? ` · ${affixLabel(ev.affix)}` : ""}`;
+      slot.dataset.level = ev.level > 1 ? `Nv${ev.level}` : "";
+      if (ev.affix) slot.style.setProperty("--tier", tierInfo(ev.affix.tier).color);
+      slot.classList.toggle("has-affix", !!ev.affix);
+      slot.title = `${ev.card.name}${lv}: +${ev.atk} ATK / +${ev.hp} HP${ev.purity < 1 ? ` (pureza ${Math.round(ev.purity * 100)}%)` : ""}${ev.affix ? ` · ${affixLabel(ev.affix)}` : ""}`;
       sound.playFieldActivate();
       const color = FIELD_SPELLS[ev.card.id]?.color || "#7dffd2";
       const r = sideEl.getBoundingClientRect();
@@ -530,7 +536,7 @@ export class ArenaView {
       if (!juice.reduced) {
         for (let i = 0; i < 4; i++) {
           const x = (m.width * (i + 0.5)) / 4;
-          setTimeout(() => this.vfx.rise(x, y + r.height / 2, r.height, { palette: [color, "#ffffff", this.palette(ev.card.spellProfile.element)[0]], count: 18 }), t(i * 60));
+          setTimeout(() => this.vfx.rise(x, y + r.height / 2, r.height, { palette: [color, "#ffffff", this.palette(ev.card.spellProfile.element || "Light")[0]], count: 18 }), t(i * 60));
         }
         this.vfx.flashScreen(color, 0.22);
       }

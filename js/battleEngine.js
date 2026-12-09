@@ -16,9 +16,10 @@
  * recruit, direct_strike, aura, negate_traps, spellproof, grave_power, dragon_slayer, equip_master.
  */
 
-import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT, fieldBonusFor } from "./cardData.js";
+import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { RULES, synergyBonus, synergyPct, traitFor, starMultiplier } from "./rulesData.js";
+import { FIELD_DEFS, fieldBonus, fieldKeywords, fieldCurse, fieldPurity, purityMult, affixLabel, levelMult } from "./fieldsData.js";
 
 const TURN_HARD_CAP = 250; // rede de segurança; as regras anti-empate já encerram muito antes
 
@@ -33,7 +34,7 @@ function shuffle(array, rng) {
   return arr;
 }
 
-function createSide(deckIds, rng, field = null, relics = [], { stars = null, crafted = null } = {}) {
+function createSide(deckIds, rng, field = null, relics = [], { stars = null } = {}, fieldEq = null) {
   const rel = {};
   for (const r of relics || []) if (RELICS[r?.id] && r.level > 0) rel[r.id] = Math.min(3, r.level);
   return {
@@ -43,6 +44,7 @@ function createSide(deckIds, rng, field = null, relics = [], { stars = null, cra
     puzzleCount: 0,
     rodStacks: 0,
     field, // Magia de Campo do slot próprio (ativa desde o início) ou null
+    fieldEq, // { def, level, affix, purity } — nível e efeito sorteado do campo (fieldsData.js)
     zones: [null, null, null],
     pendingRecruit: [null, null, null],
     laneBuffs: [0, 0, 0],
@@ -53,7 +55,6 @@ function createSide(deckIds, rng, field = null, relics = [], { stars = null, cra
     synergyTypePt: null,
     synergyCount: 0,
     stars: stars || {}, // { id: nível } — Estrelas (fusão de cópias)
-    crafted: crafted || {}, // { id: [efeito] } — Gravações
   };
 }
 
@@ -69,7 +70,7 @@ export class BattleEngine {
   // ==================== CICLO DE VIDA ====================
 
   /** @param {string|null} playerFieldId carta do slot de Campo do jogador (fora dos 30) */
-  /** @param {{stars?:object, crafted?:object}} playerMods Estrelas e Gravações da coleção do jogador */
+  /** @param {{stars?:object}} playerMods Estrelas da coleção do jogador */
   startMatch(waveNumber, playerDeckIds, playerFieldId = null, playerRelics = [], playerMods = {}) {
     const waveCfg = getWaveConfig(waveNumber, this.cardDb.list);
     const duelist = getDuelistInfo(waveCfg.wave);
@@ -86,8 +87,8 @@ export class BattleEngine {
       activeLane: null,
       result: null,
       stats: { player: { kills: 0, dmg: 0 }, enemy: { kills: 0, dmg: 0 } },
-      player: createSide(playerDeckIds, this.rng, this.fieldCard(playerFieldId), playerRelics, playerMods),
-      enemy: createSide(waveCfg.deckIds, this.rng, this.fieldCard(waveCfg.fieldId), waveCfg.relics || []),
+      player: this.makeSide(playerDeckIds, playerFieldId, playerRelics, playerMods),
+      enemy: this.makeSide(waveCfg.deckIds, { id: waveCfg.fieldId, level: waveCfg.fieldLevel || 1 }, waveCfg.relics || []),
     };
     this.emit({
       type: "match_start",
@@ -104,16 +105,25 @@ export class BattleEngine {
       const field = this.state[side].field;
       if (!field) continue;
       const p = field.spellProfile;
-      const boostPt = p.boost.map((t) => TYPE_PT[t] || t).join(", ");
+      const eq = this.state[side].fieldEq;
+      const boostPt = [...p.boost.map((t) => TYPE_PT[t] || t), ...(p.elements || [])].join(", ");
+      const pure = eq && eq.def.kind !== "classic" ? purityMult(eq.purity) : 1;
+      const mult = levelMult(eq?.level || 1) * pure;
+      const atk = Math.round(p.atkBonus * mult);
+      const hp = Math.round(p.hpBonus * mult);
       this.emit({
         type: "field_activate",
         side,
         card: field,
         boost: p.boost,
+        elements: p.elements || [],
         weaken: p.weaken,
-        atk: p.atkBonus,
-        hp: p.hpBonus,
-        text: `🌍 ${side === "player" ? "Seu campo" : "Campo rival"}: ${field.name} (${boostPt} +${p.atkBonus} ATK / +${p.hpBonus} HP).`,
+        atk,
+        hp,
+        level: eq?.level || 1,
+        affix: eq?.affix || null,
+        purity: pure,
+        text: `🌍 ${side === "player" ? "Seu campo" : "Campo rival"}: ${field.name} Nv${eq?.level || 1} (${boostPt} +${atk} ATK / +${hp} HP${pure < 1 ? `, pureza ${Math.round(pure * 100)}%` : ""})${eq?.affix ? ` · ${affixLabel(eq.affix)}` : ""}.`,
       });
       delay += 700;
     }
@@ -135,6 +145,17 @@ export class BattleEngine {
   puzzleElements(sideKey) {
     const els = new Set(this.state[sideKey].zones.filter(Boolean).map((m) => m.card.element));
     return els.size >= 2 ? Math.min(3, els.size) : 0;
+  }
+
+  /** Lado do duelo; `field` = id do campo ou { id, level, affix }. */
+  makeSide(deckIds, field, relics, mods = {}) {
+    const f = typeof field === "string" ? { id: field } : field || {};
+    const card = this.fieldCard(f.id);
+    const def = card ? FIELD_DEFS[card.id] : null;
+    const eq = def
+      ? { def, level: f.level || 1, affix: f.affix || null, purity: fieldPurity(def, deckIds.map((id) => this.cardDb.byId.get(id))) }
+      : null;
+    return createSide(deckIds, this.rng, card, relics, mods, eq);
   }
 
   fieldCard(id) {
@@ -176,7 +197,7 @@ export class BattleEngine {
 
   // ==================== HELPERS DE KEYWORDS ====================
 
-  /** Keywords do monstro: próprias + Gravação do dono + Traço de Tribo (enquanto a sinergia do Tipo está ativa). */
+  /** Keywords do monstro: próprias + Traço de Tribo (enquanto a sinergia do Tipo está ativa). */
   getEffects(mon) {
     return mon?.allEffects || mon?.card?.effects || [];
   }
@@ -193,7 +214,7 @@ export class BattleEngine {
     const side = this.state?.[sideKey];
     const star = side?.stars?.[card.id] || 1;
     const mult = starMultiplier(star);
-    const own = [...(card.effects || []), ...(side?.crafted?.[card.id] || [])];
+    const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card)];
     return {
       uid: ++this.uidSeq,
       sideKey,
@@ -226,8 +247,8 @@ export class BattleEngine {
     if (this.state && mon.sideKey) {
       const own = this.state[mon.sideKey];
       const opp = this.state[OTHER[mon.sideKey]];
-      const fb = fieldBonusFor(own.field, mon.card);
-      fieldAtk = fb.atk;
+      const fb = fieldBonus(own.fieldEq, mon, Boolean(own.synergyType));
+      fieldAtk = fb.atk - fieldCurse(opp.fieldEq);
       fieldHp = fb.hp;
       if (own.rodStacks) fieldAtk += own.rodStacks * relicValue("rod", own.relics.rod);
       const pz = own.relics.puzzle;

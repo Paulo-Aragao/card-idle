@@ -377,11 +377,19 @@ class RetroSoundEngine {
     this.arp([root, root + 4, root + 7, root + 12, root + 16], { type: "triangle", step: 0.06, duration: 0.2, gain: 0.28, delay: 0.25 });
     this.tone({ type: "square", freq: NOTE(root + 24), duration: 0.35, delay: 0.6, gain: 0.12 });
   }
-  /** Gravação: cinzel (ruído agudo em pulsos) + acorde misterioso. */
-  playEngrave() {
-    if (!this.canPlay("engrave")) return;
-    for (let i = 0; i < 3; i++) this.noise({ duration: 0.05, delay: i * 0.09, gain: 0.22, filterFreq: 3800 });
-    this.arp([57, 61, 64, 68], { type: "triangle", step: 0.07, duration: 0.3, gain: 0.24, delay: 0.3 });
+  /** Campo sobe de nível: zumbido grave que abre num acorde (mais agudo quanto maior o nível) */
+  playFieldUp(level = 2) {
+    if (!this.canPlay("field-up")) return;
+    const root = 48 + Math.min(14, level * 1.5);
+    this.tone({ type: "sawtooth", freq: NOTE(root - 12), duration: 0.45, gain: 0.12 });
+    this.noise({ duration: 0.4, gain: 0.12, filterFreq: 250, sweepTo: 2500 });
+    this.arp([root, root + 7, root + 12, root + 19], { type: "triangle", step: 0.08, duration: 0.25, gain: 0.26, delay: 0.3 });
+  }
+  /** Efeito sorteado melhor que o atual: brilho curto */
+  playFieldRoll() {
+    if (!this.canPlay("field-roll")) return;
+    this.arp([72, 76, 79, 84], { type: "square", step: 0.05, duration: 0.12, gain: 0.14 });
+    this.tone({ type: "triangle", freq: NOTE(91), duration: 0.3, delay: 0.22, gain: 0.12 });
   }
   playAnticipation(level = 1) {
     if (!this.canPlay("antic")) return;

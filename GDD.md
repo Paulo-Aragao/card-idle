@@ -31,7 +31,6 @@
 
 ### 3.1 Estrutura da Partida
 - **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta; as **Limitadas** — Raigeki, Dark Hole, Final Destiny, Monster Reborn, Change of Heart, Brain Control, Pot of Greed, Mirror Force, Torrential Tribute — só **1**).
-- **Capacidade de Deck:** cada carta tem um **Custo** (monstro = `10 × (poder/1000)²`, +15% por keyword; magias/armadilhas por perfil). A soma das 30 cartas do jogador tem de caber na Capacidade: `1.500` no início, **+500** por duelista vencido e **+300** por fase do Torneio Infinito (teto `16.000`). O custo cresce mais rápido que o poder, então dois monstros de 2.500 custam metade de um de 5.000: é a escolha "poucas bombas × deck equilibrado/tribal". Os decks dos duelistas da IA não têm limite.
 - **Tabuleiro:** `3 zonas` para o jogador e `3 zonas` para o oponente, em confronto **1v1 por coluna**.
 - **Iniciativa alternada:** em turnos ímpares o jogador compra/conjura primeiro; nos pares, o oponente (antes o jogador sempre ia primeiro, o que dava 16% a 67% de vantagem de mesa nos espelhos).
 - **Velocidades:** `1x`, `2x`, `4x` + botão **Pausar/Retomar**.
@@ -60,14 +59,15 @@
 ### 3.4 Estrelas (fusão de cópias)
 - Cada carta (todas as cópias do mesmo id) sobe de **★1 a ★7**; cada estrela dá **+5% do ATK e do HP base** (★7 = +30%).
 - Subir para ★n consome cópias livres (fora do deck salvo) em progressão exponencial — ter a carta em ★n custa `2^(n−1)` cópias no total (★2 = 2, ★3 = 4 … ★7 = 64) — mais DP pela raridade (Comum 20 → Secreta 2.000, ×2 a cada nível).
-- Estrelas **não aumentam o Custo** da carta: é o caminho de longo prazo para ficar mais forte dentro da Capacidade e o destino das cópias repetidas.
+- É progressão de endgame (cópias exponenciais), mas dá para fundir cartas fracas logo no começo; é o destino das cópias repetidas.
 
-### 3.5 Gravações (craft de keywords)
-- Qualquer monstro pode receber **1 Gravação** (keyword extra, marcada com ⚒) pagando DP (base da receita × multiplicador da raridade) + 2 cópias livres. Regravar troca a anterior.
-- Receitas (`CRAFT` em `js/rulesData.js`): Dreno 60%, Reflexo 30%, Fúria +350 por abate / +250 por turno, Toque Mortífero, Ataque Direto, Imune a Magias, Recrutar (do próprio Tipo), Aura do próprio Tipo. Sobrevida e Perfurante não são graváveis (fortes demais em simulação). Não muda moldura nem raridade.
-- No duelo valem só as **3 cartas gravadas mais fortes do deck** (gravar o deck inteiro dava +30 a +40 pontos de win%).
-
----
+### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`)
+- **27 campos novos** (#935–#961, SR): 1 por **Tipo** (+300 ATK/HP só para o Tipo) e 1 por **Atributo** (+200 para todo monstro do elemento), além dos 6 clássicos (#330–#335, +200 para 2–4 Tipos).
+- **Nível Nv1–Nv10:** +50% do bônus base por nível (Nv10 = 5,5×). Subir consome cópias livres do campo (1 até Nv4, 2 até Nv7, 3 até Nv10) + DP.
+- **Pureza** (campos de Tipo/Atributo): o bônus cresce de 0% (12 das 30 cartas no Tipo/Atributo) a 100% (24 das 30). Clássicos não têm pureza. Impede o deck "30 mais fortes" de pegar o campo do Tipo dele de graça.
+- **Efeito sorteado** em cada cópia que cai (fica o melhor; as outras cópias viram nível): Vigor, Ímpeto, Vampírico, Espinhos, Fúria, Ressonância, Maldição (rivais −ATK) e Santuário (só Épico+), em 4 qualidades (Comum 50% / Raro 30% / Épico 15% / Lendário 5%).
+- A IA usa só os clássicos; no Torneio Infinito o campo dela sobe 1 nível a cada 10 fases.
+- Testes em `sim/fields.mjs` (relatório, seção 2.2).
 
 ## 4. Sistema de Magias e Armadilhas Assinatura
 
@@ -80,7 +80,7 @@ Todas as 127 cartas não-monstro são mapeadas em [js/cardData.js](file:///E:/Pr
 | **Ressurreição** | `Monster Reborn` (#895) | Feixe dourado puxa o **monstro mais forte morto no Cemitério** e o ressuscita na zona. |
 | **Controle Mental** | `Change of Heart`, `Brain Control` | Rouba o monstro inimigo mais forte para sua zona vazia. |
 | **Equipamentos** | `Legendary Sword`, `Axe of Despair`, `Megamorph`, `7 Completed` | A carta voa e **se acopla fisicamente no monstro aliado**, deixando mini-ícone preso na carta + bônus de ATK/HP. |
-| **Campos** | `Forest`, `Wasteland`, `Mountain`, `Sogen`, `Umi`, `Yami` | **Não entram nos 30.** Cada deck tem um **slot de Campo** próprio; o campo já começa ativo e dá `+200 ATK / +200 HP` aos monstros do dono dos tipos do campo (Yami também tira `-200` das Fadas). Os duelistas temáticos (Weevil, Rex, Mako, Mai, Pegasus, Kaiba, Yugi, Marik) e o Torneio Infinito têm campo. Novos campos (ex.: um “Mundo Toon”) são uma linha em `FIELD_SPELLS`. |
+| **Campos** | `Forest`, `Wasteland`, `Mountain`, `Sogen`, `Umi`, `Yami` | **Não entram nos 30.** Cada deck tem um **slot de Campo** próprio; o campo já começa ativo e dá `+200 ATK / +200 HP` aos monstros do dono dos tipos do campo (Yami também tira `-200` das Fadas). Os duelistas temáticos (Weevil, Rex, Mako, Mai, Pegasus, Kaiba, Yugi, Marik) e o Torneio Infinito têm campo. Os 27 campos novos de Tipo/Atributo, níveis, pureza e efeitos estão na seção 3.5; novos campos são uma linha em `FIELD_DEFS` (`js/fieldsData.js`) + `python gen_field_art.py && python build_art.py`. |
 | **Curas** | `Red Medicine`, `Dian Keto` | Colunas de luz esmeralda curam todos os aliados feridos. |
 | **Bolas de Fogo** | `Sparks`, `Hinotama`, `Ookazi`, `Tremendous Fire` | Cometa flamejante atinge o inimigo mais forte (`-350` a `-850 HP`). |
 | **Mill / Pot** | `Pot of Greed` (#789) | Descarta cartas do deck inimigo e buffa um aliado. |

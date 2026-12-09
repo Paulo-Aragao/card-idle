@@ -3,7 +3,55 @@
  *  - "balanced": todas as cartas do mesmo nível de custo (maximiza o poder total com custo convexo)
  *  - "bombs": as mais fortes que couberem primeiro, o resto com enchimento barato
  */
-import { cardCost, maxCopies } from "../../js/rulesData.js";
+import { maxCopies } from "../../js/rulesData.js";
+
+// ------------------------------------------------------------------ custo e capacidade de deck
+/**
+ * Custo de cada carta (inspirado na "Deck Capacity" do Sacred Cards): cresce MAIS RÁPIDO que o poder,
+ * então um monstro de 5000/5000 custa muito mais que dois de 2500/2500. A soma dos 30 tem de caber na
+ * Capacidade de Deck, que sobe com a campanha. Isso cria a escolha "poucas bombas × deck equilibrado/tribal".
+ */
+export const COST = {
+  enabled: true, // só nas simulações (sim/capacity.mjs); a regra foi tirada do jogo
+  /** custo de monstro = round(k × (poder/1000)^exp × (1 + kw × nº de keywords)) */
+  k: 10,
+  exp: 2,
+  kw: 0.15,
+  /** custo de magias/armadilhas por perfil */
+  spell: { raigeki: 400, mind_control: 350, board_wipe: 250, reborn: 250, aoe_dmg: 160, debuff_all: 120, mill: 120, burn: 70, heal: 40, ritual: 80, trap_snipe: 90, trap_weaken: 50, field: 0 },
+  equipPerAtk: 0.25, // equipamento: 25 de custo por 100 de ATK
+};
+
+export function cardCost(card) {
+  if (!card) return 0;
+  if (card.isMonster) {
+    const base = COST.k * (card.power / 1000) ** COST.exp;
+    return Math.round(base * (1 + COST.kw * (card.effects?.length || 0)));
+  }
+  const p = card.spellProfile || {};
+  if (p.kind === "equip") return Math.round((p.atkBonus || 300) * COST.equipPerAtk);
+  if (p.kind === "aoe_dmg" && (p.dmg || 0) >= 900) return 300; // Mirror Force
+  return COST.spell[p.kind] ?? 80;
+}
+
+export function deckCost(ids, byId) {
+  return ids.reduce((s, id) => s + cardCost(byId.get(id)), 0);
+}
+
+/**
+ * Capacidade de Deck pelo progresso: cada duelista vencido na campanha +500, cada fase do Torneio Infinito +300.
+ * `cleared` = fases vencidas (maxUnlockedWave − 1). Infinity quando a regra está desligada.
+ */
+export const CAPACITY = { base: 1500, perCampaignWave: 500, perInfiniteWave: 300, max: 16000 };
+
+export function deckCapacity(cleared, campaignLength = 13) {
+  if (!COST.enabled) return Infinity;
+  const c = Math.max(0, cleared | 0);
+  const camp = Math.min(c, campaignLength);
+  const inf = Math.max(0, c - campaignLength);
+  return Math.min(CAPACITY.max, CAPACITY.base + camp * CAPACITY.perCampaignWave + inf * CAPACITY.perInfiniteWave);
+}
+
 
 function takeCopies(list, slots, count, out, costCap = Infinity) {
   for (const c of list) {
