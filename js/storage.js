@@ -1,5 +1,6 @@
 import { maxCopies, STARS } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, AFFIXES, AFFIX_TIERS } from "./fieldsData.js";
+import { isGearId } from "./gearData.js";
 /**
  * Persistência no localStorage + Exportar/Importar em Base64.
  * A chave continua `sacred_cards_idle_save_v1` (saves antigos são migrados: campos novos recebem default).
@@ -19,6 +20,7 @@ const DEFAULT_SETTINGS = {
 export function createDefaultSave(starterDeckIds) {
   const collection = {};
   for (const id of starterDeckIds) collection[id] = (collection[id] || 0) + 1;
+  collection["301"] = (collection["301"] || 0) + 1; // Legendary Sword: 1º Equipamento de inventário
   return {
     version: SAVE_VERSION,
     dp: 80,
@@ -37,6 +39,8 @@ export function createDefaultSave(starterDeckIds) {
     relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
     stars: {}, // Estrelas: { id: 2..7 } (só guardado acima de ★1)
     fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
+    gear: {}, // Equipamentos de inventário: { monsterId: [equipIds] }
+    gearInit: false, // já equipou sozinho uma vez (saves de antes dos Equipamentos)
     pity: { super: 0, legend: 0 },
     stats: { packsOpened: 0, kills: 0, legendsPulled: 0, sold: 0, bought: 0 },
     settings: { ...DEFAULT_SETTINGS },
@@ -69,6 +73,18 @@ function sanitizeFields(raw, validCardIds) {
     const a = v.affix;
     const affix = a && AFFIXES[a.key] && AFFIX_TIERS.some((t) => t.key === a.tier) ? { key: a.key, tier: a.tier } : null;
     out[id] = { level, affix };
+  }
+  return out;
+}
+
+/** Equipamentos de inventário: { monsterId: [equipId, ...] } (até 3 por monstro, só Equip Spells conhecidas) */
+function sanitizeGear(raw, validCardIds) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [id, list] of Object.entries(raw)) {
+    if (!validCardIds.has(id) || isGearId(id) || !Array.isArray(list)) continue;
+    const ok = list.filter((g) => typeof g === "string" && isGearId(g) && validCardIds.has(g)).slice(0, 3);
+    if (ok.length) out[id] = ok;
   }
   return out;
 }
@@ -148,6 +164,8 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     relics: sanitizeRelics(parsed.relics),
     stars: sanitizeStars(parsed.stars, validCardIds),
     fields: sanitizeFields(parsed.fields, validCardIds),
+    gear: sanitizeGear(parsed.gear, validCardIds),
+    gearInit: parsed.gearInit === true,
     field: typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null,
     pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
     stats: {

@@ -7,6 +7,7 @@ import { getCardEffects } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
 import { maxCopies } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
+import { isGearId, autoGear } from "./gearData.js";
 
 export const ELEMENT_INFO = {
   Fire: { key: "Fire", label: "Fogo", icon: "🔥", img: "ui/icons/attr-fire.png", css: "el-fire" },
@@ -550,6 +551,13 @@ export async function loadCardDatabase() {
       power: isMonster ? atk + hp : 1000,
     };
     card.isField = spellProfile?.kind === "field";
+    // Equipamentos de inventário (gearData.js): não entram no deck, ficam presos a um monstro na coleção
+    card.isGear = !isMonster && isGearId(card.id);
+    card.offDeck = card.isField || card.isGear;
+    if (card.isGear) {
+      spellProfile.badge = "🗡️ EQUIPAMENTO";
+      spellProfile.summary = `Equipamento de inventário: equipe num monstro na coleção (+${spellProfile.atkBonus} ATK / +${spellProfile.hpBonus} HP ×1,6; ×1,5 se combinar). Não entra no deck.`;
+    }
     card.rarity = computeRarity(card);
     card.rarityInfo = RARITY[card.rarity];
 
@@ -612,8 +620,8 @@ export function buildStarterDeck(cardList) {
     if (!counts.has(card.id)) addCopies(card, 2);
   }
 
-  // 4 Magias icônicas iniciais (Equipar + Bola de Fogo + Cura + Monster Reborn!)
-  const starterSpellIds = ["301", "344", "339", "895"];
+  // 4 Magias icônicas iniciais (Bola de Fogo + 2 Curas + Monster Reborn!); a Legendary Sword vem como Equipamento
+  const starterSpellIds = ["344", "339", "342", "895"];
   for (const sid of starterSpellIds) {
     const sp = cardList.find((c) => c.id === sid);
     if (sp) addCopies(sp, 1);
@@ -669,7 +677,7 @@ export function getWaveConfig(waveNumber, cardList) {
 
   const rng = createRng(wave * 7919 + 1337);
   const monsters = cardList.filter((c) => c.isMonster);
-  const spells = cardList.filter((c) => c.category === "Magic" && !c.isField);
+  const spells = cardList.filter((c) => c.category === "Magic" && !c.offDeck);
   const traps = cardList.filter((c) => c.category === "Trap");
 
   let tierMonsters = monsters.filter((c) => c.power >= cfg.minP && c.power <= cfg.maxP);
@@ -741,7 +749,26 @@ export function getWaveConfig(waveNumber, cardList) {
     fieldId,
     fieldLevel,
     relics,
+    gear: aiGear(wave, deck, cardList, rng),
   };
+}
+
+/**
+ * Equipamentos da IA: 1 a cada 4 fases da campanha; no Torneio Infinito 2 + 1 a cada 3 fases (até 9).
+ * Sorteados entre as Equip Spells e distribuídos com autoGear (slots de ★1: 1 por monstro).
+ */
+function aiGear(wave, deck, cardList, rng) {
+  const extra = wave - DUELIST_WAVES.length;
+  const n = extra > 0 ? Math.min(9, 2 + Math.floor(extra / 3)) : Math.floor(wave / 4);
+  if (!n) return {};
+  const pool = cardList.filter((c) => c.isGear);
+  const owned = {};
+  for (let i = 0; i < n; i++) {
+    const c = pool[Math.floor(rng() * pool.length)];
+    owned[c.id] = (owned[c.id] || 0) + 1;
+  }
+  const byId = new Map(cardList.map((c) => [c.id, c]));
+  return autoGear(deck, owned, byId);
 }
 
 /**
@@ -821,7 +848,7 @@ export function autoBuildDeck(collection, byId) {
   monsters.sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
 
   const spellScore = (c) => c.rarityInfo.order * 1000 + (c.spellProfile?.atkBonus || c.spellProfile?.dmg || c.spellProfile?.power || 300);
-  const spells = owned.filter((o) => !o.card.isMonster && !o.card.isField).sort((a, b) => spellScore(b.card) - spellScore(a.card));
+  const spells = owned.filter((o) => !o.card.isMonster && !o.card.offDeck).sort((a, b) => spellScore(b.card) - spellScore(a.card));
 
   const deck = [];
   const add = (list, limit) => {

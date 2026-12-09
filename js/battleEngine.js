@@ -19,6 +19,7 @@
 import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { RULES, synergyBonus, synergyPct, traitFor, starMultiplier } from "./rulesData.js";
+import { gearTotal } from "./gearData.js";
 import { FIELD_DEFS, fieldBonus, fieldKeywords, fieldCurse, fieldPurity, purityMult, affixLabel, levelMult } from "./fieldsData.js";
 
 const TURN_HARD_CAP = 250; // rede de segurança; as regras anti-empate já encerram muito antes
@@ -34,7 +35,7 @@ function shuffle(array, rng) {
   return arr;
 }
 
-function createSide(deckIds, rng, field = null, relics = [], { stars = null } = {}, fieldEq = null) {
+function createSide(deckIds, rng, field = null, relics = [], { stars = null, gear = null } = {}, fieldEq = null) {
   const rel = {};
   for (const r of relics || []) if (RELICS[r?.id] && r.level > 0) rel[r.id] = Math.min(3, r.level);
   return {
@@ -55,6 +56,7 @@ function createSide(deckIds, rng, field = null, relics = [], { stars = null } = 
     synergyTypePt: null,
     synergyCount: 0,
     stars: stars || {}, // { id: nível } — Estrelas (fusão de cópias)
+    gear: gear || {}, // { monsterId: [equipIds] } — Equipamentos de inventário (gearData.js)
   };
 }
 
@@ -88,7 +90,7 @@ export class BattleEngine {
       result: null,
       stats: { player: { kills: 0, dmg: 0 }, enemy: { kills: 0, dmg: 0 } },
       player: this.makeSide(playerDeckIds, playerFieldId, playerRelics, playerMods),
-      enemy: this.makeSide(waveCfg.deckIds, { id: waveCfg.fieldId, level: waveCfg.fieldLevel || 1 }, waveCfg.relics || []),
+      enemy: this.makeSide(waveCfg.deckIds, { id: waveCfg.fieldId, level: waveCfg.fieldLevel || 1 }, waveCfg.relics || [], { gear: waveCfg.gear || {} }),
     };
     this.emit({
       type: "match_start",
@@ -215,14 +217,20 @@ export class BattleEngine {
     const star = side?.stars?.[card.id] || 1;
     const mult = starMultiplier(star);
     const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card)];
+    // Equipamentos de inventário: já entram equipados (bônus plano, ×2 com Mestre de Armas)
+    const gearIds = (side?.gear?.[card.id] || []).filter((id) => this.cardDb.byId.get(id)?.isGear);
+    const g = gearIds.length ? gearTotal(gearIds, card, this.cardDb.byId) : { atk: 0, hp: 0 };
     return {
       uid: ++this.uidSeq,
       sideKey,
       card,
       star,
       baseAtk: Math.round(card.atk * mult),
-      bonusAtk,
-      baseMaxHp: Math.round(card.hp * mult) + bonusHp,
+      bonusAtk: bonusAtk + g.atk,
+      baseMaxHp: Math.round(card.hp * mult) + bonusHp + g.hp,
+      gear: gearIds,
+      gearAtk: g.atk,
+      gearHp: g.hp,
       damageTaken: 0,
       synBonus: 0,
       ownEffects: own,

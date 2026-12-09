@@ -1,0 +1,3066 @@
+{
+ "G0_end": {
+  "effN": 1.0003770355931847,
+  "ranking": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.9416666666666668
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.90625
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.9041666666666667
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.8875000000000001
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.8715277777777778
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.8645833333333331
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.8624999999999999
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.8374999999999999
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.8368055555555557
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "avg": 0.8361111111111111
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.8312499999999999
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.8138888888888888
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.7826388888888888
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.7618055555555555
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.7083333333333334
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.7041666666666667
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.7034722222222222
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.6798611111111111
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "avg": 0.6375
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.6291666666666668
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.5979166666666667
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.5395833333333334
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.5097222222222222
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.49652777777777785
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.4763888888888889
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.4527777777777778
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.4465277777777777
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.40277777777777773
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.40277777777777773
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.3972222222222222
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.3861111111111111
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.34861111111111115
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.34722222222222215
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.31666666666666665
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.30763888888888896
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.29444444444444445
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.23194444444444448
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.23055555555555554
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.22777777777777777
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.18958333333333333
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.18333333333333335
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.17013888888888892
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.15624999999999997
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.14375000000000002
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.10625
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.06944444444444445
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.04652777777777778
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.020833333333333332
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0
+   }
+  ],
+  "alive": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "share": 0.9999666666666667
+   }
+  ]
+ },
+ "G1_end": {
+  "effN": 1.0003770355931847,
+  "ranking": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.9444444444444443
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.9069444444444442
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.9034722222222221
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.8881944444444444
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.8868055555555555
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.8722222222222222
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.8555555555555556
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "avg": 0.8402777777777777
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.8333333333333331
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.8319444444444444
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.8250000000000001
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.8006944444444444
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.7840277777777778
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.7215277777777777
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.7097222222222221
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.7083333333333334
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.6965277777777779
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.6923611111111111
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "avg": 0.65625
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.6319444444444443
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.5937499999999999
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.5215277777777778
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.5055555555555555
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.4986111111111111
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.47986111111111107
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.4388888888888889
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.4319444444444444
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.3902777777777778
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.37638888888888883
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.36944444444444446
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.36319444444444454
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.3479166666666667
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.3361111111111111
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.3333333333333333
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.3326388888888889
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.31805555555555554
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.2819444444444444
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.24444444444444438
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.2388888888888889
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.23888888888888885
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.18958333333333335
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.17361111111111113
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.1375
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.12708333333333333
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.10972222222222223
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.05625
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.05416666666666667
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.01875
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.0020833333333333333
+   }
+  ],
+  "alive": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "share": 0.9999666666666667
+   }
+  ]
+ },
+ "G3_end": {
+  "effN": 1.0011315299634143,
+  "ranking": [
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.9256944444444443
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.9236111111111112
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.9166666666666666
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.9055555555555554
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "avg": 0.8861111111111111
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.8784722222222222
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.8659722222222223
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.8458333333333333
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.8277777777777776
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.80625
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.8013888888888889
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.7854166666666668
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.7777777777777778
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.7527777777777778
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.7006944444444446
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.6944444444444445
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.6930555555555555
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6888888888888888
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "avg": 0.6486111111111111
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.6312499999999999
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.6020833333333333
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.5895833333333333
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.4847222222222222
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.4791666666666667
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.46388888888888896
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.4381944444444444
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.42361111111111116
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.4145833333333333
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.4041666666666666
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.40138888888888885
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.36111111111111116
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.35000000000000003
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.3319444444444445
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.3263888888888889
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.3166666666666667
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.2888888888888889
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.2756944444444444
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.2638888888888889
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.2423611111111111
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.20694444444444446
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.19027777777777777
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.15625000000000003
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.15277777777777776
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.15138888888888888
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.08541666666666665
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.07708333333333334
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.03611111111111111
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.020833333333333332
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.008333333333333333
+   }
+  ],
+  "alive": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "share": 0.9999
+   }
+  ]
+ },
+ "G5_end": {
+  "effN": 1.000754212230222,
+  "ranking": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.9409722222222223
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.923611111111111
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.920138888888889
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.9152777777777777
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.8840277777777777
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "avg": 0.8833333333333333
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.879861111111111
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.8659722222222221
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.8506944444444445
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.8111111111111112
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.7791666666666667
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.7777777777777777
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.7506944444444444
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.7486111111111112
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.6972222222222221
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.6916666666666665
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6687499999999998
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "avg": 0.6548611111111111
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.647222222222222
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.6430555555555556
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.6256944444444444
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.5763888888888888
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.4770833333333333
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.47152777777777777
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.44930555555555557
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.4381944444444444
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.43194444444444446
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.4055555555555556
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.40347222222222223
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.3791666666666667
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.3694444444444444
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.35486111111111107
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.3479166666666667
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.34513888888888883
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.32430555555555557
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.3215277777777778
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.27638888888888885
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.26805555555555555
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.2534722222222222
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.1875
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.18194444444444444
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.1638888888888889
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.12638888888888888
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.11666666666666668
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.11527777777777777
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.0638888888888889
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.04861111111111111
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.042361111111111106
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0
+   }
+  ],
+  "alive": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "share": 0.9999333333333333
+   }
+  ]
+ },
+ "G1x_end": {
+  "effN": 1.001085268932455,
+  "ranking": [
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.9305555555555555
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.9180555555555555
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.9055555555555554
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.8999999999999999
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.8930555555555556
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.8590277777777778
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "avg": 0.8520833333333333
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.8458333333333333
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.8395833333333332
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.8298611111111112
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.8201388888888888
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.8020833333333334
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.7979166666666666
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.7243055555555556
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.7034722222222222
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.6875
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.686111111111111
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6854166666666667
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "avg": 0.6604166666666668
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.6305555555555555
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.5881944444444445
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.5812499999999999
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.48125
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.4777777777777778
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.47291666666666665
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.45
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.4270833333333333
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.41736111111111107
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.4020833333333333
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.3826388888888889
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.37847222222222227
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.34861111111111115
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.34097222222222223
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.3166666666666667
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.2951388888888889
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.29305555555555557
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.2722222222222222
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.26875
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.2506944444444445
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.24861111111111114
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.17569444444444446
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.16944444444444448
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.12847222222222224
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.12569444444444444
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.09791666666666667
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.07222222222222223
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.03333333333333333
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.02916666666666667
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.002777777777777778
+   }
+  ],
+  "alive": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "share": 0.9999
+   }
+  ]
+ },
+ "G5x_end": {
+  "effN": 1.000754212230222,
+  "ranking": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.9631944444444446
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.9243055555555556
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.9229166666666667
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.9159722222222223
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.8868055555555555
+   },
+   {
+    "name": "Só Secretas (SEC)",
+    "group": "Raridade",
+    "avg": 0.8770833333333332
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.873611111111111
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.8590277777777778
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.8576388888888888
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.8152777777777777
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.7749999999999999
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.7722222222222223
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.7381944444444444
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.734027777777778
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.7041666666666666
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.701388888888889
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.6777777777777777
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6701388888888888
+   },
+   {
+    "name": "Heróis/Guerreiros de efeito",
+    "group": "Estratégia própria",
+    "avg": 0.6611111111111111
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.6201388888888888
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.5854166666666666
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.5479166666666667
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.5395833333333333
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.4652777777777777
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.4409722222222223
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.41875
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.40902777777777777
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.4006944444444445
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.3993055555555556
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.39652777777777776
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.39583333333333326
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.35833333333333334
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.35000000000000003
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.34375
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.3354166666666667
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.33402777777777776
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.28472222222222227
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.24513888888888888
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.19722222222222222
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.1951388888888889
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.18819444444444441
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.1680555555555556
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.13680555555555554
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.13402777777777777
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.12222222222222223
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.07291666666666667
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.06180555555555556
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.02291666666666667
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0
+   }
+  ],
+  "alive": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "share": 0.9999333333333333
+   }
+  ]
+ },
+ "G0_mid": {
+  "effN": 1.000754212230222,
+  "ranking": [
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.9659420289855072
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9427536231884058
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.9413043478260869
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.9166666666666666
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.9043478260869565
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.8811594202898548
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.8804347826086955
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.841304347826087
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.767391304347826
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.7543478260869564
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.744927536231884
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.7202898550724636
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.7108695652173914
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.6884057971014493
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.6326086956521738
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.6289855072463768
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.6014492753623188
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.5949275362318841
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.5724637681159421
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.567391304347826
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.5427536231884058
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.5159420289855073
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.486231884057971
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.4797101449275364
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.46159420289855074
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.44420289855072465
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.41159420289855064
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.41086956521739126
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.3891304347826087
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.37826086956521726
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.3572463768115942
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.3405797101449275
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.336231884057971
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.32536231884057976
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.3239130434782609
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.3210144927536232
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.3014492753623188
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.2891304347826087
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.26594202898550723
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.25652173913043474
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.1818840579710145
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.14637681159420293
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.13405797101449277
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.06159420289855073
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.058695652173913045
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.021739130434782608
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0
+   }
+  ],
+  "alive": [
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "share": 0.9999333333333333
+   }
+  ]
+ },
+ "G1_mid": {
+  "effN": 2.3430203212451275,
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9478260869565218
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.9384057971014492
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.9057971014492755
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.8869565217391304
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.881159420289855
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.85
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.8021739130434784
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.7869565217391303
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.7623188405797099
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.7521739130434781
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.7318840579710143
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.7101449275362317
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.6978260869565218
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.6797101449275363
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.615217391304348
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.5956521739130435
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.5891304347826086
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.581159420289855
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.5659420289855072
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.5565217391304348
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.5492753623188407
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.5347826086956521
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.523913043478261
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.518840579710145
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.5181159420289854
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.4840579710144927
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.47608695652173916
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.44202898550724634
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.43695652173913047
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.41594202898550714
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.40289855072463765
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.3840579710144927
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.3652173913043478
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.35144927536231885
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.3427536231884058
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.29420289855072457
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.27028985507246384
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.263768115942029
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.26086956521739135
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.21231884057971015
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.20144927536231882
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.16086956521739132
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.09492753623188405
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.0782608695652174
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.0572463768115942
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.022463768115942025
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0
+   }
+  ],
+  "alive": [
+   {
+    "name": "Tribal Mago",
+    "share": 0.653
+   },
+   {
+    "name": "Tribal Dragão",
+    "share": 0.25003333333333333
+   },
+   {
+    "name": "Tribal Besta",
+    "share": 0.09693333333333333
+   }
+  ]
+ },
+ "G3_mid": {
+  "effN": 2.9018333442354587,
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9231884057971014
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.8956521739130432
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.8826086956521738
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.8681159420289856
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.8144927536231883
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.8065217391304348
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.7934782608695652
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.772463768115942
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.7702898550724637
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.7688405797101447
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.7644927536231884
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.7282608695652174
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.7065217391304346
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6702898550724637
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.6528985507246378
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.6159420289855071
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.6115942028985508
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.6021739130434782
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.601449275362319
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.591304347826087
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.5499999999999999
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.5485507246376811
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.5384057971014493
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.5014492753623189
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.4579710144927536
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.43985507246376804
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.43333333333333324
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.4275362318840579
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.42028985507246375
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.41666666666666663
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.4079710144927536
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.39275362318840573
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.3905797101449276
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.36884057971014483
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.3557971014492754
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.33768115942028987
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.2797101449275362
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.23913043478260873
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.23695652173913045
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.2355072463768116
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.22101449275362317
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.18188405797101445
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.12826086956521737
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.08115942028985508
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.03768115942028986
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.017391304347826087
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.013043478260869565
+   }
+  ],
+  "alive": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "share": 0.4621
+   },
+   {
+    "name": "Tribal Mago",
+    "share": 0.30906666666666666
+   },
+   {
+    "name": "Tribal Dragão",
+    "share": 0.22776666666666667
+   }
+  ]
+ },
+ "G5_mid": {
+  "effN": 2.6610572087368745,
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9043478260869563
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.8884057971014492
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.886231884057971
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.8847826086956523
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.863768115942029
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.8282608695652173
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.8130434782608695
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.8108695652173913
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.7557971014492754
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.7398550724637679
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.7144927536231885
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.6891304347826085
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6797101449275361
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.665217391304348
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.6557971014492754
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.6492753623188406
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.6398550724637682
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.6289855072463769
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.6
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.5956521739130435
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.5673913043478261
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.5528985507246377
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.5528985507246376
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.4608695652173913
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.4557971014492754
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.4521739130434782
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.45000000000000007
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.45
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.44927536231884047
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.4347826086956521
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.43333333333333335
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.40434782608695646
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.3934782608695652
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.3188405797101449
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.3101449275362319
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.30434782608695654
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.23043478260869568
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.21739130434782608
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.20869565217391303
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.2021739130434783
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.2007246376811594
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.18478260869565216
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.1753623188405797
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.08405797101449275
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.07318840579710145
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.0391304347826087
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0
+   }
+  ],
+  "alive": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "share": 0.6098
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "share": 0.2864
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "share": 0.07253333333333334
+   },
+   {
+    "name": "Tribal Dragão",
+    "share": 0.0211
+   },
+   {
+    "name": "Tribal Demônio",
+    "share": 0.010066666666666666
+   }
+  ]
+ },
+ "G1x_mid": {
+  "effN": 2.666290130230191,
+  "ranking": [
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.9369565217391305
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.9123188405797101
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.8688405797101448
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.8644927536231883
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.8028985507246376
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.7833333333333333
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.7804347826086956
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.7797101449275361
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.7623188405797101
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.7550724637681158
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.7550724637681158
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.7333333333333334
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.7007246376811593
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.6637681159420289
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.6594202898550724
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.6210144927536232
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6108695652173912
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.6014492753623187
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.5971014492753624
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.582608695652174
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.5623188405797102
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.5463768115942029
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.5152173913043478
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.494927536231884
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.49492753623188396
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.4847826086956522
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.46304347826086956
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.45652173913043476
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.45072463768115945
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.4434782608695652
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.39855072463768115
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.39202898550724635
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.3840579710144927
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.3768115942028985
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.3420289855072463
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.27971014492753626
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.26159420289855073
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.25
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.24130434782608695
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.23043478260869565
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.2
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.1753623188405797
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.11521739130434783
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.10144927536231883
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.03695652173913044
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.02608695652173913
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.004347826086956521
+   }
+  ],
+  "alive": [
+   {
+    "name": "Tribal Mago",
+    "share": 0.5517666666666666
+   },
+   {
+    "name": "Tribal Dragão",
+    "share": 0.3611666666666667
+   },
+   {
+    "name": "Tribal Rocha",
+    "share": 0.05486666666666667
+   },
+   {
+    "name": "Tribal Besta",
+    "share": 0.026733333333333335
+   }
+  ]
+ },
+ "G5x_mid": {
+  "effN": 2.237432158573853,
+  "ranking": [
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "group": "Keyword",
+    "avg": 0.955072463768116
+   },
+   {
+    "name": "Sobrevida (muralha)",
+    "group": "Keyword",
+    "avg": 0.9521739130434782
+   },
+   {
+    "name": "Tribal Dragão",
+    "group": "Tribal",
+    "avg": 0.8586956521739129
+   },
+   {
+    "name": "Tribal Máquina",
+    "group": "Tribal",
+    "avg": 0.8550724637681156
+   },
+   {
+    "name": "Tribal Mago",
+    "group": "Tribal",
+    "avg": 0.8507246376811592
+   },
+   {
+    "name": "Valquírias +3Mg",
+    "group": "Estratégia própria",
+    "avg": 0.8253623188405796
+   },
+   {
+    "name": "Valquírias",
+    "group": "Estratégia própria",
+    "avg": 0.8021739130434784
+   },
+   {
+    "name": "Tribal Guerreiro",
+    "group": "Tribal",
+    "avg": 0.7884057971014492
+   },
+   {
+    "name": "Crystal Beasts +6Mg",
+    "group": "Estratégia própria",
+    "avg": 0.777536231884058
+   },
+   {
+    "name": "Crystal Beasts",
+    "group": "Estratégia própria",
+    "avg": 0.7014492753623187
+   },
+   {
+    "name": "Tribal Demônio",
+    "group": "Tribal",
+    "avg": 0.6927536231884058
+   },
+   {
+    "name": "Tribal Rocha",
+    "group": "Tribal",
+    "avg": 0.6884057971014492
+   },
+   {
+    "name": "Reflexo",
+    "group": "Keyword",
+    "avg": 0.6826086956521739
+   },
+   {
+    "name": "Força bruta 30 monstros",
+    "group": "Força bruta",
+    "avg": 0.6731884057971015
+   },
+   {
+    "name": "Tribal Besta",
+    "group": "Tribal",
+    "avg": 0.6695652173913045
+   },
+   {
+    "name": "Tribal Aqua",
+    "group": "Tribal",
+    "avg": 0.6528985507246376
+   },
+   {
+    "name": "Tribal Fada",
+    "group": "Tribal",
+    "avg": 0.65
+   },
+   {
+    "name": "Tribal Dragão +6Mg",
+    "group": "Tribal",
+    "avg": 0.644927536231884
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 3400)",
+    "group": "Estratégia própria",
+    "avg": 0.643478260869565
+   },
+   {
+    "name": "Mono-elemento Trevas",
+    "group": "Elemento",
+    "avg": 0.5855072463768117
+   },
+   {
+    "name": "Força bruta 27M+3Mg",
+    "group": "Força bruta",
+    "avg": 0.5369565217391303
+   },
+   {
+    "name": "Fúria",
+    "group": "Keyword",
+    "avg": 0.5289855072463768
+   },
+   {
+    "name": "Tribal Zumbi",
+    "group": "Tribal",
+    "avg": 0.5094202898550724
+   },
+   {
+    "name": "Tribal Guerreiro +6Mg",
+    "group": "Tribal",
+    "avg": 0.49130434782608706
+   },
+   {
+    "name": "Mono-elemento Luz",
+    "group": "Elemento",
+    "avg": 0.4905797101449275
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "group": "Tribal",
+    "avg": 0.45217391304347826
+   },
+   {
+    "name": "Mono-elemento Água",
+    "group": "Elemento",
+    "avg": 0.44347826086956527
+   },
+   {
+    "name": "Arco-íris (7 elementos)",
+    "group": "Elemento",
+    "avg": 0.4376811594202898
+   },
+   {
+    "name": "Toque Mortífero",
+    "group": "Keyword",
+    "avg": 0.42681159420289855
+   },
+   {
+    "name": "Força bruta sem tribo (tipos variados)",
+    "group": "Força bruta",
+    "avg": 0.4239130434782608
+   },
+   {
+    "name": "Força bruta 24M+6Mg",
+    "group": "Força bruta",
+    "avg": 0.41231884057971
+   },
+   {
+    "name": "Força bruta 24M+3Mg+3Arm",
+    "group": "Força bruta",
+    "avg": 0.39202898550724635
+   },
+   {
+    "name": "Recrutar (cadeia)",
+    "group": "Keyword",
+    "avg": 0.3840579710144926
+   },
+   {
+    "name": "Força bruta 24M+6Arm",
+    "group": "Força bruta",
+    "avg": 0.3594202898550725
+   },
+   {
+    "name": "Tribal Inseto",
+    "group": "Tribal",
+    "avg": 0.3289855072463768
+   },
+   {
+    "name": "Efeitos baratos (poder ≤ 2600)",
+    "group": "Estratégia própria",
+    "avg": 0.3188405797101449
+   },
+   {
+    "name": "Força bruta 20M+10Mg",
+    "group": "Força bruta",
+    "avg": 0.26666666666666666
+   },
+   {
+    "name": "Aleatório #2",
+    "group": "Aleatório",
+    "avg": 0.24492753623188407
+   },
+   {
+    "name": "Tribal Dinossauro",
+    "group": "Tribal",
+    "avg": 0.213768115942029
+   },
+   {
+    "name": "Mono-elemento Terra",
+    "group": "Elemento",
+    "avg": 0.18115942028985504
+   },
+   {
+    "name": "Força bruta 15M+15Mg",
+    "group": "Força bruta",
+    "avg": 0.1746376811594203
+   },
+   {
+    "name": "Força bruta 18M+12Arm",
+    "group": "Força bruta",
+    "avg": 0.1630434782608696
+   },
+   {
+    "name": "Deck inicial",
+    "group": "Campanha",
+    "avg": 0.16231884057971013
+   },
+   {
+    "name": "Aleatório #1",
+    "group": "Aleatório",
+    "avg": 0.10144927536231883
+   },
+   {
+    "name": "Torneio Inf. 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.07971014492753624
+   },
+   {
+    "name": "Fase 13 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0.02536231884057971
+   },
+   {
+    "name": "Fase 10 (deck da IA)",
+    "group": "Campanha",
+    "avg": 0
+   }
+  ],
+  "alive": [
+   {
+    "name": "Sobrevida (muralha)",
+    "share": 0.6062333333333333
+   },
+   {
+    "name": "Mill (Ataque Direto/Perfurante)",
+    "share": 0.3514333333333333
+   },
+   {
+    "name": "Tribal Besta Alada",
+    "share": 0.04226666666666667
+   }
+  ]
+ }
+}

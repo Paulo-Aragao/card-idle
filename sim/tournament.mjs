@@ -40,6 +40,8 @@ export function buildRoster(lab, tier) {
   add(lab.keyword(tier, "recruit", "Recrutar (cadeia)"));
   add(lab.keyword(tier, "reflect", "Reflexo"));
   add(lab.millDeck(tier));
+  add(lab.weakEffects(tier, 2600));
+  add(lab.weakEffects(tier, 3400));
   // Elementos
   add(lab.element(tier, "Dark", "Trevas"));
   add(lab.element(tier, "Light", "Luz"));
@@ -65,6 +67,17 @@ export function buildRoster(lab, tier) {
   // remove duplicados por key
   const seen = new Set();
   return R.filter((d) => (seen.has(d.key) ? false : seen.add(d.key)));
+}
+
+/**
+ * Equipamentos de inventário (o jogo de agora): cada deck recebe os Equipamentos do tier via autoGear.
+ * Decks da IA usam o equipamento que a própria fase dá. `gear: false` = sem equipamentos (comparação).
+ */
+export function equipRoster(lab, roster, tier, { gear = true, copies = 3, star = 1 } = {}) {
+  return roster.map((d) => {
+    const g = !gear ? {} : d.aiGear || lab.gearFor(d.ids, tier, { copies, star });
+    return { ...d, mods: { ...(d.mods || {}), gear: g } };
+  });
 }
 
 export function roundRobin(db, roster, games) {
@@ -113,7 +126,7 @@ async function main() {
   const games = a.games || 200;
   const db = await loadDb();
   const lab = new DeckLab(db);
-  const roster = buildRoster(lab, tier);
+  const roster = equipRoster(lab, buildRoster(lab, tier), tier);
   const bad = roster.map(validateDeck).filter(Boolean);
   if (bad.length) throw new Error("Decks inválidos: " + bad.join(", "));
   console.log(`Torneio ${tier}: ${roster.length} decks, ${games} jogos por confronto`);

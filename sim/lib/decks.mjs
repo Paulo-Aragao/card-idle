@@ -7,6 +7,7 @@
  *   "early" = N + R · "mid" = até SR · "late" = até UR · "end" = tudo (inclui SEC)
  */
 import { maxCopies, RULES } from "../../js/rulesData.js";
+import { autoGear } from "../../js/gearData.js";
 import { RARITY, FIELD_SPELLS, bestFieldFor, getWaveConfig, buildStarterDeck, createRng } from "../../js/cardData.js";
 
 export const TIERS = { early: 2, mid: 3, late: 4, end: 5 }; // raridade.order < valor
@@ -77,14 +78,14 @@ export class DeckLab {
     for (const id of list) {
       if (out.length >= n) break;
       const c = this.card(id);
-      if (c && this.allowed(c, tier) && (used[id] || 0) < maxCopies(id)) {
+      if (c && !c.offDeck && this.allowed(c, tier) && (used[id] || 0) < maxCopies(id)) {
         out.push(id);
         used[id] = (used[id] || 0) + 1;
       }
     }
     // completa com qualquer não-monstro permitido se a raridade cortou demais
     if (out.length < n) {
-      const extra = this.list.filter((c) => !c.isMonster && !c.isField && this.allowed(c, tier) && c.category === (list === TRAP_PRIORITY ? "Trap" : "Magic"));
+      const extra = this.list.filter((c) => !c.isMonster && !c.offDeck && this.allowed(c, tier) && c.category === (list === TRAP_PRIORITY ? "Trap" : "Magic"));
       extra.sort((a, b) => (b.spellProfile.dmg || b.spellProfile.atkBonus || b.spellProfile.debuff || 0) - (a.spellProfile.dmg || a.spellProfile.atkBonus || a.spellProfile.debuff || 0));
       const cnt = {};
       for (const id of out) cnt[id] = (cnt[id] || 0) + 1;
@@ -104,11 +105,24 @@ export class DeckLab {
       nonMonsters = nonMonsters.slice(0, cap);
       name = `${name} (corte: ${cap} não-monstros)`;
     }
-    const ids = [...nonMonsters];
+    const ids = nonMonsters.filter((id) => !this.card(id)?.offDeck); // Equipamentos e Campos ficam fora dos 30
     this.fill(ids, monsters, 30, copies);
     if (ids.length < 30) this.fill(ids, this.monsters.slice().sort((a, b) => b.power - a.power), 30); // segurança
     const f = field === "auto" ? this.bestField(ids) : field;
     return { key, name, group, ids: ids.slice(0, 30), field: f, relics };
+  }
+
+  /** Equipamentos de inventário: cada deck recebe `copies` de cada Equipamento da raridade do tier, via autoGear. */
+  gearFor(ids, tier, { copies = 3, star = 1 } = {}) {
+    const owned = {};
+    for (const c of this.list) if (c.isGear && this.allowed(c, tier)) owned[c.id] = copies;
+    return autoGear(ids, owned, this.db.byId, () => star);
+  }
+
+  /** Monstros fracos (poder ≤ maxP) com keyword: a teoria "equipamento deixa bons efeitos viáveis". */
+  weakEffects(tier, maxP = 3200, tag = "") {
+    const mons = this.pool(tier, (c) => c.effects.length && c.power <= maxP).sort((a, b) => b.effects.length * 600 + b.power - (a.effects.length * 600 + a.power));
+    return this.make(`weakfx_${maxP}${tag}`, `Efeitos baratos (poder ≤ ${maxP})`, "Estratégia própria", mons, this.spellsFor(tier, 3), { copies: 3 });
   }
 
   byPower(cards, kwBonus = 0) {
@@ -215,7 +229,7 @@ export class DeckLab {
   wave(n) {
     const w = getWaveConfig(n, this.list);
     const name = n <= 13 ? `Fase ${n}` : `Torneio Inf. ${n - 13}`;
-    return { key: `wave_${n}`, name: `${name} (deck da IA)`, group: "Campanha", ids: w.deckIds, field: w.fieldId, relics: [] };
+    return { key: `wave_${n}`, name: `${name} (deck da IA)`, group: "Campanha", ids: w.deckIds, field: w.fieldId, relics: [], aiGear: w.gear };
   }
 
   random(tier, seed, nSpells = 4) {
@@ -223,7 +237,7 @@ export class DeckLab {
     const pool = this.pool(tier);
     const mons = [];
     while (mons.length < 15) mons.push(pool[Math.floor(rng() * pool.length)]);
-    const sp = this.list.filter((c) => !c.isMonster && !c.isField && this.allowed(c, tier));
+    const sp = this.list.filter((c) => !c.isMonster && !c.offDeck && this.allowed(c, tier));
     const non = [];
     while (non.length < nSpells) non.push(sp[Math.floor(rng() * sp.length)].id);
     return this.make(`random_${tier}_${seed}`, `Aleatório #${seed}`, "Aleatório", mons, non, { field: null, copies: 2 });

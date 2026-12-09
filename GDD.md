@@ -61,6 +61,12 @@
 - Subir para ★n consome cópias livres (fora do deck salvo) em progressão exponencial — ter a carta em ★n custa `2^(n−1)` cópias no total (★2 = 2, ★3 = 4 … ★7 = 64) — mais DP pela raridade (Comum 20 → Secreta 2.000, ×2 a cada nível).
 - É progressão de endgame (cópias exponenciais), mas dá para fundir cartas fracas logo no começo; é o destino das cópias repetidas.
 
+### 3.4b Equipamentos de inventário (`js/gearData.js`)
+- As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos) você equipa um Equipamento da coleção; vale para todas as cópias daquele monstro e ele já entra equipado no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
+- Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…); Mestre de Armas dobra. Bônus plano: ajuda mais monstros fracos com bons efeitos.
+- Slots: **1 no ★1, 2 no ★3, 3 no ★5**. Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
+- A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
+
 ### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`)
 - **27 campos novos** (#935–#961, SR): 1 por **Tipo** (+300 ATK/HP só para o Tipo) e 1 por **Atributo** (+200 para todo monstro do elemento), além dos 6 clássicos (#330–#335, +200 para 2–4 Tipos).
 - **Nível Nv1–Nv10:** +50% do bônus base por nível (Nv10 = 5,5×). Subir consome cópias livres do campo (1 até Nv4, 2 até Nv7, 3 até Nv10) + DP.

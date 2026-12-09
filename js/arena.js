@@ -130,11 +130,12 @@ export class ArenaView {
         return `<span class="kw" data-kw="${eff.type}" title="${escapeHtml(formatEffectTitle(eff))}: ${escapeHtml(formatEffectDesc(eff))}">${escapeHtml(formatEffectBadge(eff))}</span>`;
       })
       .join("");
+    const gearBadge = mon.gear?.length ? `<span class="unit-gear" title="Equipamentos: ${mon.gear.map((id) => this.engine?.cardDb?.byId.get(id)?.name || id).join(", ")} (+${mon.gearAtk} ATK / +${mon.gearHp} HP)">🗡${mon.gear.length > 1 ? mon.gear.length : ""}</span>` : "";
     const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="★${mon.star}: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star}</span>` : "";
     el.innerHTML = `
       <div class="unit-frame rf rar-${card.rarity}">
         <img class="card-sprite" src="${card.image}" alt="" draggable="false" />
-        <div class="unit-flash"></div>${starBadge}
+        <div class="unit-flash"></div>${starBadge}${gearBadge}
         <div class="kw-row">${kw}</div>
         <div class="equip-row"></div>
         <span class="el-badge">${elementIcon(card.element)}</span>
@@ -186,6 +187,19 @@ export class ArenaView {
   }
 
   /** Animação de entrada de um monstro. */
+  /** Monstro entra já equipado (inventário): brilho de aço + tinido. */
+  gearGlint(unit, side) {
+    const c = this.at(unit.el);
+    if (!juice.reduced) {
+      this.vfx.ring(c.x, c.y, { color: "#cfe3ff", maxR: 46, life: 0.4, thickness: 2 });
+      this.vfx.burst(c.x, c.y, { palette: ["#ffffff", "#cfe3ff", "#8aa8d0"], count: 10, speed: 120, gravity: 0, life: 0.35 });
+    }
+    unit.el.classList.remove("gear-in");
+    void unit.el.offsetWidth;
+    unit.el.classList.add("gear-in");
+    if (side === "player") sound.playGearEquip(false, true);
+  }
+
   appear(unit, { source = "deck", side = "player", rarity = "common", element = "Neutral" } = {}) {
     const g = gsap();
     const dir = side === "player" ? 1 : -1;
@@ -256,11 +270,13 @@ export class ArenaView {
       unit.el.classList.toggle("trait-on", traitOn);
       unit.el.title = traitOn ? `Traço ${mon.trait.name}: ${mon.trait.effects.map((e) => formatEffectTitle(e)).join(", ")}` : "";
     }
-    if (mon.equips.length !== unit.equipCount) {
-      unit.equipCount = mon.equips.length;
-      unit.equipRow.innerHTML = mon.equips
+    const gearCards = (mon.gear || []).map((id) => this.engine.cardDb.byId.get(id)).filter(Boolean);
+    const nEq = gearCards.length + mon.equips.length;
+    if (nEq !== unit.equipCount) {
+      unit.equipCount = nEq;
+      unit.equipRow.innerHTML = [...gearCards.map((eq) => ({ eq, gear: true })), ...mon.equips.map((eq) => ({ eq, gear: false }))]
         .slice(-3)
-        .map((eq) => `<div class="equip-chip" title="${escapeHtml(eq.name)}"><img src="${eq.artImage || eq.image}" alt="" /></div>`)
+        .map(({ eq, gear }) => `<div class="equip-chip${gear ? " gear" : ""}" title="${escapeHtml(eq.name)}${gear ? " (Equipamento de inventário)" : ""}"><img src="${eq.artImage || eq.image}" alt="" /></div>`)
         .join("");
     }
   }
@@ -286,6 +302,7 @@ export class ArenaView {
           unit = this.createUnit(mon);
           this.placeUnit(unit, side, lane);
           this.appear(unit, { side, rarity: mon.card.rarity, element: mon.card.element });
+          if (mon.gear?.length) this.gearGlint(unit, side);
         } else if (!this.moving.has(mon.uid)) {
           this.placeUnit(unit, side, lane);
         }

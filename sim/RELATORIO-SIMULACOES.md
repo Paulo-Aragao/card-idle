@@ -2,6 +2,8 @@
 
 > **Branch `feat/meta-balance` — Parte 2 (meta, Estrelas, Campos novos).** A Parte 2 vem primeiro; a Parte 1 (diagnóstico com as regras originais) continua abaixo, sem mudanças. Números originais em [`baseline/`](baseline/), desta branch em [`out/`](out/).
 >
+> **Rodada 3:** as **Equip Spells saíram do deck** e viraram **Equipamentos de inventário** (equipa num monstro na coleção) — seção 2.2b.
+>
 > **Rodada 2 (depois da sua leitura):** a **Capacidade de Deck saiu** (o farm é o teto), as **Gravações saíram**, as **Estrelas ficaram**, e entrou o sistema de **Campos novos** (1 por Tipo + 1 por Atributo, níveis, pureza e efeito sorteado no drop) — seção 2.2.
 
 ## Parte 2 — o que mudou e o que os testes mostraram
@@ -104,6 +106,42 @@ Torneio completo (47 decks, todos contra todos, com espelhos, 60 duelos por conf
 - Inspetor do campo: nível, bônus atual, **pureza do deck em edição** (ex.: `18/30 → 50%`), efeito com cor da qualidade e **Oficina → 🌍 Subir → Nv n** (brilho verde na moldura + som próprio).
 - Lista da coleção: `Nv3` + bolinha da cor do efeito. Arena: o corte de ativação mostra `Seu Campo Nv4 · ✨ Ressonância…`, a pilha do campo mostra o nível e brilha na cor do efeito, e o tooltip traz o bônus real (com pureza).
 - Save: `fields: { id: { level, affix } }`, sanitizado (ids de campo conhecidos, nível 1–10, efeito e qualidade válidos).
+
+### 2.2b Equipamentos de inventário (`sim/gear.mjs`, `out/gear.md`)
+
+**A teoria:** equipamento ruim no deck ocupava uma das 30 cartas e caía no monstro mais forte. Se ele virar item de inventário, preso a um monstro, o bônus **plano** deixa monstros fracos com bons efeitos viáveis no Meio/Endgame.
+
+**Desenho** (`js/gearData.js`):
+- As 32 Equip Spells do GBA (Legendary Sword, Axe of Despair, Megamorph, Dragon Treasure, Book of Secret Arts…) **não entram mais no deck**. Na coleção, Inspetor de um monstro → **🗡 Equipamentos**: põe/tira. Vale para todas as cópias daquele monstro (como as Estrelas). Cada cópia de Equipamento fica presa a 1 monstro.
+- **Bônus:** ATK/HP do perfil × **1,6** (Megamorph +1.280 ATK / +480 HP); **×1,5** se o Tipo/Atributo bater com a **afinidade** do jogo original (Legendary Sword → Guerreiro, Dragon Treasure → Dragão, Book of Secret Arts → Mago, Elf's Light → Luz…). Os genéricos (Axe, Megamorph, Metalmorph, Horn of the Unicorn…) servem igual em qualquer um. Mestre de Armas dobra.
+- **Slots por monstro:** 1 no ★1, **2 no ★3**, **3 no ★5** — as Estrelas viram também o caminho para empilhar equipamento (endgame).
+- **🗡 Equipar automático** distribui tudo pelo deck salvo (maior ganho; monstros com keyword pesam mais). Saves antigos: Equip Spells saem do deck, o deck é completado e os equipamentos são distribuídos uma vez.
+- **IA:** 1 equipamento a cada 4 fases da campanha; no Torneio Infinito 2 + 1 a cada 3 fases (até 9).
+
+**Teste:** todos os decks do torneio (agora com 2 decks novos "Efeitos baratos": só monstros com keyword e poder ≤ 2.600 / ≤ 3.400) recebem 3 cópias de cada Equipamento do tier via autoGear; todos contra todos com espelhos, 30 duelos por confronto.
+
+| Endgame | 1º colocado | Força bruta 15M+15Mg | Efeitos baratos ≤3.400 | Efeitos baratos ≤2.600 | Mill | Valquírias |
+| --- | --- | --- | --- | --- | --- | --- |
+| G0 sem equipamentos | Força bruta 94% | #1 94% | #39 23% | #46 7% | 86% | #35 31% |
+| G1 1 slot (★1) | Força bruta 94% | #1 94% | #31 36% | #45 11% | 89% | #30 37% |
+| G3 2 slots (★3) | **Mono-Luz 93%** | #3 92% | #28 41% | #44 15% | 92% | #29 40% |
+| G5 3 slots (★5) | **Mill 94%** | #3 92% | **#23 48%** | #42 16% | 94% | #30 38% |
+| G5x 3 slots ×2,5 | Mill 96% | #2 92% | #23 54% | #39 20% | 96% | #26 42% |
+
+| Meio | Meta de Nash | 1º colocado | Efeitos baratos ≤3.400 | Reflexo | Sobrevida | Valquírias |
+| --- | --- | --- | --- | --- | --- | --- |
+| G0 | 1 deck | Inf. 10 (IA) 97% | #40 26% | #26 44% | #43 13% | #13 71% |
+| G1 | **2,3** | Tribal Dragão 95% | #34 35% | #17 59% | #40 21% | #10 75% |
+| G3 | **2,9** (Mill, Mago, Dragão) | Tribal Dragão 92% | **#24 50%** | #14 67% | #28 43% | #7 79% |
+| G5 | 2,7 (Mill, Guerreiro, Sobrevida) | Tribal Dragão 90% | **#23 55%** | #13 68% | #36 30% | #8 81% |
+| G5x ×2,5 | 2,2 | **Mill 96%, Sobrevida 95%** | #19 64% | #13 68% | #2 95% | #7 80% |
+
+**Leitura:**
+- **A teoria se confirma em parte.** O deck de efeitos baratos (≤ 3.400) sobe de ~25% para **~50%** (de #40 para #23) com 2–3 slots; Reflexo, Valquírias e Sobrevida também sobem. No Meio o meta de Nash passa de **1 deck para 2,3–2,9**, misturando tribo, Mill e Sobrevida.
+- No Endgame, com 2+ slots, **a Força bruta perde o 1º lugar** (para Mono-Luz e Mill) — primeira vez que isso acontece sem limitar o deck.
+- **Monstros muito fracos** (≤ 2.600) continuam ruins (7% → 16%): o bônus plano não compensa ATK 500–1.000. O efeito precisa ser forte (Sobrevida, Reflexo, Ataque Direto, Toque Mortífero).
+- Com ×2,5 o Mill (Ataque Direto) e a Sobrevida passam de 95% no Meio: **fica em ×1,6**. Ponto de atenção: o Mill (Ataque Direto + equipamento) é o deck que mais ganha; se dominar, reduzir a afinidade ou o bônus em quem tem Ataque Direto.
+- **Adotado:** ×1,6, afinidade ×1,5, slots 1/2/3 por ★1/★3/★5 (G1 → G3 → G5 conforme o jogador sobe Estrelas).
 
 ### 2.3 Traços de Tribo — efeitos para muito mais monstros
 

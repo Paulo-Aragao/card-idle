@@ -1781,3 +1781,24 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
 @media (prefers-reduced-motion: reduce) {
   .inspect-frame.field-burst { animation: none; }
 }
+
+/* Equipamentos de inventário (gearData.js) */
+.gear-tag { color: #cfe3ff; text-shadow: 1px 1px 0 #000; }
+.gear-box .gear-chips, .gear-box .gear-opts { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.gear-chip { border: 1px solid #8aa8d0; background: rgba(20, 30, 50, 0.85); color: #cfe3ff; padding: 1px 5px; cursor: pointer; font: inherit; }
+.gear-chip.aff, .gear-opt.aff { border-color: #ffd34c; box-shadow: 0 0 0 1px rgba(255, 211, 76, 0.35); }
+.gear-chip:hover { border-color: #ff7a7a; }
+.gear-slot-empty { display: inline-block; width: 18px; height: 18px; margin: 2px 4px 2px 0; border: 1px dashed #8aa8d0; vertical-align: middle; }
+.gear-info { margin: 2px 0; }
+.equip-chip.gear { box-shadow: 0 0 0 1px #cfe3ff; }
+.unit .unit-gear { position: absolute; top: 2px; left: 2px; color: #cfe3ff; font-size: 9px; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+.unit.gear-in .unit-frame { animation: gear-in 0.5s steps(5) both; }
+@keyframes gear-in { 0% { filter: brightness(2.2) saturate(0); } 100% { filter: none; } }
+.inspect-frame.gear-burst { animation: gear-burst 0.9s steps(6) both; }
+@keyframes gear-burst {
+  0% { box-shadow: 0 0 0 0 rgba(207, 227, 255, 0.9); filter: brightness(2); }
+  100% { box-shadow: 0 0 0 18px rgba(207, 227, 255, 0); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inspect-frame.gear-burst, .unit.gear-in .unit-frame { animation: none; }
+}

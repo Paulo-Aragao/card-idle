@@ -391,6 +391,14 @@ class RetroSoundEngine {
     this.arp([72, 76, 79, 84], { type: "square", step: 0.05, duration: 0.12, gain: 0.14 });
     this.tone({ type: "triangle", freq: NOTE(91), duration: 0.3, delay: 0.22, gain: 0.12 });
   }
+  /** Equipamento de inventário: tinido metálico (mais brilhante com afinidade); `soft` = entrada no duelo */
+  playGearEquip(affinity = false, soft = false) {
+    if (!this.canPlay(soft ? "gear-in" : "gear")) return;
+    const g = soft ? 0.08 : 0.16;
+    this.tone({ type: "square", freq: NOTE(84), duration: 0.06, gain: g });
+    this.tone({ type: "triangle", freq: NOTE(91), duration: 0.18, delay: 0.05, gain: g });
+    if (affinity && !soft) this.arp([79, 84, 88, 91], { type: "triangle", step: 0.05, duration: 0.15, gain: 0.18, delay: 0.15 });
+  }
   playAnticipation(level = 1) {
     if (!this.canPlay("antic")) return;
     for (let i = 0; i < 3 + level * 2; i++) this.tone({ freq: NOTE(60 + i * (level + 1)), duration: 0.05, delay: i * 0.05, gain: 0.12 + level * 0.04 });
