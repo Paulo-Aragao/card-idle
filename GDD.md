@@ -30,7 +30,7 @@
 ## 3. Regras do Auto-Battler (Loop de Combate)
 
 ### 3.1 Estrutura da Partida
-- **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta; as **Limitadas** — Raigeki, Dark Hole, Final Destiny, Monster Reborn, Change of Heart, Brain Control, Pot of Greed, Mirror Force, Torrential Tribute — só **1**).
+- **Decks:** `30 cartas` para o jogador e `30 cartas` para o oponente (máximo de **3 cópias** da mesma carta; **toda Magia só 1 cópia**; as Armadilhas **Limitadas** — Mirror Force e Torrential Tribute — também só **1**).
 - **Tabuleiro:** `3 zonas` para o jogador e `3 zonas` para o oponente, em confronto **1v1 por coluna**.
 - **Iniciativa alternada:** em turnos ímpares o jogador compra/conjura primeiro; nos pares, o oponente (antes o jogador sempre ia primeiro, o que dava 16% a 67% de vantagem de mesa nos espelhos).
 - **Velocidades:** `1x`, `2x`, `4x` + botão **Pausar/Retomar**.
@@ -67,13 +67,31 @@
 - Slots: **1 no ★1, 2 no ★3, 3 no ★5**. Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
 - A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
 
-### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`)
-- **27 campos novos** (#935–#961, SR): 1 por **Tipo** (+300 ATK/HP só para o Tipo) e 1 por **Atributo** (+200 para todo monstro do elemento), além dos 6 clássicos (#330–#335, +200 para 2–4 Tipos).
-- **Nível Nv1–Nv10:** +50% do bônus base por nível (Nv10 = 5,5×). Subir consome cópias livres do campo (1 até Nv4, 2 até Nv7, 3 até Nv10) + DP.
-- **Pureza** (campos de Tipo/Atributo): o bônus cresce de 0% (12 das 30 cartas no Tipo/Atributo) a 100% (24 das 30). Clássicos não têm pureza. Impede o deck "30 mais fortes" de pegar o campo do Tipo dele de graça.
-- **Efeito sorteado** em cada cópia que cai (fica o melhor; as outras cópias viram nível): Vigor, Ímpeto, Vampírico, Espinhos, Fúria, Ressonância, Maldição (rivais −ATK) e Santuário (só Épico+), em 4 qualidades (Comum 50% / Raro 30% / Épico 15% / Lendário 5%).
-- A IA usa só os clássicos; no Torneio Infinito o campo dela sobe 1 nível a cada 10 fases.
-- Testes em `sim/fields.mjs` (relatório, seção 2.2).
+### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`) — em aberto, ver "Por quê"
+
+**Como é hoje**
+- **27 campos novos** (#935–#961, SR): 1 por **Tipo** (+300 ATK/HP só para o Tipo) e 1 por **Atributo** (+200 para todo monstro do elemento), além dos 6 clássicos (#330–#335, +200 para 2–4 Tipos). Lista completa em `FIELD_DEFS`.
+- **Nível Nv1–Nv10:** +50% do bônus base por nível (Nv10 = 5,5×). Subir consome cópias livres do campo (1 até Nv4, 2 até Nv7, 3 até Nv10) + DP (150 × 1,6^(Nv−2)).
+- **Pureza** (só Tipo/Atributo): o bônus vai de 0% (12 das 30 cartas no Tipo/Atributo) a 100% (24 das 30). Clássicos não têm pureza.
+- **Efeito sorteado** em cada cópia que cai; fica o melhor, as outras cópias viram nível. 8 efeitos (Vigor, Ímpeto, Vampírico, Espinhos, Fúria, Ressonância, Maldição, Santuário só Épico+) em 4 qualidades (Comum 50% / Raro 30% / Épico 15% / Lendário 5%).
+- A IA usa só os 6 clássicos; no Torneio Infinito o campo dela sobe 1 nível a cada 10 fases.
+
+**Por quê (decisões e o que os testes mostraram — `sim/fields.mjs`, relatório seção 2.2)**
+- **Objetivo:** dar aos decks tribais um caminho para competir com a "Força bruta" (as 30 cartas mais fortes) no Endgame, e fazer da *caça a um bom campo* um min-max de longo prazo, sem limitar o deck (o farm é o teto).
+- **1 campo por Tipo:** os 6 clássicos cobriam poucos Tipos e davam o mesmo bônus a 2–4 deles; um campo próprio recompensa a tribo pura. **Por Atributo:** dá um caminho a decks mistos de um mesmo elemento (ex.: Luz).
+- **Bônus plano (+300) e não %:** ajuda mais os Tipos com monstros mais fracos.
+- **Pureza é obrigatória:** sem ela o campo novo *reforçou* a Força bruta — o deck dela já é quase todo de Dragões e pegava o Vale dos Dragões de graça (96% no 1º lugar). Com 12→24 cartas, só o deck realmente tribal recebe o bônus cheio.
+- **Níveis fortes (+50%/nível):** com +25% nenhum tribal alcançava o topo; com +50% o Tribal Dragão +6Mg empata com a Força bruta no 1º lugar do Endgame (93% × 93%). Também dão destino às cópias repetidas do campo.
+- **Efeito sorteado com "fica o melhor":** cria a caça (Lendário 5%) sem punir: cópia ruim não se perde, vira nível.
+- **IA só com clássicos:** os campos novos são recompensa do jogador; a IA escala pelo nível do campo no Infinito.
+
+**Problemas conhecidos / para trabalhar depois**
+- **Tipos fracos não sobem só com campo:** Demônio, Máquina, Fada, Aqua, Besta Alada perdem ~100% para a Força bruta de Endgame mesmo com campo Nv10 Lendário. Falta carta (monstros fortes novos por Tipo), não bônus.
+- **Taxa de drop:** são 27 dos ~150 SR; ~1 em cada 5 SR que cai é um campo. Pode inundar os boosters — considerar peso menor ou booster próprio de campos.
+- **Equilíbrio dos efeitos:** os decks escolhem mais Espinhos, Vigor e Ímpeto; Santuário só vale contra decks de muitas magias; Ressonância quase não é escolhida.
+- **Custo de subir nível** não foi medido na campanha (quanto tempo até Nv10).
+- **PvP:** limitar nível de campo na ladder (ex.: contar até Nv5).
+- Ideias não testadas: campo com 2 efeitos no Lendário; reroll de efeito pagando DP; campos que fortalecem keyword (ex.: todo monstro com Dreno); campo "anti-Tipo" (enfraquece um Tipo rival).
 
 ## 4. Sistema de Magias e Armadilhas Assinatura
 

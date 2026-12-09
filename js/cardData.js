@@ -5,7 +5,7 @@
 
 import { getCardEffects } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
-import { maxCopies } from "./rulesData.js";
+import { maxCopies, registerSpellIds } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
 import { isGearId, autoGear } from "./gearData.js";
 
@@ -565,6 +565,8 @@ export async function loadCardDatabase() {
     byId.set(card.id, card);
   }
 
+  // regra do jogo: cada Magia só 1 cópia por deck (rulesData.maxCopies)
+  registerSpellIds(list.filter((c) => c.category === "Magic").map((c) => c.id));
   return { list, byId, metadata: raw.metadata };
 }
 

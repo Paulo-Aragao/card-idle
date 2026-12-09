@@ -3,7 +3,7 @@
  * O motor só lê daqui. As simulações em sim/ ligam e desligam cada regra para medir o efeito.
  *
  *   RULES           chaves gerais (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, limites)
- *   LIMITED         cartas limitadas a 1 cópia por deck (as "bombas" que criavam o meta de 15 magias)
+ *   LIMITED         cartas limitadas a 1 cópia por deck (Armadilhas-bomba; toda Magia já é 1 cópia, ver `spellCopies`)
  *   TRIBE_TRAITS    traço de cada Tipo: keyword que os monstros do Tipo ganham enquanto a sinergia dele está ativa
  *   STARS           Estrelas: fundir cópias da mesma carta para subir os status base (custo exponencial)
  */
@@ -23,10 +23,10 @@ export const RULES = {
   alternatePriority: true,
   /** Cartas de LIMITED só podem ter 1 cópia no deck. */
   limited: true,
+  /** Regra do jogo: cada Magia (category "Magic") entra com no máximo esta quantidade de cópias. */
+  spellCopies: 1,
   /** Equipamentos (perfil `equip`): multiplicador do bônus e se o próximo monstro do deck é invocado na hora. */
   equipMult: 1.6,
-  /** Curas (perfil `heal`): parte da cura que vira ATK permanente nos aliados. */
-  healAtkPct: 50,
 };
 
 /** Bônus da sinergia para N monstros do mesmo Tipo. */
@@ -48,8 +48,21 @@ export const LIMITED = {
   "337": 1, "336": 1, "893": 1, "895": 1, "784": 1, "781": 1, "789": 1, "902": 1, "897": 1,
 };
 
+/** ids das Magias (preenchido por loadCardDatabase via registerSpellIds) */
+const SPELL_IDS = new Set();
+export function registerSpellIds(ids) {
+  SPELL_IDS.clear();
+  for (const id of ids) SPELL_IDS.add(id);
+}
+
+export function isSpellId(id) {
+  return SPELL_IDS.has(id);
+}
+
 export function maxCopies(id) {
-  return RULES.limited && LIMITED[id] ? LIMITED[id] : 3;
+  if (RULES.limited && LIMITED[id]) return LIMITED[id];
+  if (RULES.spellCopies && SPELL_IDS.has(id)) return RULES.spellCopies;
+  return 3;
 }
 
 // ------------------------------------------------------------------ traços de tribo

@@ -7,7 +7,7 @@
 import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, autoBuildDeck, autoPickField, fieldBonusFor, TYPE_PT, elementIcon, typeIcon, categoryIcon } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
-import { maxCopies, starMultiplier, STARS } from "./rulesData.js";
+import { maxCopies, isSpellId, starMultiplier, STARS } from "./rulesData.js";
 import { GEAR_RULES, gearBonus, affinityLabel } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, fieldBonus, fieldPurity, purityMult, levelMult, affixLabel, tierInfo } from "./fieldsData.js";
 import { rarityIcon } from "./cardFrame.js";
@@ -211,7 +211,7 @@ export class CollectionView {
     const inDeck = counts[id] || 0;
     if (this.draft.length >= DECK_SIZE) return this.denied("O deck já tem 30 cartas. Botão direito numa carta do deck para tirá-la.");
     const cap = maxCopies(id);
-    if (inDeck >= cap) return this.denied(cap === 1 ? "Carta Limitada: só 1 cópia por deck." : "Máximo de 3 cópias por carta.");
+    if (inDeck >= cap) return this.denied(cap === 1 ? (isSpellId(id) ? "Magias: só 1 cópia de cada por deck." : "Carta Limitada: só 1 cópia por deck.") : "Máximo de 3 cópias por carta.");
     if (inDeck >= owned) return this.denied("Você não tem mais cópias desta carta.");
     this.draft.push(id);
     sound.playDraw();

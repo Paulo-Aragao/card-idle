@@ -26,7 +26,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `styles.css` | Tema mogno/dourado/feltro, variáveis `--pp-w1..4` / `--pp-h1..4` / `--pp-cell` / `--pp-hair`, `body.lcd`, `body.motion-reduced|motion-full`, raridades (`.r-*`, `.rar-*`, `.aura-*`). |
 | `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP — moeda única, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
 | `js/cardData.js` | Carrega/normaliza as 900 cartas, `spellProfile` das 127 magias/armadilhas, raridade (`RARITY`), deck inicial, duelistas (`getDuelistInfo`, `getWaveConfig`), `BOOSTER_PACKS`, `PITY_RULES`, `openBoosterPack`, `autoBuildDeck`, `createRng`. |
-| `js/rulesData.js` | **Fonte única das regras de balanceamento**: `RULES` (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, buffs de equip/cura), `LIMITED`/`maxCopies`, `TRIBE_TRAITS` e `STARS`. O motor e a UI só leem daqui; `sim/variants.mjs` liga/desliga cada regra. |
+| `js/rulesData.js` | **Fonte única das regras de balanceamento**: `RULES` (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, `spellCopies` = toda Magia 1 cópia, `equipMult`), `LIMITED`/`maxCopies` (usa `registerSpellIds`, preenchido por `loadCardDatabase`), `TRIBE_TRAITS` e `STARS`. O motor e a UI só leem daqui; `sim/variants.mjs` liga/desliga cada regra. |
 | `js/gearData.js` | **Equipamentos de inventário**: `GEAR_DEFS` (Equip Spells do GBA + afinidade), `GEAR_RULES` (×1,6, afinidade ×1,5, slots por Estrela), `gearBonus`/`gearTotal`, `autoGear`. Cartas com `isGear` (e `isField`) têm `offDeck`: nunca entram no deck de 30. |
 | `js/fieldsData.js` | **Fonte única das Magias de Campo**: `FIELD_DEFS` (clássicos #330–#335 + 1 por Tipo/Atributo #935–#961), `FIELD_RULES` (níveis, pureza, custo de subir), `AFFIXES`/`AFFIX_TIERS` (efeito sorteado) e o cálculo usado pelo motor (`fieldBonus`, `fieldKeywords`, `fieldCurse`). Arte dos campos novos: `python gen_field_art.py && python build_art.py`. |
 | `sim/` | Simulador headless (Node, motor real): `run-all.mjs` roda tudo; `tournament`, `experiments`, `campaign`, `pvp`, `capacity` (experimento histórico de orçamento, fora do jogo), `fields` (campos novos: níveis/pureza/efeitos), `variants` (A/B de regras). Relatório curado em `sim/RELATORIO-SIMULACOES.md`; `sim/baseline/` = números antes desta branch. |
@@ -122,3 +122,12 @@ Antes de concluir qualquer alteração em JS/HTML/CSS, execute:
    - Decks inicial e de ondas têm exatamente `30` cartas (máx. 3 cópias).
    - Partidas terminam sem loop infinito (`< 3000` ticks).
    - Keywords críticas (`sturdy`, `deathtouch`, `piercing`, `direct_strike`, `recruit`, `negate_traps`) passam nos cenários de borda.
+
+## Campos (Magias de Campo) — trabalho em aberto
+
+O sistema de Campos (`js/fieldsData.js`) é a frente de design que o dono do projeto vai retrabalhar. Antes de mexer, leia **GDD.md §3.5** (como é hoje, os porquês e os problemas conhecidos) e o relatório `sim/RELATORIO-SIMULACOES.md` §2.2.
+- **Invariantes:** campo nunca entra no deck de 30 (`offDeck`); clássicos (#330–#335) não têm pureza e são os únicos que a IA usa; um campo equipado no motor é `{ def, level, affix, purity }` (`makeSide`); bônus, keywords do efeito e Maldição saem só de `fieldBonus`/`fieldKeywords`/`fieldCurse`.
+- **Porquês que os testes sustentam:** sem pureza o campo de Tipo reforça a Força bruta (deck de Dragões); com +25%/nível nenhum tribal chega ao topo; o bônus é plano para ajudar Tipos fracos.
+- **Para mudar números:** edite `FIELD_RULES`/`AFFIXES` e rode `node sim/fields.mjs --only=C1,F10,F10A` (o cenário F10 é o adotado). Campo novo = linha em `FIELD_DEFS` + `python gen_field_art.py && python build_art.py`.
+- **Saves:** `save.fields[id] = { level, affix }` é sanitizado em `storage.js` (id de campo conhecido, nível 1–10, efeito/qualidade válidos); mudar chaves de `AFFIXES` invalida efeitos salvos (vira `null`).
+

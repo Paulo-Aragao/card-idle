@@ -656,9 +656,7 @@ export class BattleEngine {
             a.mon.damageTaken -= healed;
             const overflow = healed < prof.heal ? Math.round((prof.heal - healed) * 0.4) : 0;
             a.mon.baseMaxHp += overflow;
-            const atkUp = Math.round((prof.heal * RULES.healAtkPct) / 100);
-            a.mon.bonusAtk += atkUp;
-            push(sideKey, a.lane, a.mon, "heal", healed + overflow, `+${healed + overflow} HP${atkUp ? ` +${atkUp} ATK` : ""}`);
+            push(sideKey, a.lane, a.mon, "heal", healed + overflow, `+${healed + overflow} HP`);
           }
         } else {
           laneBuff(own, sideKey, lane, 250, "Water", "+250 ATK");

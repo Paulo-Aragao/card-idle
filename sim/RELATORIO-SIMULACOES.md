@@ -16,7 +16,7 @@
    - **Meio:** o campo vira o min-max de verdade: 8 dos 10 primeiros são tribais, e com efeito Lendário o 1º lugar muda de Tribal Dragão para **Tribal Besta Alada 97%**, seguido de Valquírias, Aqua e Guerreiro.
    - **Limite honesto:** Demônio, Máquina, Fada, Aqua, Besta Alada etc. continuam perdendo ~100% para a Força bruta de Endgame mesmo com campo Nv10 Lendário — o problema deles são as **cartas** (poder médio baixo), não o bônus. Para esses tipos o próximo passo é dar monstros fortes novos (cartas customizadas, como as #901+).
 3. **Estrelas ★1–★7** ficam (+5%/estrela, cópias exponenciais): progressão de endgame que também serve para cartas fracas no começo.
-4. **Traços de Tribo**, sinergia ×3 = +400, Sobrevida 1x, iniciativa alternada, Limitadas, equip ×1,6 e cura → ATK continuam ligados.
+4. **Traços de Tribo**, sinergia ×3 = +400, Sobrevida 1x, iniciativa alternada, Limitadas e equip ×1,6 continuam ligados. **Depois da revisão:** toda Magia passou a ter 1 cópia por deck (regra do jogo) e a cura que dava ATK permanente saiu.
 
 ### 2.1 Por que só mexer nas regras não basta (A/B de 12 variantes)
 
@@ -195,7 +195,8 @@ Win% contra um grupo de decks do Meio, com o deck inteiro em ★n (medido na rod
 
 - **Limitadas** (1 cópia): Raigeki, Dark Hole, Final Destiny, Monster Reborn, Change of Heart, Brain Control, Pot of Greed, Mirror Force, Torrential Tribute. O editor avisa "Carta Limitada", e saves com 3 cópias perdem o excesso e o deck é completado.
 - **Equipamentos ×1,6**: estavam no tier D.
-- **Curas dão ATK permanente** igual a 50% da cura.
+- ~~Curas dão ATK permanente~~: removido na revisão.
+- **Toda Magia só 1 cópia** por deck (regra do jogo, decidida na revisão; os números das tabelas acima são de antes dela).
 
 ### 2.6 O que saiu na rodada 2
 

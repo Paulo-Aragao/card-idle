@@ -10,7 +10,7 @@ import { RULES } from "../js/rulesData.js";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
 const DEFAULTS = structuredClone(RULES);
-const OFF = { sturdyOnce: false, alternatePriority: false, limited: false, synergy: { 2: 200, 3: 200 }, synergyPct: { 2: 0, 3: 0 }, tribeTraits: false, equipMult: 1, healAtkPct: 0, maxNonMonsters: null };
+const OFF = { sturdyOnce: false, alternatePriority: false, limited: false, synergy: { 2: 200, 3: 200 }, synergyPct: { 2: 0, 3: 0 }, tribeTraits: false, equipMult: 1, maxNonMonsters: null };
 
 export const VARIANTS = {
   V0: { label: "Original (regras de antes)", ...OFF },
@@ -18,7 +18,7 @@ export const VARIANTS = {
   V2: { label: "V1 + Limitadas (1 cópia das bombas)", ...OFF, sturdyOnce: true, alternatePriority: true, limited: true },
   V3: { label: "V2 + sinergia ×3 = +400", ...OFF, sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 } },
   V4: { label: "V3 + Traços de Tribo", ...OFF, sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 }, tribeTraits: true },
-  V5: { label: "V4 + Equip ×1,6 e Cura dá ATK", sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 }, synergyPct: { 2: 0, 3: 0 }, tribeTraits: true, equipMult: 1.6, healAtkPct: 50, maxNonMonsters: null },
+  V5: { label: "V4 + Equip ×1,6", sturdyOnce: true, alternatePriority: true, limited: true, synergy: { 2: 200, 3: 400 }, synergyPct: { 2: 0, 3: 0 }, tribeTraits: true, equipMult: 1.6, maxNonMonsters: null },
 };
 const V5 = VARIANTS.V5;
 Object.assign(VARIANTS, {
@@ -27,7 +27,7 @@ Object.assign(VARIANTS, {
   V8: { ...V5, label: "V5 + máx. 10 não-monstros", maxNonMonsters: 10 },
   V9: { ...V5, label: "V5 + máx. 8 não-monstros", maxNonMonsters: 8 },
   V10: { ...V5, label: "V5 + sinergia % 10/20 + máx. 10", synergyPct: { 2: 10, 3: 20 }, maxNonMonsters: 10 },
-  V11: { ...V5, label: "V4 + sinergia % 10/20 + máx. 10 (sem buff de equip)", equipMult: 1, healAtkPct: 50, synergyPct: { 2: 10, 3: 20 }, maxNonMonsters: 10 },
+  V11: { ...V5, label: "V4 + sinergia % 10/20 + máx. 10 (sem buff de equip)", equipMult: 1, synergyPct: { 2: 10, 3: 20 }, maxNonMonsters: 10 },
 });
 
 export function applyRules(v) {
