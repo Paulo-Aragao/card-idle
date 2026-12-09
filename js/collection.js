@@ -4,7 +4,7 @@
  * Nada aqui roda em tick de combate: só re-renderiza quando a coleção/aba muda.
  */
 
-import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, autoBuildDeck } from "./cardData.js";
+import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, autoBuildDeck, autoPickField, fieldBonusFor, TYPE_PT } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
 import { rarityIcon } from "./cardFrame.js";
@@ -15,6 +15,16 @@ const DECK_SIZE = 30;
 const MAX_COPIES = 3;
 const DEX_PAGE = 60;
 const CAT_PT = { Monster: "Monstro", Magic: "Magia", Trap: "Armadilha" };
+const kindOrder = (c) => (c.isMonster ? 0 : c.isField ? 2 : c.category === "Magic" ? 1 : 3);
+const SORTERS = {
+  power: (a, b) => b.power - a.power || a.id.localeCompare(b.id),
+  atk: (a, b) => b.atk - a.atk || b.hp - a.hp,
+  hp: (a, b) => b.hp - a.hp || b.atk - a.atk,
+  type: (a, b) => kindOrder(a) - kindOrder(b) || (a.monsterTypePt || "").localeCompare(b.monsterTypePt || "") || b.power - a.power,
+  rarity: (a, b) => b.rarityInfo.order - a.rarityInfo.order || b.power - a.power,
+  name: (a, b) => a.name.localeCompare(b.name),
+  number: (a, b) => a.id.localeCompare(b.id),
+};
 
 export class CollectionView {
   constructor(app) {
@@ -25,6 +35,9 @@ export class CollectionView {
     this.shownNew = new Set(); // cartas exibidas com selo NOVA nesta visita à Dex
     this.modal = this.$("card-modal");
     this.inspecting = null;
+    this.previewId = null;
+    this.lastAdded = null;
+    this.dex = { filter: "all", rarity: "all", sort: "number", desc: false };
     this.bind();
   }
 
@@ -33,31 +46,105 @@ export class CollectionView {
   }
 
   bind() {
-    const rerenderPool = () => this.renderPool();
-    ["pool-search", "pool-cat", "pool-el", "pool-sort"].forEach((id) => this.$(id).addEventListener("input", rerenderPool));
-    this.$("pool").addEventListener("click", (e) => {
-      const tile = e.target.closest(".tile");
-      if (tile) this.addToDraft(tile.dataset.id, tile);
+    // ---- Deck: busca em lista (direita) ----
+    ["pool-search", "pool-cat", "pool-el", "pool-sort"].forEach((id) => this.$(id).addEventListener("input", () => this.renderPool()));
+    const pool = this.$("pool");
+    pool.addEventListener("click", (e) => {
+      const row = e.target.closest(".s-row");
+      if (row) this.addToDraft(row.dataset.id, row);
     });
-    this.$("pool").addEventListener("contextmenu", (e) => {
-      const tile = e.target.closest(".tile");
-      if (!tile) return;
+    // ---- Deck: grid (esquerda) ----
+    const grid = this.$("deck-grid");
+    grid.addEventListener("click", (e) => {
+      const slot = e.target.closest(".d-slot[data-id]");
+      if (slot) this.removeFromDraft(slot.dataset.id);
+    });
+    this.$("deck-field").addEventListener("click", () => this.setField(null));
+    // detalhes: botão direito ou do meio (roda) em qualquer carta do deckbuilder
+    const deckPanel = this.$("panel-deck");
+    const idAt = (e) => e.target.closest("[data-id]")?.dataset.id || null;
+    deckPanel.addEventListener("contextmenu", (e) => {
+      const id = idAt(e);
+      if (!id) return;
       e.preventDefault();
-      this.inspect(tile.dataset.id);
+      this.inspect(id);
     });
-    this.$("deck-list").addEventListener("click", (e) => {
-      const row = e.target.closest(".deck-row");
-      if (!row) return;
-      if (e.target.closest("[data-inspect]")) return this.inspect(row.dataset.id);
-      this.removeFromDraft(row.dataset.id);
+    deckPanel.addEventListener("mousedown", (e) => {
+      if (e.button === 1 && idAt(e)) e.preventDefault(); // evita o autoscroll do botão do meio
     });
+    deckPanel.addEventListener("auxclick", (e) => {
+      const id = idAt(e);
+      if (e.button !== 1 || !id) return;
+      e.preventDefault();
+      this.inspect(id);
+    });
+    // prévia ao passar o mouse / focar
+    const preview = (e) => {
+      const id = idAt(e);
+      if (id && id !== this.previewId) this.renderPreview(id);
+    };
+    deckPanel.addEventListener("pointerover", preview);
+    deckPanel.addEventListener("focusin", preview);
+    // arrastar e soltar entre as listas
+    deckPanel.addEventListener("dragstart", (e) => {
+      const el = e.target.closest("[draggable][data-id]");
+      if (!el) return;
+      e.dataTransfer.setData("text/plain", JSON.stringify({ id: el.dataset.id, from: el.dataset.from }));
+      e.dataTransfer.effectAllowed = "move";
+      el.classList.add("dragging");
+    });
+    deckPanel.addEventListener("dragend", (e) => e.target.closest?.(".dragging")?.classList.remove("dragging"));
+    const dropZone = (el, from, onDrop) => {
+      el.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        el.classList.add("drop-hover");
+      });
+      el.addEventListener("dragleave", (e) => {
+        if (!el.contains(e.relatedTarget)) el.classList.remove("drop-hover");
+      });
+      el.addEventListener("drop", (e) => {
+        e.preventDefault();
+        el.classList.remove("drop-hover");
+        let data = null;
+        try {
+          data = JSON.parse(e.dataTransfer.getData("text/plain"));
+        } catch {
+          return;
+        }
+        if (data && data.from === from) onDrop(data.id);
+      });
+    };
+    dropZone(this.$("deck-board"), "pool", (id) => this.addToDraft(id, null));
+    dropZone(this.$("deck-search"), "deck", (id) => (this.app.save.field === id && this.cardById(id)?.isField ? this.setField(null) : this.removeFromDraft(id)));
     this.$("btn-autodeck").addEventListener("click", () => this.autoDeck());
 
+    // ---- Dex ----
     const rerenderDex = () => {
       this.dexPage = 0;
       this.renderDex();
     };
-    ["dex-search", "dex-filter", "dex-rarity"].forEach((id) => this.$(id).addEventListener("input", rerenderDex));
+    this.$("dex-search").addEventListener("input", rerenderDex);
+    this.$("dex-rarity").innerHTML =
+      `<button class="seg-btn on" data-v="all">Todas</button>` +
+      RARITY_ORDER.map((r) => `<button class="seg-btn rar-btn" data-v="${r}" title="${RARITY[r].label}">${rarityIcon(r, RARITY[r].label)}</button>`).join("");
+    const segGroup = (id, key) =>
+      this.$(id).addEventListener("click", (e) => {
+        const b = e.target.closest(".seg-btn[data-v]");
+        if (!b) return;
+        this.dex[key] = b.dataset.v;
+        this.$(id).querySelectorAll(".seg-btn[data-v]").forEach((x) => x.classList.toggle("on", x === b));
+        sound.playUiClick();
+        rerenderDex();
+      });
+    segGroup("dex-filter", "filter");
+    segGroup("dex-rarity", "rarity");
+    segGroup("dex-sort", "sort");
+    this.$("dex-dir").addEventListener("click", () => {
+      this.dex.desc = !this.dex.desc;
+      this.$("dex-dir").textContent = this.dex.desc ? "↑" : "↓";
+      sound.playUiClick();
+      rerenderDex();
+    });
     this.$("dex-prev").addEventListener("click", () => this.pageDex(-1));
     this.$("dex-next").addEventListener("click", () => this.pageDex(1));
     this.$("dex-grid").addEventListener("click", (e) => {
@@ -75,6 +162,10 @@ export class CollectionView {
     });
   }
 
+  cardById(id) {
+    return this.db.byId.get(id) || null;
+  }
+
   // ==================== DECK ====================
 
   draftCounts() {
@@ -83,7 +174,10 @@ export class CollectionView {
     return counts;
   }
 
-  addToDraft(id, tileEl) {
+  addToDraft(id, srcEl) {
+    const card = this.cardById(id);
+    if (!card) return;
+    if (card.isField) return this.setField(id, srcEl);
     const owned = this.app.save.collection[id] || 0;
     const counts = this.draftCounts();
     const inDeck = counts[id] || 0;
@@ -92,7 +186,8 @@ export class CollectionView {
     if (inDeck >= owned) return this.denied("Você não tem mais cópias desta carta.");
     this.draft.push(id);
     sound.playDraw();
-    this.flyToDeck(tileEl);
+    this.flyToDeck(srcEl, this.$("deck-grid"));
+    this.lastAdded = id;
     this.afterDraftChange();
   }
 
@@ -104,6 +199,24 @@ export class CollectionView {
     this.afterDraftChange();
   }
 
+  /** Slot de Campo: salva na hora (não depende dos 30). */
+  setField(id, srcEl = null) {
+    const save = this.app.save;
+    if (id && !(save.collection[id] > 0)) return this.denied("Você não tem esta Magia de Campo.");
+    if (save.field === id) return;
+    if (!id && !save.field) return;
+    save.field = id;
+    this.app.persist();
+    if (id) {
+      sound.playFieldActivate();
+      this.flyToDeck(srcEl, this.$("deck-field"));
+      this.app.toast(`Campo ${this.cardById(id).name} equipado. Vale a partir do próximo duelo.`, "good");
+    } else {
+      sound.playUiBack();
+    }
+    this.renderDeck();
+  }
+
   denied(msg) {
     sound.playError();
     this.app.toast(msg, "bad");
@@ -111,11 +224,13 @@ export class CollectionView {
 
   autoDeck() {
     const ids = autoBuildDeck(this.app.save.collection, this.db.byId);
-    if (!ids) return this.denied("Você precisa de pelo menos 30 cartas na coleção.");
+    if (!ids) return this.denied("Você precisa de pelo menos 30 cartas (fora as de Campo) na coleção.");
     this.draft = ids;
+    const field = autoPickField(ids, this.app.save.collection, this.db.byId);
+    if (field) this.app.save.field = field;
     sound.playCraft();
     this.afterDraftChange();
-    this.app.toast("Deck montado com as cartas mais fortes e o tipo dominante.", "good");
+    this.app.toast(`Deck montado com as cartas mais fortes e o tipo dominante${field ? ` + campo ${this.cardById(field).name}` : ""}.`, "good");
   }
 
   afterDraftChange() {
@@ -124,16 +239,17 @@ export class CollectionView {
       this.app.save.deck = [...this.draft];
       this.app.persist();
       if (changed) this.app.onDeckCommitted();
+    } else {
+      this.app.persist();
     }
     this.renderDeck();
   }
 
-  /** Mini-carta voa do tile até a lista do deck (feedback de "entrou"). */
-  flyToDeck(tileEl) {
+  /** Mini-carta voa da origem até o destino (feedback de "entrou"). */
+  flyToDeck(srcEl, target) {
     const g = gsap();
-    const img = tileEl?.querySelector("img");
-    const target = this.$("deck-list");
-    if (!g || !img || this.app.reducedMotion()) return;
+    const img = srcEl?.querySelector("img");
+    if (!g || !img || !target || this.app.reducedMotion()) return;
     const a = img.getBoundingClientRect();
     const b = target.getBoundingClientRect();
     const ghost = img.cloneNode();
@@ -141,13 +257,19 @@ export class CollectionView {
     Object.assign(ghost.style, { position: "fixed", left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, zIndex: 60, pointerEvents: "none" });
     document.body.appendChild(ghost);
     g.to(ghost, {
-      x: b.left + 20 - a.left,
-      y: b.top + 10 - a.top,
+      x: b.left + b.width / 2 - a.left - a.width / 2,
+      y: b.top + b.height / 2 - a.top - a.height / 2,
       opacity: 0.2,
       duration: 0.32,
       ease: "power2.in",
       onComplete: () => ghost.remove(),
     });
+  }
+
+  sortedDraft() {
+    const cards = this.draft.map((id) => this.cardById(id)).filter(Boolean);
+    const group = (c) => (c.isMonster ? 0 : c.category === "Magic" ? 1 : 2);
+    return cards.sort((a, b) => group(a) - group(b) || b.power - a.power || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   }
 
   renderDeck() {
@@ -163,32 +285,50 @@ export class CollectionView {
         ? "Deck pronto. Mudanças valem a partir do próximo duelo."
         : `Faltam ${DECK_SIZE - n} carta(s). Enquanto isso, o duelo usa o último deck completo.`;
 
-    const cards = Object.keys(counts).map((id) => this.db.byId.get(id)).filter(Boolean);
-    const groups = [
-      ["Monstros", cards.filter((c) => c.isMonster).sort((a, b) => b.power - a.power)],
-      ["Magias", cards.filter((c) => c.category === "Magic").sort((a, b) => a.name.localeCompare(b.name))],
-      ["Armadilhas", cards.filter((c) => c.category === "Trap").sort((a, b) => a.name.localeCompare(b.name))],
-    ];
-    this.$("deck-list").innerHTML = groups
-      .filter(([, list]) => list.length)
-      .map(([label, list]) => {
-        const qty = list.reduce((a, c) => a + counts[c.id], 0);
-        return `<li class="deck-group">${label} (${qty})</li>` +
-          list.map((c) => `
-            <li class="deck-row r-edge-${c.rarity}" data-id="${c.id}" title="Clique para tirar do deck">
-              <img class="card-sprite" src="${c.image}" alt="" data-inspect title="Ver detalhes" />
-              <span class="deck-row-name">${escapeHtml(c.name)}${c.isMonster ? ` <small>${c.atk}/${c.hp}</small>` : ""}</span>
-              <span class="deck-row-qty">×${counts[c.id]}</span>
-            </li>`).join("");
-      })
-      .join("") || `<li class="deck-group">Deck vazio: clique nas cartas da coleção para adicionar.</li>`;
+    const sorted = this.sortedDraft();
+    let html = "";
+    const pulse = this.lastAdded;
+    let pulsed = false;
+    for (let i = 0; i < DECK_SIZE; i++) {
+      const c = sorted[i];
+      if (!c) {
+        html += `<div class="d-slot empty" aria-hidden="true"></div>`;
+        continue;
+      }
+      const isPulse = !pulsed && c.id === pulse;
+      if (isPulse) pulsed = true;
+      html += `<button class="d-slot rf rar-${c.rarity}${isPulse ? " just-added" : ""}" data-id="${c.id}" data-from="deck" draggable="true" title="${escapeHtml(c.name)}">
+        <img class="card-sprite" src="${c.image}" alt="${escapeHtml(c.name)}" draggable="false" />
+      </button>`;
+    }
+    this.$("deck-grid").innerHTML = html;
+    this.lastAdded = null;
 
-    this.renderAnalytics(cards, counts);
+    const field = this.app.save.field ? this.cardById(this.app.save.field) : null;
+    const fslot = this.$("deck-field");
+    fslot.classList.toggle("empty", !field);
+    fslot.className = `deck-field-slot${field ? ` rf rar-${field.rarity}` : " empty"}`;
+    if (field) {
+      fslot.dataset.id = field.id;
+      fslot.dataset.from = "deck";
+      fslot.draggable = true;
+      fslot.title = `${field.name}: clique para tirar`;
+      fslot.innerHTML = `<img class="card-sprite" src="${field.image}" alt="${escapeHtml(field.name)}" draggable="false" />`;
+    } else {
+      delete fslot.dataset.id;
+      fslot.draggable = false;
+      fslot.title = "Sem Magia de Campo: clique numa carta de Campo da lista (filtro Campo)";
+      fslot.innerHTML = `<span>🌍</span>`;
+    }
+
+    const uniq = Object.keys(counts).map((id) => this.cardById(id)).filter(Boolean);
+    this.renderAnalytics(uniq, counts, field);
     this.renderPool();
+    if (!this.previewId || !this.cardById(this.previewId)) this.renderPreview(sorted[0]?.id || null);
   }
 
-  renderAnalytics(cards, counts) {
-    let mons = 0, spells = 0, traps = 0, atk = 0, hp = 0, fx = 0;
+  renderAnalytics(cards, counts, field) {
+    let mons = 0, spells = 0, traps = 0, atk = 0, hp = 0, fx = 0, boosted = 0;
     const els = {};
     const types = {};
     for (const c of cards) {
@@ -198,6 +338,7 @@ export class CollectionView {
         atk += c.atk * q;
         hp += c.hp * q;
         if (c.effects.length) fx += q;
+        if (field && fieldBonusFor(field, c).atk > 0) boosted += q;
         els[c.element] = (els[c.element] || 0) + q;
         types[c.monsterTypePt] = (types[c.monsterTypePt] || 0) + q;
       } else if (c.category === "Trap") traps += q;
@@ -216,7 +357,48 @@ export class CollectionView {
       <span class="chip" title="Média dos monstros">HP médio <b>${mons ? Math.round(hp / mons) : 0}</b></span>
       <span class="chip" title="Monstros com keyword">Com efeito <b>${fx}</b></span>
       ${topType ? `<span class="chip" title="Três ou mais monstros do mesmo tipo em campo ativam sinergia">Tipo principal <b>${escapeHtml(topType[0])} ×${topType[1]}</b></span>` : ""}
+      ${field ? `<span class="chip chip-field" title="Monstros do deck que o campo fortalece">🌍 ${escapeHtml(field.name)} fortalece <b>${boosted}</b></span>` : ""}
       ${elChips}`;
+  }
+
+  /** Painel de detalhes da carta sob o mouse (estilo deck editor). */
+  renderPreview(id) {
+    this.previewId = id;
+    const el = this.$("deck-preview");
+    const c = id ? this.cardById(id) : null;
+    if (!c) {
+      el.innerHTML = `<p class="empty-note">Passe o mouse numa carta para ver os detalhes.</p>`;
+      return;
+    }
+    const kws = c.isMonster
+      ? c.effects.map((eff) => {
+          const meta = KEYWORD_META[eff.type];
+          return `<li><b>${meta?.icon || "✦"} ${escapeHtml(formatEffectTitle(eff))}</b> ${escapeHtml(formatEffectDesc(eff))}</li>`;
+        })
+      : [`<li>${escapeHtml(c.spellProfile?.summary || "")}</li>`];
+    const owned = this.app.save.collection[c.id] || 0;
+    const inDeck = c.isField ? (this.app.save.field === c.id ? 1 : 0) : this.draftCounts()[c.id] || 0;
+    const fieldNote = (() => {
+      const f = this.app.save.field ? this.cardById(this.app.save.field) : null;
+      if (!f || !c.isMonster) return "";
+      const b = fieldBonusFor(f, c);
+      if (!b.atk) return "";
+      return `<span class="chip ${b.atk > 0 ? "chip-good" : "chip-bad"}">🌍 ${b.atk > 0 ? "+" : ""}${b.atk} no campo</span>`;
+    })();
+    el.innerHTML = `
+      <div class="pv-art rf rar-${c.rarity}"><img class="card-sprite" src="${c.image}" alt="" /></div>
+      <div class="pv-body">
+        <div class="pv-name">${escapeHtml(c.name)}</div>
+        <div class="pv-tags">
+          ${rarityIcon(c.rarity, c.rarityInfo.label)}
+          <span class="chip frame-chip frame-${c.frame || "normal"}">${c.frameInfo?.label || CAT_PT[c.category]}</span>
+          ${c.isMonster ? `<span class="chip">${c.elementInfo?.icon || ""} ${escapeHtml(c.monsterTypePt)}</span>` : ""}
+          ${fieldNote}
+        </div>
+        ${c.isMonster ? `<div class="pv-stats"><span>ATK <b>${c.atk}</b></span><span>HP <b>${c.hp}</b></span>${c.level ? `<span>Nv <b>${c.level}</b></span>` : ""}</div>` : ""}
+        <ul class="pv-kw">${kws.join("") || `<li class="muted">Sem efeito: só atributos.</li>`}</ul>
+        <div class="pv-own">No deck ${inDeck} · você tem ${owned}</div>
+      </div>`;
   }
 
   renderPool() {
@@ -226,44 +408,45 @@ export class CollectionView {
     const sort = this.$("pool-sort").value;
     const col = this.app.save.collection;
     const counts = this.draftCounts();
-    let list = Object.keys(col).map((id) => this.db.byId.get(id)).filter(Boolean);
-    if (q) list = list.filter((c) => c.name.toLowerCase().includes(q) || c.id.includes(q));
+    const field = this.app.save.field;
+    let list = Object.keys(col).map((id) => this.cardById(id)).filter(Boolean);
+    if (q) list = list.filter((c) => c.name.toLowerCase().includes(q) || c.id.includes(q) || (c.monsterTypePt || "").toLowerCase().includes(q));
     if (cat === "effect") list = list.filter((c) => c.effects.length);
+    else if (cat === "field") list = list.filter((c) => c.isField);
+    else if (cat === "Magic") list = list.filter((c) => c.category === "Magic" && !c.isField);
     else if (cat !== "all") list = list.filter((c) => c.category === cat);
     if (el !== "all") list = list.filter((c) => c.isMonster && c.element === el);
-    const sorters = {
-      power: (a, b) => b.power - a.power,
-      atk: (a, b) => b.atk - a.atk,
-      hp: (a, b) => b.hp - a.hp,
-      rarity: (a, b) => b.rarityInfo.order - a.rarityInfo.order || b.power - a.power,
-      number: (a, b) => a.id.localeCompare(b.id),
-    };
-    list.sort(sorters[sort] || sorters.power);
+    list.sort(SORTERS[sort] || SORTERS.power);
     this.$("pool").innerHTML = list.length
       ? list.map((c) => {
-          const owned = Math.min(MAX_COPIES, col[c.id]);
-          const left = owned - (counts[c.id] || 0);
+          const owned = c.isField ? col[c.id] : Math.min(MAX_COPIES, col[c.id]);
+          const used = c.isField ? (field === c.id ? 1 : 0) : counts[c.id] || 0;
+          const left = c.isField ? (field === c.id ? 0 : 1) : owned - used;
+          const sub = c.isMonster
+            ? `${c.atk}/${c.hp} · ${escapeHtml(c.monsterTypePt)}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
+            : c.isField
+              ? `Campo · ${c.spellProfile.boost.map((t) => TYPE_PT[t] || t).join(", ")}`
+              : escapeHtml(c.spellProfile?.badge || CAT_PT[c.category]);
           return `
-            <button class="tile rar-${c.rarity}${left <= 0 ? " maxed" : ""}" data-id="${c.id}" title="${escapeHtml(c.name)} — clique para pôr no deck, botão direito para detalhes">
-              <span class="tile-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
-              <span class="tile-qty">${left}</span>
-              <img class="card-sprite" src="${c.image}" alt="" loading="lazy" />
-              <span class="tile-name">${escapeHtml(c.name)}</span>
-              <span class="tile-num">${c.isMonster ? `${c.atk}/${c.hp}` : CAT_PT[c.category]}</span>
-            </button>`;
+            <li class="s-row r-edge-${c.rarity}${left <= 0 ? " maxed" : ""}" data-id="${c.id}" data-from="pool" draggable="true" tabindex="0"
+                title="Clique para pôr no ${c.isField ? "slot de Campo" : "deck"} · botão direito ou do meio para detalhes">
+              <img class="card-sprite" src="${c.image}" alt="" loading="lazy" draggable="false" />
+              <span class="s-main"><b>${escapeHtml(c.name)}</b><small>${sub}</small></span>
+              <span class="s-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
+              <span class="s-qty" title="No deck / disponíveis">${used}/${owned}</span>
+            </li>`;
         }).join("")
-      : `<p class="empty-note">Nenhuma carta com esses filtros.</p>`;
+      : `<li class="empty-note">Nenhuma carta com esses filtros.</li>`;
   }
 
   // ==================== DEX ====================
 
   dexList() {
     const q = this.$("dex-search").value.trim().toLowerCase();
-    const f = this.$("dex-filter").value;
-    const r = this.$("dex-rarity").value;
+    const { filter: f, rarity: r, sort, desc } = this.dex;
     const col = this.app.save.collection;
     const seen = this.app.save.seen;
-    return this.db.list.filter((c) => {
+    const list = this.db.list.filter((c) => {
       const owned = (col[c.id] || 0) > 0;
       if (f === "owned" && !owned) return false;
       if (f === "missing" && owned) return false;
@@ -272,6 +455,15 @@ export class CollectionView {
       if (q && !(c.name.toLowerCase().includes(q) || c.id.includes(q) || String(c.number).includes(q))) return false;
       return true;
     });
+    const isNew = (c) => ((col[c.id] || 0) > 0 && seen[c.id] === false ? 1 : 0);
+    const sorters = {
+      ...SORTERS,
+      number: (a, b) => a.id.localeCompare(b.id),
+      new: (a, b) => isNew(b) - isNew(a) || (col[b.id] ? 1 : 0) - (col[a.id] ? 1 : 0) || a.id.localeCompare(b.id),
+    };
+    list.sort(sorters[sort] || sorters.number);
+    if (desc) list.reverse();
+    return list;
   }
 
   pageDex(d) {
@@ -326,7 +518,8 @@ export class CollectionView {
 
   // ==================== INSPETOR ====================
 
-  inspect(id) {
+  /** @param {{reveal?:boolean}} opts reveal: mostra a art mesmo sem possuir (cartas vistas no duelo/booster) */
+  inspect(id, opts = {}) {
     const c = this.db.byId.get(id);
     if (!c) return;
     const save = this.app.save;
@@ -338,13 +531,14 @@ export class CollectionView {
       this.app.updateNewBadge();
     }
     const known = qty > 0;
+    const showArt = known || !!opts.reveal;
     const frame = this.$("inspect-frame");
     frame.className = `inspect-frame rf rar-${c.rarity}`;
     const img = this.$("inspect-img");
     img.src = c.image;
     img.alt = c.name;
-    img.classList.toggle("silhouette", !known);
-    this.$("inspect-rarity").innerHTML = `${rarityIcon(c.rarity, c.rarityInfo.label)} <span class="r-${c.rarity}">${c.rarityInfo.label}</span>`;
+    img.classList.toggle("silhouette", !showArt);
+    this.$("inspect-rarity").innerHTML = `${rarityIcon(c.rarity, c.rarityInfo.label)} <span class="rar-text rar-text-${c.rarity}">${c.rarityInfo.label}</span>`;
     this.$("inspect-owned").textContent = known ? `Você tem ${qty} cópia(s)` : "Ainda não obtida";
     this.$("inspect-name").textContent = c.name;
 
@@ -371,7 +565,6 @@ export class CollectionView {
       ? `<dt>ATK</dt><dd>${c.atk}</dd><dt>HP</dt><dd>${c.hp}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
          <dt>Poder</dt><dd>${c.power}</dd><dt>Vence</dt><dd>${beats ? `${beats.icon} ${beats.label}` : "—"}</dd>`
       : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
-    this.$("inspect-desc").textContent = c.desc;
     this.renderInspectActions();
 
     this.modal.classList.remove("hidden");
@@ -396,10 +589,15 @@ export class CollectionView {
     } else {
       actions.push(`<span class="chip">Coleção completa (3/3)</span>`);
     }
-    if (qty > 0 && (counts[c.id] || 0) < Math.min(qty, MAX_COPIES) && this.draft.length < DECK_SIZE) {
-      actions.push(`<button class="btn" data-act="add">Pôr no deck</button>`);
+    if (c.isField) {
+      if (qty > 0 && save.field !== c.id) actions.push(`<button class="btn" data-act="add">Pôr no slot de Campo</button>`);
+      if (save.field === c.id) actions.push(`<button class="btn" data-act="remove">Tirar do Campo</button>`);
+    } else {
+      if (qty > 0 && (counts[c.id] || 0) < Math.min(qty, MAX_COPIES) && this.draft.length < DECK_SIZE) {
+        actions.push(`<button class="btn" data-act="add">Pôr no deck</button>`);
+      }
+      if ((counts[c.id] || 0) > 0) actions.push(`<button class="btn" data-act="remove">Tirar do deck (${counts[c.id]})</button>`);
     }
-    if ((counts[c.id] || 0) > 0) actions.push(`<button class="btn" data-act="remove">Tirar do deck (${counts[c.id]})</button>`);
     this.$("inspect-actions").innerHTML = actions.join("");
   }
 
@@ -408,7 +606,7 @@ export class CollectionView {
     if (!c) return;
     if (act === "craft") this.craft(c);
     else if (act === "add") this.addToDraft(c.id, null);
-    else if (act === "remove") this.removeFromDraft(c.id);
+    else if (act === "remove") (c.isField ? this.setField(null) : this.removeFromDraft(c.id));
     this.renderInspectActions();
     this.$("inspect-owned").textContent = `Você tem ${this.app.save.collection[c.id] || 0} cópia(s)`;
   }

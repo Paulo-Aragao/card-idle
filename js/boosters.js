@@ -43,13 +43,30 @@ export class BoosterShop {
     this.sealed.addEventListener("pointermove", (e) => this.tilt(e));
     this.sealed.addEventListener("pointerleave", () => this.tilt(null));
     this.$("btn-flip-all").addEventListener("click", () => this.flipAll());
+    this.$("btn-skip-pack").addEventListener("click", () => this.skip());
+    const chk = this.$("chk-skip-packs");
+    chk.checked = !!this.app.save.settings.skipPacks;
+    chk.addEventListener("change", () => {
+      this.app.save.settings.skipPacks = chk.checked;
+      this.app.persist();
+      if (chk.checked && this.current) this.skip();
+    });
     this.$("btn-theater-close").addEventListener("click", () => this.close());
     this.$("btn-open-again").addEventListener("click", () => {
       if (this.current) this.buy(this.current.pack.id, true);
     });
     this.row.addEventListener("click", (e) => {
       const slot = e.target.closest(".flip-slot");
-      if (slot) this.flip(slot);
+      if (!slot) return;
+      // carta já revelada: abre os detalhes por cima do teatro
+      if (slot.classList.contains("flipped")) return this.inspectSlot(slot);
+      this.flip(slot);
+    });
+    this.row.addEventListener("contextmenu", (e) => {
+      const slot = e.target.closest(".flip-slot.flipped");
+      if (!slot) return;
+      e.preventDefault();
+      this.inspectSlot(slot);
     });
     this.row.addEventListener("keydown", (e) => {
       const slot = e.target.closest(".flip-slot");
@@ -59,7 +76,7 @@ export class BoosterShop {
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !this.theater.classList.contains("hidden")) this.close();
+      if (e.key === "Escape" && !this.theater.classList.contains("hidden") && document.getElementById("card-modal").classList.contains("hidden")) this.close();
     });
   }
 
@@ -145,6 +162,7 @@ export class BoosterShop {
     this.$("theater-summary").textContent = this.current.pityTriggered ? "Garantia ativada neste pacote!" : "";
     this.setBarState("sealed");
     this.busy = false;
+    if (this.app.save.settings.skipPacks) return this.skip();
     const g = gsap();
     if (g) g.fromTo(this.foil, { y: 120, opacity: 0, rotation: -6 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: "back.out(1.6)" });
     this.sealed.focus({ preventScroll: true });
@@ -152,6 +170,7 @@ export class BoosterShop {
 
   setBarState(state) {
     this.$("btn-flip-all").classList.toggle("hidden", state !== "reveal");
+    this.$("btn-skip-pack").classList.toggle("hidden", state === "done");
     this.$("btn-open-again").classList.toggle("hidden", state !== "done");
     const again = this.$("btn-open-again");
     if (this.current) {
@@ -204,7 +223,46 @@ export class BoosterShop {
       .to(this.foil, { scale: 1.15, opacity: 0, duration: 0.18 }, "-=0.05");
   }
 
-  showCards() {
+  inspectSlot(slot) {
+    const card = this.current?.results[Number(slot.dataset.index)]?.card;
+    if (card) this.app.collection.inspect(card.id, { reveal: true });
+  }
+
+  /** Pula tudo: pacote some, cartas aparecem já viradas, um único estouro pela melhor raridade. */
+  skip() {
+    if (!this.current) return;
+    const g = gsap();
+    if (g) g.killTweensOf([this.foil, this.$("pack-tear")]);
+    settle(this.foil, "transform,opacity");
+    const tear = this.$("pack-tear");
+    settle(tear, "transform,opacity");
+    this.sealed.classList.add("hidden");
+    if (this.row.classList.contains("hidden") || !this.row.children.length) this.showCards({ instant: true });
+    const slots = [...this.row.querySelectorAll(".flip-slot:not(.flipped)")];
+    slots.forEach((s) => {
+      if (g) g.killTweensOf(s);
+      settle(s);
+      delete s.dataset.flipping;
+      const card = this.current.results[Number(s.dataset.index)].card;
+      s.classList.remove(`aura-${card.rarity}`);
+      s.classList.add("flipped", "settled");
+    });
+    const best = this.current.results.reduce((b, r) => (r.card.rarityInfo.order > b.rarityInfo.order ? r.card : b), this.current.results[0].card);
+    sound.playCardFlip(best.rarity);
+    const r = this.row.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (best.rarityInfo.order >= RARITY.legend.order) {
+      this.godrays.classList.add(best.rarity === "secret" ? "secret" : "legend");
+      this.vfx.confetti(cx, cy, { count: 90 });
+    } else {
+      this.vfx.burst(cx, cy, { palette: ELEMENT_PALETTE.Gold, count: 24, speed: 260 });
+    }
+    this.busy = false;
+    this.checkDone();
+  }
+
+  showCards({ instant = false } = {}) {
     const { results } = this.current;
     this.row.innerHTML = results
       .map(({ card, isNew, dust }, i) => `
@@ -224,6 +282,7 @@ export class BoosterShop {
     this.row.classList.remove("hidden");
     this.setBarState("reveal");
     this.busy = false;
+    if (instant) return;
     const g = gsap();
     const slots = [...this.row.querySelectorAll(".flip-slot")];
     if (g) {
@@ -240,7 +299,8 @@ export class BoosterShop {
     slots[0]?.focus({ preventScroll: true });
   }
 
-  flip(slot) {
+  /** @param {{quiet?:boolean}} opts quiet: vira sem pausa dramática e com efeito mínimo (Virar todas) */
+  flip(slot, opts = {}) {
     if (slot.classList.contains("flipped") || slot.dataset.flipping) return;
     const card = this.current.results[Number(slot.dataset.index)].card;
     const doFlip = () => {
@@ -251,7 +311,9 @@ export class BoosterShop {
       const r = slot.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
-      if (card.rarity === "secret") {
+      if (opts.quiet) {
+        this.vfx.burst(cx, cy, { palette: [card.rarityInfo.color, "#ffffff"], count: 8, speed: 140 });
+      } else if (card.rarity === "secret") {
         this.godrays.classList.remove("legend");
         this.godrays.classList.add("secret");
         this.vfx.flashScreen("#ffffff", 0.9, 0.4);
@@ -283,7 +345,7 @@ export class BoosterShop {
     };
     // pausa dramática antes das raras
     const big = card.rarityInfo.order >= RARITY.super.order;
-    if (big && !juice.reduced) {
+    if (big && !juice.reduced && !opts.quiet) {
       slot.dataset.flipping = "1";
       const level = card.rarityInfo.order - 1; // SR 1 · UR 2 · SEC 3
       sound.playAnticipation(level);
@@ -310,9 +372,14 @@ export class BoosterShop {
       .to(stage, { x: 0, duration: 0.05 });
   }
 
+  /** Vira todas de uma vez; só a melhor carta ainda ganha a pausa dramática e o efeito completo. */
   flipAll() {
-    const slots = [...this.row.querySelectorAll(".flip-slot:not(.flipped)")];
-    slots.forEach((s, i) => setTimeout(() => this.flip(s), i * 260));
+    const slots = [...this.row.querySelectorAll(".flip-slot:not(.flipped):not([data-flipping])")];
+    if (!slots.length) return;
+    const cardOf = (s) => this.current.results[Number(s.dataset.index)].card;
+    const best = slots.reduce((b, s) => (cardOf(s).rarityInfo.order > cardOf(b).rarityInfo.order ? s : b), slots[0]);
+    slots.filter((s) => s !== best).forEach((s) => this.flip(s, { quiet: true }));
+    this.flip(best);
   }
 
   checkDone() {
@@ -324,7 +391,7 @@ export class BoosterShop {
     const parts = [`${news} nova(s)`];
     if (dust) parts.push(`+${dust} ★ de pó`);
     if (this.current.pityTriggered) parts.push("garantia ativada");
-    this.$("theater-summary").textContent = parts.join(" · ");
+    this.$("theater-summary").textContent = `${parts.join(" · ")} · clique numa carta para ver detalhes`;
     this.setBarState("done");
   }
 

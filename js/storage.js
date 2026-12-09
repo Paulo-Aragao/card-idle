@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS = {
   musicMuted: false,
   lcd: false,
   motion: "auto", // auto | full | reduced
+  skipPacks: false,
 };
 
 export function createDefaultSave(starterDeckIds) {
@@ -31,6 +32,7 @@ export function createDefaultSave(starterDeckIds) {
     collection,
     seen: Object.fromEntries(Object.keys(collection).map((id) => [id, true])),
     deck: [...starterDeckIds],
+    field: null, // slot de Magia de Campo (fora dos 30)
     pity: { super: 0, legend: 0 },
     stats: { packsOpened: 0, kills: 0, legendsPulled: 0, crafted: 0 },
     settings: { ...DEFAULT_SETTINGS },
@@ -97,6 +99,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     collection,
     seen,
     deck: finalDeck,
+    field: typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null,
     pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
     stats: {
       packsOpened: int(statsIn.packsOpened),
@@ -109,6 +112,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
       musicMuted: Boolean(settingsIn.musicMuted),
       lcd: Boolean(settingsIn.lcd),
       motion: ["auto", "full", "reduced"].includes(settingsIn.motion) ? settingsIn.motion : "auto",
+      skipPacks: Boolean(settingsIn.skipPacks),
     },
     lastSeen: Number.isFinite(Number(parsed.lastSeen)) && Number(parsed.lastSeen) > 0 ? Number(parsed.lastSeen) : Date.now(),
   };

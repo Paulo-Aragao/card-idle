@@ -21,6 +21,8 @@
 - **Normalização de Atributos e HP ([js/cardData.js](file:///E:/Projetos/Web/ygo-like/js/cardData.js)):**
   - `ATK` = `sacred_cards.atk` (fallback `ygoprodeck.atk`).
   - `HP (Resistência)` = `sacred_cards.def`. Monstros com `DEF = 0` (ex.: *Armored Zombie*, *Relinquished*) recebem piso funcional `max(300, floor(ATK / 2))` para não morrerem ao entrar.
+  - `Tipo` = raça do TCG (`ygoprodeck.race`) quando é uma raça de monstro conhecida; senão o tipo do GBA. O GBA trocou alguns tipos (Deuses viraram Guerreiro/Dragão/Máquina, Cyber Raider Guerreiro, Worm Drake Inseto…); agora Obelisk, Slifer e Ra são **Divino** (`Divine-Beast`).
+  - O texto original das cartas (TCG) **não aparece** no jogo: só keywords, perfil de magia/armadilha e atributos importam.
   - `Elemento` = derivado de `sacred_cards.alignment`: `Fire` → 🔥 Fogo, `Wind` → 🌪️ Vento, `Earth`/`Forest` → 🪨 Terra, `Thunder` → ⚡ Trovão, `Water` → 💧 Água; demais alinhamentos GBA (`Light`, `Dark`, `Fiend`, `Dreams`, `Divine`) → ✨ Neutro.
 
 ---
@@ -65,7 +67,7 @@ Todas as 127 cartas não-monstro são mapeadas em [js/cardData.js](file:///E:/Pr
 | **Ressurreição** | `Monster Reborn` (#895) | Feixe dourado puxa o **monstro mais forte morto no Cemitério** e o ressuscita na zona. |
 | **Controle Mental** | `Change of Heart`, `Brain Control` | Rouba o monstro inimigo mais forte para sua zona vazia. |
 | **Equipamentos** | `Legendary Sword`, `Axe of Despair`, `Megamorph`, `7 Completed` | A carta voa e **se acopla fisicamente no monstro aliado**, deixando mini-ícone preso na carta + bônus de ATK/HP. |
-| **Campos** | `Forest`, `Mountain`, `Umi`, `Yami`, `Sogen` | Fortalece todos os aliados (`+250 ATK / +250 HP`). |
+| **Campos** | `Forest`, `Wasteland`, `Mountain`, `Sogen`, `Umi`, `Yami` | **Não entram nos 30.** Cada deck tem um **slot de Campo** próprio; o campo já começa ativo e dá `+200 ATK / +200 HP` aos monstros do dono dos tipos do campo (Yami também tira `-200` das Fadas). Os duelistas temáticos (Weevil, Rex, Mako, Mai, Pegasus, Kaiba, Yugi, Marik) e o Torneio Infinito têm campo. Novos campos (ex.: um “Mundo Toon”) são uma linha em `FIELD_SPELLS`. |
 | **Curas** | `Red Medicine`, `Dian Keto` | Colunas de luz esmeralda curam todos os aliados feridos. |
 | **Bolas de Fogo** | `Sparks`, `Hinotama`, `Ookazi`, `Tremendous Fire` | Cometa flamejante atinge o inimigo mais forte (`-350` a `-850 HP`). |
 | **Mill / Pot** | `Pot of Greed` (#789) | Descarta cartas do deck inimigo e buffa um aliado. |
@@ -109,11 +111,11 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 3. **Loja de Boosters + Teatro Full-Screen:**
    - 3 pacotes de **5 cartas**: *Cidade das Batalhas* 60 DP (garante 1 Rara), *Duelista Veterano* 150 DP (garante 1 Super), *Cartas Sagradas* 360 DP (garante 1 Ultra Rara). SEC só sai no Veterano (~1 a cada 157 pacotes) e no Cartas Sagradas (~1 a cada 17). As chances por carta aparecem no pacote com os ícones.
    - **Garantia (pity) global:** Super Rara garantida a cada 8 pacotes sem uma; Ultra Rara (ou Secreta) a cada 25. Medidores na loja mostram quanto falta.
-   - Teatro (a arena segue duelando atrás): pacote foil que inclina com o mouse e brilha na cor da melhor raridade dentro (SR/UR/SEC), três puxões antes de rasgar, cartas viradas para baixo com aura da raridade, pausa dramática antes de SR/UR/SEC (mais longa quanto mais rara), raios e tremor em UR/SEC, selo **NOVA**, “Virar todas” e “Abrir outro”.
+   - Teatro (a arena segue duelando atrás): pacote foil que inclina com o mouse e brilha na cor da melhor raridade dentro (SR/UR/SEC), três puxões antes de rasgar, cartas viradas para baixo com aura da raridade, pausa dramática antes de SR/UR/SEC (mais longa quanto mais rara), raios e tremor em UR/SEC, selo **NOVA**, “Virar todas” (vira tudo de uma vez; só a melhor carta mantém a pausa dramática), **Pular abertura** (cartas aparecem já viradas, com um único estouro da melhor raridade), opção **Sempre pular** e “Abrir outro”. Clicar numa carta revelada abre o Inspetor por cima do teatro.
 4. **Pó estelar (★):** cópias além da 3ª viram Pó (1/3/8/25/80 por raridade, N→SEC). Na Dex, o Inspetor cria uma cópia de qualquer carta por 15/40/120/400/1500 ★ — o azar no booster sempre vira progresso.
 5. **Ganhos offline:** ao voltar (após ≥ 3 min e com ao menos 1 vitória), o jogo credita 20% do DP/min da maior fase vencida, limitado a 8 h, num modal “Bem-vindo de volta”.
-6. **Gerenciador de Deck:** rascunho com busca, filtros (categoria, elemento, com efeito), ordenação, limite de 3 cópias, **Montar automático** e painel de análise (monstros/magias/armadilhas, ATK/HP médios, tipo principal, elementos). O deck só é salvo quando tem 30 cartas; até lá o duelo usa o último deck completo.
-7. **Card Dex (`X/900`):** 60 por página, filtros (obtidas, faltando, novas, raridade), silhuetas `???` para as não obtidas, selo NOVA e contador na aba. O Inspetor mostra keywords explicadas, atributos, contra quem o elemento vence e as ações de criar/pôr/tirar do deck.
+6. **Gerenciador de Deck (estilo deck editor):** o deck aparece em **grid de 30 slots** (monstros → magias → armadilhas; slots vazios tracejados) com o **slot de Campo** ao lado; a coleção fica numa **lista de busca** à direita (busca por nome/número/tipo, filtros de categoria — inclusive Campo —, elemento e ordenação; mostra “no deck/disponíveis”). Um painel de prévia mostra a carta sob o mouse (art, tipo, ATK/HP, keywords, bônus do campo). Clique adiciona/tira, **botão direito ou do meio** abre o Inspetor, e dá para **arrastar** cartas entre a lista e o deck. **Montar automático** também escolhe o campo que mais combina. O deck só é salvo com 30 cartas; o campo salva na hora.
+7. **Card Dex (`X/900`):** 60 por página, filtros em **botões** (todas/obtidas/faltando/novas e raridade por ícone), **ordenação** por Nº, ATK, HP, Poder, Tipo, Raridade ou Novas (com botão para inverter), silhuetas `???` para as não obtidas, selo NOVA e contador na aba. O Inspetor mostra keywords explicadas, atributos, contra quem o elemento vence e as ações de criar/pôr/tirar do deck.
 8. **Persistência:** auto-save no `localStorage` (`sacred_cards_idle_save_v1`, `version: 2`, saves antigos migrados com defaults) + Exportar/Importar em Base64 + Apagar progresso.
 9. **Controles:** 1x/2x/4x (teclas 1, 2, 4), pausa (Espaço), efeitos sonoros, música chiptune, filtro LCD e movimento reduzido nas Configurações.
 

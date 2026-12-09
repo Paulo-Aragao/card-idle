@@ -86,6 +86,7 @@
             <div class="pile-col">
               <div class="pile deck-pile" id="enemy-deck" title="Deck do oponente"><span class="pile-count" id="enemy-deck-count">30</span></div>
               <div class="pile gy-pile" id="enemy-gy" title="Cemitério do oponente"><span class="pile-count" id="enemy-gy-count">0</span></div>
+              <button class="field-pile empty" id="enemy-field" title="Magia de Campo do oponente" aria-label="Magia de Campo do oponente"></button>
             </div>
             <div class="zones">
               <div class="zone" id="zone-enemy-0" data-side="enemy" data-lane="0"></div>
@@ -104,6 +105,7 @@
           <!-- Lado do jogador -->
           <div class="side side-player">
             <div class="pile-col">
+              <button class="field-pile empty" id="player-field" title="Sua Magia de Campo" aria-label="Sua Magia de Campo"></button>
               <div class="pile gy-pile" id="player-gy" title="Seu cemitério"><span class="pile-count" id="player-gy-count">0</span></div>
               <div class="pile deck-pile" id="player-deck" title="Seu deck"><span class="pile-count" id="player-deck-count">30</span></div>
             </div>
@@ -189,19 +191,30 @@
           <p class="deck-status" id="deck-status"></p>
           <div class="deck-analytics" id="deck-analytics"></div>
           <div class="deck-workspace">
-            <div class="deck-list-wrap">
-              <h3 class="sub-head">No deck</h3>
-              <ul class="deck-list" id="deck-list"></ul>
+            <div class="deck-main">
+              <div class="deck-preview" id="deck-preview" aria-live="polite"></div>
+              <div class="deck-board" id="deck-board">
+                <div class="deck-board-head">
+                  <span class="sub-head">Deck principal</span>
+                  <div class="field-slot-wrap" title="Magia de Campo: fica fora dos 30 e já começa ativa no duelo">
+                    <span class="sub-head">Campo</span>
+                    <button class="deck-field-slot empty" id="deck-field" aria-label="Slot de Magia de Campo"></button>
+                  </div>
+                </div>
+                <div class="deck-grid" id="deck-grid"></div>
+                <p class="deck-hint">Clique para tirar · botão direito ou do meio para detalhes · arraste cartas entre as listas</p>
+              </div>
             </div>
-            <div class="pool-wrap">
+            <div class="deck-search" id="deck-search">
               <div class="filters">
                 <input type="search" id="pool-search" placeholder="Buscar carta…" aria-label="Buscar carta na coleção" autocomplete="off" spellcheck="false" />
                 <select id="pool-cat" aria-label="Categoria">
                   <option value="all">Todas</option>
                   <option value="Monster">Monstros</option>
-                  <option value="Magic">Magias</option>
-                  <option value="Trap">Armadilhas</option>
                   <option value="effect">Com efeito</option>
+                  <option value="Magic">Magias</option>
+                  <option value="field">Campo</option>
+                  <option value="Trap">Armadilhas</option>
                 </select>
                 <select id="pool-el" aria-label="Elemento">
                   <option value="all">Elemento</option>
@@ -216,11 +229,13 @@
                   <option value="power">Mais fortes</option>
                   <option value="atk">ATK</option>
                   <option value="hp">HP</option>
+                  <option value="type">Tipo</option>
                   <option value="rarity">Raridade</option>
+                  <option value="name">Nome</option>
                   <option value="number">Número</option>
                 </select>
               </div>
-              <div class="pool" id="pool"></div>
+              <ul class="search-list" id="pool" aria-label="Sua coleção"></ul>
             </div>
           </div>
         </div>
@@ -233,20 +248,26 @@
           </div>
           <div class="filters">
             <input type="search" id="dex-search" placeholder="Nome ou número…" aria-label="Buscar na Dex" autocomplete="off" spellcheck="false" />
-            <select id="dex-filter" aria-label="Mostrar">
-              <option value="all">Todas</option>
-              <option value="owned">Obtidas</option>
-              <option value="missing">Faltando</option>
-              <option value="new">Novas</option>
-            </select>
-            <select id="dex-rarity" aria-label="Raridade">
-              <option value="all">Raridade</option>
-              <option value="common">Comum</option>
-              <option value="rare">Rara</option>
-              <option value="super">Super Rara</option>
-              <option value="legend">Ultra Rara</option>
-              <option value="secret">Secreta</option>
-            </select>
+          </div>
+          <div class="dex-controls">
+            <div class="seg" id="dex-filter" role="group" aria-label="Mostrar">
+              <button class="seg-btn on" data-v="all">Todas</button>
+              <button class="seg-btn" data-v="owned">Obtidas</button>
+              <button class="seg-btn" data-v="missing">Faltando</button>
+              <button class="seg-btn" data-v="new">Novas</button>
+            </div>
+            <div class="seg" id="dex-rarity" role="group" aria-label="Raridade"></div>
+            <div class="seg" id="dex-sort" role="group" aria-label="Ordenar">
+              <span class="seg-label">Ordenar</span>
+              <button class="seg-btn on" data-v="number">Nº</button>
+              <button class="seg-btn" data-v="atk">ATK</button>
+              <button class="seg-btn" data-v="hp">HP</button>
+              <button class="seg-btn" data-v="power">Poder</button>
+              <button class="seg-btn" data-v="type">Tipo</button>
+              <button class="seg-btn" data-v="rarity">Raridade</button>
+              <button class="seg-btn" data-v="new">Novas</button>
+              <button class="seg-btn dir" id="dex-dir" aria-label="Inverter ordem" title="Inverter ordem">↓</button>
+            </div>
           </div>
           <div class="dex-grid" id="dex-grid"></div>
           <div class="pager">
@@ -276,6 +297,8 @@
     </div>
     <div class="theater-bar">
       <div class="theater-summary" id="theater-summary"></div>
+      <label class="skip-toggle" title="Abre os próximos pacotes já revelados"><input type="checkbox" id="chk-skip-packs" /> Sempre pular</label>
+      <button class="btn" id="btn-skip-pack">Pular abertura</button>
       <button class="btn" id="btn-flip-all">Virar todas</button>
       <button class="btn" id="btn-open-again">Abrir outro</button>
       <button class="btn primary" id="btn-theater-close">Concluir</button>
@@ -296,7 +319,6 @@
         <div class="inspect-tags" id="inspect-tags"></div>
         <div class="inspect-kw" id="inspect-kw"></div>
         <dl class="inspect-stats" id="inspect-stats"></dl>
-        <p class="inspect-desc" id="inspect-desc"></p>
         <div class="inspect-actions" id="inspect-actions"></div>
       </div>
     </div>

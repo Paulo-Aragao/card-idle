@@ -44,6 +44,7 @@ export const TYPE_PT = {
   Fish: "Peixe",
   "Sea Serpent": "Serpente Marinha",
   Reptile: "Réptil",
+  "Divine-Beast": "Divino",
 };
 
 /**
@@ -109,19 +110,58 @@ const DUELIST_WAVES = [
   { name: "Tristan Taylor", avatar: "🧢", title: "Brigão de rua", color: "#c98a3a", minP: 450, maxP: 1100, prefTypes: ["Warrior", "Beast"], prefEl: null, reward: 45 },
   { name: "Téa Gardner", avatar: "🌸", title: "Amiga fiel", color: "#f08fb6", minP: 850, maxP: 1550, prefTypes: ["Fairy", "Spellcaster"], prefEl: null, reward: 65 },
   { name: "Joey Wheeler", avatar: "🎲", title: "Duelista da sorte", color: "#e7a33c", minP: 1200, maxP: 2100, prefTypes: ["Warrior", "Beast-Warrior", "Dragon"], prefEl: "Fire", reward: 85 },
-  { name: "Weevil Underwood", avatar: "🐛", title: "Campeão regional", color: "#7fbf4a", minP: 1500, maxP: 2500, prefTypes: ["Insect", "Plant"], prefEl: "Earth", reward: 110 },
-  { name: "Rex Raptor", avatar: "🦖", title: "Domador de dinos", color: "#a8743c", minP: 1600, maxP: 2850, prefTypes: ["Dinosaur", "Dragon"], prefEl: "Earth", reward: 130 },
-  { name: "Mako Tsunami", avatar: "🌊", title: "Lobo do mar", color: "#3f9fe0", minP: 1900, maxP: 3150, prefTypes: ["Fish", "Aqua", "Sea Serpent"], prefEl: "Water", reward: 160 },
-  { name: "Mai Valentine", avatar: "🦅", title: "Rainha das harpias", color: "#c86bd8", minP: 2200, maxP: 3500, prefTypes: ["Winged Beast"], prefEl: "Wind", reward: 195 },
+  { name: "Weevil Underwood", avatar: "🐛", title: "Campeão regional", color: "#7fbf4a", minP: 1500, maxP: 2500, prefTypes: ["Insect", "Plant"], prefEl: "Earth", reward: 110, field: "330" },
+  { name: "Rex Raptor", avatar: "🦖", title: "Domador de dinos", color: "#a8743c", minP: 1600, maxP: 2850, prefTypes: ["Dinosaur", "Dragon"], prefEl: "Earth", reward: 130, field: "331" },
+  { name: "Mako Tsunami", avatar: "🌊", title: "Lobo do mar", color: "#3f9fe0", minP: 1900, maxP: 3150, prefTypes: ["Fish", "Aqua", "Sea Serpent"], prefEl: "Water", reward: 160, field: "334" },
+  { name: "Mai Valentine", avatar: "🦅", title: "Rainha das harpias", color: "#c86bd8", minP: 2200, maxP: 3500, prefTypes: ["Winged Beast"], prefEl: "Wind", reward: 195, field: "332" },
   { name: "Espa Roba", avatar: "🔮", title: "Vidente", color: "#e0d04a", minP: 2500, maxP: 3850, prefTypes: ["Machine", "Thunder"], prefEl: "Thunder", reward: 235 },
   { name: "Bandit Keith", avatar: "🇺🇸", title: "Trapaceiro", color: "#d0473f", minP: 2800, maxP: 4200, prefTypes: ["Machine", "Fiend"], prefEl: "Fire", reward: 280 },
-  { name: "Maximillion Pegasus", avatar: "👁️", title: "Criador do jogo", color: "#e8c25a", minP: 3100, maxP: 4700, prefTypes: ["Spellcaster", "Fairy", "Fiend"], prefEl: null, reward: 340 },
-  { name: "Seto Kaiba", avatar: "🐉", title: "Mestre dos dragões", color: "#7fd0ff", minP: 3500, maxP: 5600, prefTypes: ["Dragon", "Machine"], prefEl: "Thunder", reward: 420 },
-  { name: "Yami Yugi", avatar: "🔺", title: "Rei dos jogos", color: "#b06cf0", minP: 3800, maxP: 6200, prefTypes: ["Spellcaster", "Warrior", "Fiend"], prefEl: null, reward: 520 },
-  { name: "Marik Ishtar", avatar: "☥", title: "Mestre das sombras", color: "#f0a03c", minP: 4200, maxP: 9999, prefTypes: ["Fiend", "Pyro", "Dragon"], prefEl: "Fire", reward: 650 },
+  { name: "Maximillion Pegasus", avatar: "👁️", title: "Criador do jogo", color: "#e8c25a", minP: 3100, maxP: 4700, prefTypes: ["Spellcaster", "Fairy", "Fiend"], prefEl: null, reward: 340, field: "335" },
+  { name: "Seto Kaiba", avatar: "🐉", title: "Mestre dos dragões", color: "#7fd0ff", minP: 3500, maxP: 5600, prefTypes: ["Dragon", "Machine"], prefEl: "Thunder", reward: 420, field: "332" },
+  { name: "Yami Yugi", avatar: "🔺", title: "Rei dos jogos", color: "#b06cf0", minP: 3800, maxP: 6200, prefTypes: ["Spellcaster", "Warrior", "Fiend"], prefEl: null, reward: 520, field: "333" },
+  { name: "Marik Ishtar", avatar: "☥", title: "Mestre das sombras", color: "#f0a03c", minP: 4200, maxP: 9999, prefTypes: ["Fiend", "Pyro", "Dragon"], prefEl: "Fire", reward: 650, field: "335" },
 ];
 
 export const CAMPAIGN_LENGTH = DUELIST_WAVES.length;
+
+/**
+ * Magias de Campo (slot próprio, fora dos 30): bônus contínuo para os monstros DO DONO cujos tipos combinam.
+ * Para criar um novo campo (ex.: um "Mundo Toon"), adicione aqui: boost (tipos), weaken (opcional), atk, hp.
+ */
+export const FIELD_SPELLS = {
+  "330": { boost: ["Insect", "Beast", "Plant", "Beast-Warrior"], atk: 200, hp: 200, element: "Earth", color: "#4f9a3a" },
+  "331": { boost: ["Dinosaur", "Zombie", "Rock"], atk: 200, hp: 200, element: "Earth", color: "#a8743c" },
+  "332": { boost: ["Dragon", "Winged Beast", "Thunder"], atk: 200, hp: 200, element: "Wind", color: "#7fb0c8" },
+  "333": { boost: ["Warrior", "Beast-Warrior"], atk: 200, hp: 200, element: "Earth", color: "#9fbf4a" },
+  "334": { boost: ["Fish", "Sea Serpent", "Thunder", "Aqua"], atk: 200, hp: 200, element: "Water", color: "#3f9fe0" },
+  "335": { boost: ["Fiend", "Spellcaster"], weaken: ["Fairy"], atk: 200, hp: 200, element: "Neutral", color: "#6a3a9a" },
+};
+
+/** Bônus do campo para um monstro (0/0 se não combina). */
+export function fieldBonusFor(fieldCard, monsterCard) {
+  const prof = fieldCard?.spellProfile;
+  if (!prof || prof.kind !== "field" || !monsterCard?.isMonster) return { atk: 0, hp: 0 };
+  if (prof.boost.includes(monsterCard.monsterType)) return { atk: prof.atkBonus, hp: prof.hpBonus };
+  if (prof.weaken.includes(monsterCard.monsterType)) return { atk: -prof.atkBonus, hp: -prof.hpBonus };
+  return { atk: 0, hp: 0 };
+}
+
+/** Melhor campo para uma lista de cartas (mais monstros beneficiados, menos prejudicados). */
+export function bestFieldFor(deckCards, fieldCards) {
+  let best = null;
+  let bestScore = 0;
+  for (const f of fieldCards) {
+    const score = deckCards.reduce((acc, c) => {
+      const b = fieldBonusFor(f, c);
+      return acc + Math.sign(b.atk);
+    }, 0);
+    if (score > bestScore) {
+      best = f;
+      bestScore = score;
+    }
+  }
+  return best ? { card: best, score: bestScore } : null;
+}
 
 export function getDuelistInfo(waveNumber) {
   const wave = Math.max(1, Math.floor(waveNumber));
@@ -239,17 +279,21 @@ function classifySpellOrTrap(id, name, rawCat) {
     };
   }
 
-  // 6. Field Spells (#330-#335: Forest, Wasteland, Mountain, Sogen, Umi, Yami)
-  if (num >= 330 && num <= 335) {
-    const fieldElements = { 330: "Earth", 331: "Earth", 332: "Wind", 333: "Earth", 334: "Water", 335: "Neutral" };
+  // 6. Magias de Campo (#330-#335): não entram no deck; ficam no slot de Campo e já começam ativas.
+  const field = FIELD_SPELLS[String(num).padStart(3, "0")];
+  if (field) {
+    const boostPt = field.boost.map((t) => TYPE_PT[t] || t).join(", ");
+    const weakPt = (field.weaken || []).map((t) => TYPE_PT[t] || t).join(", ");
     return {
       kind: "field",
       badge: "🌍 CAMPO",
       vfx: "field",
-      element: fieldElements[num] || "Neutral",
-      atkBonus: 250,
-      hpBonus: 250,
-      summary: "Energia de Campo fortalece TODOS os aliados (+250 ATK/HP)!",
+      element: field.element,
+      boost: field.boost,
+      weaken: field.weaken || [],
+      atkBonus: field.atk,
+      hpBonus: field.hp,
+      summary: `Slot de Campo: ativo desde o início. ${boostPt} aliados +${field.atk} ATK / +${field.hp} HP${weakPt ? `; ${weakPt} aliados -${field.atk} ATK / -${field.hp} HP` : ""}.`,
     };
   }
 
@@ -389,7 +433,10 @@ export async function loadCardDatabase() {
     const rawDef = isMonster ? (sc.def ?? ygo?.def ?? 0) : 0;
     // Monstros com DEF 0 (ex.: Armored Zombie, Relinquished) recebem HP mínimo funcional
     const hp = isMonster ? (rawDef > 0 ? rawDef : Math.max(300, Math.floor(atk / 2))) : 0;
-    const monsterType = isMonster ? (sc.type || ygo?.race || "Fiend") : null;
+    // O GBA trocou alguns tipos (Deuses viraram Guerreiro/Dragão/Máquina, Cyber Raider Guerreiro…).
+    // Quando o TCG tem uma raça de monstro conhecida, ela vence; senão fica a do GBA.
+    const tcgRace = ygo?.race && TYPE_PT[ygo.race] ? ygo.race : null;
+    const monsterType = isMonster ? (tcgRace || sc.type || "Fiend") : null;
     const element = isMonster ? mapElement(sc.alignment, monsterType) : "Neutral";
 
     const spellProfile = isMonster ? null : classifySpellOrTrap(entry.tsc_id, ygo?.name || entry.tsc_name, rawCat);
@@ -427,6 +474,7 @@ export async function loadCardDatabase() {
       ygoprodeckUrl: ygo?.ygoprodeck_url || null,
       power: isMonster ? atk + hp : 1000,
     };
+    card.isField = spellProfile?.kind === "field";
     card.rarity = computeRarity(card);
     card.rarityInfo = RARITY[card.rarity];
 
@@ -546,7 +594,7 @@ export function getWaveConfig(waveNumber, cardList) {
 
   const rng = createRng(wave * 7919 + 1337);
   const monsters = cardList.filter((c) => c.isMonster);
-  const spells = cardList.filter((c) => c.category === "Magic");
+  const spells = cardList.filter((c) => c.category === "Magic" && !c.isField);
   const traps = cardList.filter((c) => c.category === "Trap");
 
   let tierMonsters = monsters.filter((c) => c.power >= cfg.minP && c.power <= cfg.maxP);
@@ -586,12 +634,21 @@ export function getWaveConfig(waveNumber, cardList) {
   tryAdd(traps, 30);
   tryAdd(tierMonsters, 30);
 
+  // Campo do duelista: temático na campanha; no Torneio Infinito, o que mais combina com o deck
+  const fields = cardList.filter((c) => c.isField);
+  let fieldId = cfg.field || null;
+  if (!fieldId && wave > DUELIST_WAVES.length) {
+    const best = bestFieldFor(deck.map((id) => cardList.find((c) => c.id === id)), fields);
+    if (best && best.score >= 6) fieldId = best.card.id;
+  }
+
   return {
     wave,
     name: cfg.name,
     reward: cfg.reward,
     infiniteBonus,
     deckIds: deck,
+    fieldId,
   };
 }
 
@@ -672,7 +729,7 @@ export function autoBuildDeck(collection, byId) {
   monsters.sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
 
   const spellScore = (c) => c.rarityInfo.order * 1000 + (c.spellProfile?.atkBonus || c.spellProfile?.dmg || c.spellProfile?.power || 300);
-  const spells = owned.filter((o) => !o.card.isMonster).sort((a, b) => spellScore(b.card) - spellScore(a.card));
+  const spells = owned.filter((o) => !o.card.isMonster && !o.card.isField).sort((a, b) => spellScore(b.card) - spellScore(a.card));
 
   const deck = [];
   const add = (list, limit) => {
@@ -694,4 +751,11 @@ export function autoBuildDeck(collection, byId) {
     }
   }
   return deck.length === 30 ? deck : null;
+}
+
+/** Escolhe o campo da coleção que mais beneficia o deck (ou null). */
+export function autoPickField(deckIds, collection, byId) {
+  const fields = Object.keys(collection).map((id) => byId.get(id)).filter((c) => c?.isField);
+  const best = bestFieldFor(deckIds.map((id) => byId.get(id)).filter(Boolean), fields);
+  return best ? best.card.id : null;
 }

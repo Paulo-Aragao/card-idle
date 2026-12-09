@@ -6,7 +6,7 @@
  * `sync(state)` (chamado após cada batida) atualiza números, pilhas e destaques sem recriar nós.
  */
 
-import { ELEMENT_INFO } from "./cardData.js";
+import { ELEMENT_INFO, FIELD_SPELLS } from "./cardData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
@@ -65,6 +65,14 @@ export class ArenaView {
     };
     this.gems = [0, 1, 2].map((i) => this.$(`lane-gem-${i}`));
     this.synergyTags = { player: this.$("player-synergy"), enemy: this.$("enemy-synergy") };
+    this.fieldSlots = { player: this.$("player-field"), enemy: this.$("enemy-field") };
+    this.fieldShown = { player: null, enemy: null };
+    for (const side of ["player", "enemy"]) {
+      this.fieldSlots[side].addEventListener("click", () => {
+        const id = this.fieldSlots[side].dataset.id;
+        if (id) this.onInspect?.(id);
+      });
+    }
     this.cutin = this.$("cutin");
     this.banner = this.$("match-banner");
     this.calcBadge = null;
@@ -285,6 +293,7 @@ export class ArenaView {
     for (const side of ["player", "enemy"]) {
       const p = this.piles[side];
       const s = state[side];
+      this.syncField(side, s.field);
       p.deckCount.textContent = s.deck.length;
       p.gyCount.textContent = s.graveyard;
       p.deck.classList.toggle("empty", s.deck.length === 0);
@@ -399,11 +408,59 @@ export class ArenaView {
         return this.onMill(ev, state);
       case "synergy":
         return this.onSynergy(ev, state);
+      case "field_activate":
+        return this.onFieldActivate(ev, state);
       case "match_end":
         return this.onMatchEnd(ev, state);
       default:
         return null;
     }
+  }
+
+  /** Slot de Campo na pilha + tom do campo no lado do tapete. */
+  syncField(side, field) {
+    const id = field?.id || null;
+    if (this.fieldShown[side] === id) return;
+    this.fieldShown[side] = id;
+    const slot = this.fieldSlots[side];
+    const sideEl = slot.closest(".side");
+    slot.classList.toggle("empty", !id);
+    slot.dataset.id = id || "";
+    slot.innerHTML = id ? `<img src="${field.artImage || field.image}" alt="" />` : "";
+    slot.title = id ? `${field.name}: ${field.spellProfile.summary}` : side === "player" ? "Sem Magia de Campo" : "Oponente sem Magia de Campo";
+    const color = id ? FIELD_SPELLS[id]?.color : null;
+    sideEl.classList.toggle("has-field", !!color);
+    if (color) sideEl.style.setProperty("--field-color", color);
+  }
+
+  onFieldActivate(ev) {
+    const side = ev.side;
+    // depois da tela de VS; o campo rival entra logo após o seu
+    const delay = 1350 + (side === "enemy" ? 700 : 0);
+    setTimeout(() => {
+      const slot = this.fieldSlots[side];
+      const sideEl = slot.closest(".side");
+      this.showCutin({ card: ev.card, side, isTrap: false, profile: ev.card.spellProfile });
+      this.$("cutin-kind").textContent = side === "player" ? "Seu Campo" : "Campo do oponente";
+      sound.playFieldActivate();
+      const color = FIELD_SPELLS[ev.card.id]?.color || "#7dffd2";
+      const r = sideEl.getBoundingClientRect();
+      const m = this.mat.getBoundingClientRect();
+      const y = r.top - m.top + r.height / 2;
+      if (!juice.reduced) {
+        for (let i = 0; i < 4; i++) {
+          const x = (m.width * (i + 0.5)) / 4;
+          setTimeout(() => this.vfx.rise(x, y + r.height / 2, r.height, { palette: [color, "#ffffff", this.palette(ev.card.spellProfile.element)[0]], count: 18 }), t(i * 60));
+        }
+        this.vfx.flashScreen(color, 0.22);
+      }
+      slot.classList.remove("field-pop");
+      void slot.offsetWidth;
+      slot.classList.add("field-pop");
+      sideEl.classList.add("field-wave");
+      setTimeout(() => sideEl.classList.remove("field-wave"), 900);
+      setTimeout(() => this.hideCutin(), Math.max(t(900), 600));
+    }, t(delay));
   }
 
   onMatchStart(ev) {

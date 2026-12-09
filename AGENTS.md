@@ -30,7 +30,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `js/battleEngine.js` | Motor puro (sem DOM): `BattleEngine.step()` avança uma batida e devolve o atraso sugerido; emite eventos (`match_start`, `summon`, `spell_cast`, `combat_calc`, `strike`, `keyword`, `destroyed`, `direct_attack`, `flank_attack`, `mill`, `synergy`, `match_end`…). `BattleClock` agenda as batidas (1x/2x/4x, pausa, `requestHold`). |
 | `js/arena.js` | `ArenaView`: traduz eventos do motor em coreografia (nós persistentes por `uid`, voo de cartas, cut-in de magia, hit-stop, números em degraus, shatter, banners) e `sync(state)` a cada batida. |
 | `js/boosters.js` | `BoosterShop`: loja (medidores de garantia, chances) e Teatro (tilt, rasgo, auras, flip, pausa dramática, resumo, abrir outro). |
-| `js/collection.js` | `CollectionView`: Deck (rascunho → salva só com 30), análise do deck, Dex paginada com selo NOVA e Inspetor com criação por Pó. |
+| `js/collection.js` | `CollectionView`: deck editor (grid de 30 + slot de Campo, lista de busca, prévia sob o mouse, arrastar/soltar, botão direito/meio = Inspetor; salva só com 30), Dex paginada com filtros em botões e ordenação, Inspetor (sem texto original da carta; `inspect(id, {reveal})` mostra a art de cartas vistas no duelo/booster). |
 | `js/ui.js` | `GameUI`: HUD com contadores animados e moedas, abas, campanha, estatísticas, registro + ticker, configurações/save e modal offline. |
 | `js/fx.js` | Helpers de juice no DOM: tempo escalado pela velocidade, `shake` inteiro, `popText`, `countTo`, `flyCoins`, `toast`, `settle` (limpa transform do GSAP). |
 | `js/pixel.js` | Perfect Pixel por DPR (`syncPerfectPixelScale`, `getCell`, watcher de `devicePixelRatio`). |
@@ -55,6 +55,9 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 ### 3.2 Layout "Segunda Tela"
 - A Arena de Combate **nunca** deve ser desmontada ou pausada automaticamente ao trocar de aba (`Duelo`, `Boosters`, `Deck`, `Dex`) ou ao abrir o Teatro Full-Screen de Boosters.
 - Evite re-renderizar a lista inteira do Deck ou da Card Dex em ticks de combate — ticks de combate devem atualizar apenas a Arena, o HUD superior e o log.
+
+- **Magias de Campo ficam fora dos 30:** `save.field` (slot próprio, ativo desde o início via `startMatch(wave, deck, fieldId)` e evento `field_activate`). Bônus declarado em `FIELD_SPELLS` (`cardData.js`) e aplicado em `getStats()` por `fieldBonusFor()`. Nunca deixe `isField` entrar em deck de 30 (jogador, `autoBuildDeck` ou ondas).
+- **Tipos:** a raça do TCG vence o tipo do GBA quando existe em `TYPE_PT` (Deuses = `Divine-Beast`/Divino).
 
 ### 3.3 Sistema de Efeitos Base (Keywords)
 - **Sempre declarativo:** Efeitos de monstros devem ser configurados via `CARD_EFFECTS` em `js/effectsData.js` usando keywords base reutilizáveis, nunca hardcoded por nome/ID dentro de `battleEngine.js`.

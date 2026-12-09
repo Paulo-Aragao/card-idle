@@ -16,7 +16,7 @@
  * recruit, direct_strike, aura, negate_traps, spellproof, grave_power, dragon_slayer, equip_master.
  */
 
-import { hasElementalAdvantage, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
+import { hasElementalAdvantage, getWaveConfig, getDuelistInfo, TYPE_PT, fieldBonusFor } from "./cardData.js";
 
 const SYNERGY_BONUS = 200;
 const TURN_HARD_CAP = 250; // rede de segurança; as regras anti-empate já encerram muito antes
@@ -32,9 +32,10 @@ function shuffle(array, rng) {
   return arr;
 }
 
-function createSide(deckIds, rng) {
+function createSide(deckIds, rng, field = null) {
   return {
     deck: shuffle(deckIds, rng),
+    field, // Magia de Campo do slot próprio (ativa desde o início) ou null
     zones: [null, null, null],
     pendingRecruit: [null, null, null],
     laneBuffs: [0, 0, 0],
@@ -57,7 +58,8 @@ export class BattleEngine {
 
   // ==================== CICLO DE VIDA ====================
 
-  startMatch(waveNumber, playerDeckIds) {
+  /** @param {string|null} playerFieldId carta do slot de Campo do jogador (fora dos 30) */
+  startMatch(waveNumber, playerDeckIds, playerFieldId = null) {
     const waveCfg = getWaveConfig(waveNumber, this.cardDb.list);
     const duelist = getDuelistInfo(waveCfg.wave);
     this.state = {
@@ -73,8 +75,8 @@ export class BattleEngine {
       activeLane: null,
       result: null,
       stats: { player: { kills: 0, dmg: 0 }, enemy: { kills: 0, dmg: 0 } },
-      player: createSide(playerDeckIds, this.rng),
-      enemy: createSide(waveCfg.deckIds, this.rng),
+      player: createSide(playerDeckIds, this.rng, this.fieldCard(playerFieldId)),
+      enemy: createSide(waveCfg.deckIds, this.rng, this.fieldCard(waveCfg.fieldId)),
     };
     this.emit({
       type: "match_start",
@@ -82,7 +84,30 @@ export class BattleEngine {
       duelist,
       text: `Fase ${duelist.wave}: duelo contra ${duelist.name} (+${waveCfg.reward} DP).`,
     });
-    return 600;
+    let delay = 600;
+    for (const side of ["player", "enemy"]) {
+      const field = this.state[side].field;
+      if (!field) continue;
+      const p = field.spellProfile;
+      const boostPt = p.boost.map((t) => TYPE_PT[t] || t).join(", ");
+      this.emit({
+        type: "field_activate",
+        side,
+        card: field,
+        boost: p.boost,
+        weaken: p.weaken,
+        atk: p.atkBonus,
+        hp: p.hpBonus,
+        text: `🌍 ${side === "player" ? "Seu campo" : "Campo rival"}: ${field.name} (${boostPt} +${p.atkBonus} ATK / +${p.hpBonus} HP).`,
+      });
+      delay += 700;
+    }
+    return delay;
+  }
+
+  fieldCard(id) {
+    const c = id ? this.cardDb.byId.get(id) : null;
+    return c?.isField ? c : null;
   }
 
   isOver() {
@@ -151,10 +176,15 @@ export class BattleEngine {
     let auraAtk = 0;
     let auraHp = 0;
     let dynamicAtk = 0;
+    let fieldAtk = 0;
+    let fieldHp = 0;
 
     if (this.state && mon.sideKey) {
       const own = this.state[mon.sideKey];
       const opp = this.state[OTHER[mon.sideKey]];
+      const fb = fieldBonusFor(own.field, mon.card);
+      fieldAtk = fb.atk;
+      fieldHp = fb.hp;
 
       for (const ally of own.zones) {
         if (!ally) continue;
@@ -183,8 +213,8 @@ export class BattleEngine {
       }
     }
 
-    const atk = Math.max(100, mon.baseAtk + mon.bonusAtk + synBonus + auraAtk + dynamicAtk);
-    const maxHp = Math.max(100, mon.baseMaxHp + synBonus + auraHp);
+    const atk = Math.max(100, mon.baseAtk + mon.bonusAtk + synBonus + auraAtk + dynamicAtk + fieldAtk);
+    const maxHp = Math.max(100, mon.baseMaxHp + synBonus + auraHp + fieldHp);
     const hp = Math.max(0, maxHp - mon.damageTaken);
     return { atk, maxHp, hp };
   }

@@ -3,7 +3,7 @@
  * e cuida da economia (DP, Pó estelar, desbloqueio de fases, ganhos offline).
  */
 
-import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY } from "./cardData.js";
+import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField } from "./cardData.js";
 import { BattleEngine, BattleClock } from "./battleEngine.js";
 import { loadSave, persistSave, resetStoredSave, importSaveFromBase64 } from "./storage.js";
 import { ArenaVFX } from "./vfx.js";
@@ -38,6 +38,7 @@ class SacredCardsIdleApp {
     this.starter = buildStarterDeck(this.cardDb.list);
     const { save, isNew } = loadSave(this.validIds, this.starter);
     this.save = save;
+    this.normalizeDeckAndField();
     this.paused = false;
 
     this.motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -58,7 +59,7 @@ class SacredCardsIdleApp {
     this.arena = new ArenaView({
       engine: this.engine,
       vfx: this.vfx,
-      onInspect: (id) => this.collection.inspect(id),
+      onInspect: (id) => this.collection.inspect(id, { reveal: true }),
       holdClock: (ms) => this.clock.requestHold(ms),
     });
     this.ui = new GameUI(this);
@@ -94,6 +95,35 @@ class SacredCardsIdleApp {
     else if (isNew) setTimeout(() => this.ui.toast("Seu deck duela sozinho. Ganhe DP, abra boosters e monte um deck mais forte!"), 1600);
   }
 
+  /**
+   * Magias de Campo não ficam mais nos 30: saves antigos têm o campo tirado do deck,
+   * vai para o slot de Campo, e o deck é completado com as melhores cartas restantes.
+   */
+  normalizeDeckAndField() {
+    const save = this.save;
+    const byId = this.cardDb.byId;
+    const fieldsInDeck = save.deck.filter((id) => byId.get(id)?.isField);
+    if (save.field && !byId.get(save.field)?.isField) save.field = null;
+    if (!fieldsInDeck.length) return;
+    if (!save.field) save.field = fieldsInDeck[0];
+    const deck = save.deck.filter((id) => !byId.get(id)?.isField);
+    const counts = {};
+    deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
+    const pool = Object.keys(save.collection)
+      .map((id) => byId.get(id))
+      .filter((c) => c && !c.isField)
+      .sort((a, b) => b.power - a.power);
+    for (const c of pool) {
+      while (deck.length < 30 && (counts[c.id] || 0) < Math.min(3, save.collection[c.id])) {
+        deck.push(c.id);
+        counts[c.id] = (counts[c.id] || 0) + 1;
+      }
+    }
+    if (deck.length === 30) save.deck = deck;
+    else save.deck = [...this.starter];
+    if (!save.field) save.field = autoPickField(save.deck, save.collection, byId);
+  }
+
   hideLoading() {
     const ov = document.getElementById("loading-overlay");
     ov.classList.add("done");
@@ -105,7 +135,7 @@ class SacredCardsIdleApp {
   startMatch() {
     this.clock.clear();
     this.ui.clearLog();
-    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck);
+    const delay = this.engine.startMatch(this.save.currentWave, this.save.deck, this.save.field);
     this.arena.sync(this.engine.state);
     if (!this.paused) this.clock.start(delay);
   }
@@ -299,12 +329,14 @@ class SacredCardsIdleApp {
 
   importSave(code) {
     this.save = importSaveFromBase64(code, this.validIds, this.starter);
+    this.normalizeDeckAndField();
     this.ui.toast("Save carregado. Reiniciando…", "good");
     setTimeout(() => location.reload(), 600);
   }
 
   resetSave() {
     this.save = resetStoredSave(this.starter);
+    this.normalizeDeckAndField();
     location.reload();
   }
 }

@@ -323,6 +323,12 @@ class RetroSoundEngine {
       this.tone({ type: "sawtooth", freq: NOTE(36), duration: 1.0, gain: 0.2 });
     }
   }
+  /** Magia de Campo entrando no início do duelo: varredura grave + acorde aberto. */
+  playFieldActivate() {
+    if (!this.canPlay("field")) return;
+    this.noise({ duration: 0.7, gain: 0.22, filterFreq: 300, sweepTo: 2400 });
+    this.arp([55, 62, 67, 74, 79], { type: "triangle", step: 0.08, duration: 0.3, gain: 0.26, delay: 0.05 });
+  }
   playAnticipation(level = 1) {
     if (!this.canPlay("antic")) return;
     for (let i = 0; i < 3 + level * 2; i++) this.tone({ freq: NOTE(60 + i * (level + 1)), duration: 0.05, delay: i * 0.05, gain: 0.12 + level * 0.04 });
