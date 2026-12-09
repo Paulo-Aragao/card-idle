@@ -22,12 +22,12 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `index.html` | Shell "segunda tela": HUD (DP, Pó, Dex, velocidade, pausa, áudio), Arena sempre viva, Console de abas (Duelo/Boosters/Deck/Dex), Teatro de Boosters e modais (Inspetor, Configurações/Save, Offline). |
+| `index.html` | Shell "segunda tela": HUD (DP, Dex, velocidade, pausa, áudio, conta), Arena sempre viva, Console de abas (Duelo/Boosters/Deck/Dex/Relíquias/Mercado), Teatro de Boosters e modais (Inspetor, Configurações/Save, Offline, Conta, Anunciar). |
 | `styles.css` | Tema mogno/dourado/feltro, variáveis `--pp-w1..4` / `--pp-h1..4` / `--pp-cell` / `--pp-hair`, `body.lcd`, `body.motion-reduced|motion-full`, raridades (`.r-*`, `.rar-*`, `.aura-*`). |
-| `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP, Pó, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
+| `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP — moeda única, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
 | `js/cardData.js` | Carrega/normaliza as 900 cartas, `spellProfile` das 127 magias/armadilhas, raridade (`RARITY`), deck inicial, duelistas (`getDuelistInfo`, `getWaveConfig`), `BOOSTER_PACKS`, `PITY_RULES`, `openBoosterPack`, `autoBuildDeck`, `createRng`. |
 | `js/relicsData.js` | **Fonte única das Relíquias do Milênio** (`RELICS` com valores por nível, `RELIC_REWARDS`, `relicSlotsFor`, `RELIC_UPGRADE`, `fragmentsForWin`). |
-| `js/relics.js` | `RelicView`: aba Relíquias (slots, equipar/tirar, melhorar com Fragmentos + Pó). |
+| `js/relics.js` | `RelicView`: aba Relíquias (slots, equipar/tirar, melhorar com Fragmentos + DP). |
 | `js/effectsData.js` | **Fonte única de verdade das Keywords (`KEYWORD_META` e `CARD_EFFECTS`).** Edite aqui para atribuir/remover efeitos em qualquer carta. |
 | `js/battleEngine.js` | Motor puro (sem DOM): `BattleEngine.step()` avança uma batida e devolve o atraso sugerido; emite eventos (`match_start`, `summon`, `spell_cast`, `combat_calc`, `strike`, `keyword`, `destroyed`, `direct_attack`, `flank_attack`, `mill`, `synergy`, `match_end`…). `BattleClock` agenda as batidas (1x/2x/4x, pausa, `requestHold`). |
 | `js/arena.js` | `ArenaView`: traduz eventos do motor em coreografia (nós persistentes por `uid`, voo de cartas, cut-in de magia, hit-stop, números em degraus, shatter, banners) e `sync(state)` a cada batida. |
@@ -36,6 +36,10 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `js/ui.js` | `GameUI`: HUD com contadores animados e moedas, abas, campanha, estatísticas, registro + ticker, configurações/save e modal offline. |
 | `js/fx.js` | Helpers de juice no DOM: tempo escalado pela velocidade, `shake` inteiro, `popText`, `countTo`, `flyCoins`, `toast`, `settle` (limpa transform do GSAP). |
 | `js/pixel.js` | Perfect Pixel por DPR (`syncPerfectPixelScale`, `getCell`, watcher de `devicePixelRatio`). |
+| `js/cloudConfig.js` | URL do Supabase + chave `anon`/`publishable` (pública por design; **nunca** a `service_role`) + domínio do e-mail interno das contas. |
+| `js/cloud.js` | Nuvem sem dependência (fetch direto na API REST do Supabase): `SupabaseRest` (login só com usuário + senha via e-mail interno, refresh de sessão, RPC) e `CloudSync` (save com versão `rev`, fila serial, `claim_inbox` das vendas, mercado). |
+| `js/market.js` | `MarketView` (aba Mercado: comprar, meus anúncios, modal Anunciar) e `AccountView` (modal Conta, escolha save nuvem × aparelho). |
+| `supabase/schema.sql` | Tabelas (`profiles`, `saves`, `listings`, `inbox`), RLS e funções (`pull_save`, `push_save`, `create_listing`, `cancel_listing`, `buy_listing`, `claim_inbox`). Rodar no SQL Editor do Supabase a cada mudança. |
 | `js/vfx.js` | Canvas 2D (`ArenaVFX`) com partículas alinhadas à grade física: raios, vórtice, pilar, runa, projétil, shatter do próprio sprite, confete. Descarta efeitos antigos após lacuna de frames e não cria nada com a aba oculta. |
 | `js/sound.js` | Sintetizador Web Audio (`sound`): SFX por categoria/raridade/keyword e música chiptune, com `canPlay()` contra spam. |
 | `js/storage.js` | `localStorage` (`sacred_cards_idle_save_v1`, `version: 2`), `loadSave()` → `{ save, isNew }`, sanitização com defaults, Exportar/Importar Base64. |
@@ -66,6 +70,8 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 - **Celular em retrato (`@media (max-width: 620px)`, fim de `styles.css`):** arena no topo com pilhas numa fileira e 3 zonas na largura toda; abas viram barra fixa no rodapé (trocar aba rola até o painel); colunas de grid sempre `minmax(0, 1fr)` para nada alargar a página (meta: `scrollWidth === 375`). Toque longo = botão direito (`enableLongPress` em `fx.js`); o toque simples abre o Inspetor, que já tem os botões de pôr/tirar.
 - **UI estável:** painéis de info com tamanho fixo (prévia do deck, cabeçalho com blocos e os 7 elementos sempre na mesma ordem); passar o mouse ou editar o deck nunca muda a altura de nada.
 
+- **Economia: só DP.** O Pó estelar foi removido (saves antigos convertem Pó → DP 1:1 na v3 do save). Cópias extras ficam na coleção e só saem pelo Mercado; o deck usa no máximo 3 cópias.
+- **Mercado/nuvem:** toda regra de posse (carta livre, DP suficiente) é conferida nas funções do banco, em transação, nunca só no cliente. Cópias do deck salvo e do slot de Campo não podem ser anunciadas (`spareCopies` no cliente, `_locked` no SQL). Operações de nuvem passam pela fila `CloudSync.run` para não perder a versão do save.
 - **Relíquias do Milênio ficam fora do deck:** até 3 equipadas (`save.relics.equipped`), passadas em `startMatch(wave, deck, fieldId, relics)`. Regras declaradas em `js/relicsData.js`; o motor só lê `relicValue()` e emite `relics_ready`/`relic_proc`. Toda relíquia nova precisa de simulação (alvo +8–15 pontos num deck que combina) e feedback visual + sonoro.
 
 ### 3.3 Sistema de Efeitos Base (Keywords)

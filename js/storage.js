@@ -4,7 +4,7 @@
  */
 
 const SAVE_KEY = "sacred_cards_idle_save_v1";
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const DEFAULT_SETTINGS = {
   sfxMuted: false,
@@ -20,7 +20,6 @@ export function createDefaultSave(starterDeckIds) {
   return {
     version: SAVE_VERSION,
     dp: 80,
-    starChips: 0,
     currentWave: 1,
     maxUnlockedWave: 1,
     totalWins: 0,
@@ -35,7 +34,7 @@ export function createDefaultSave(starterDeckIds) {
     field: null, // slot de Magia de Campo (fora dos 30)
     relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
     pity: { super: 0, legend: 0 },
-    stats: { packsOpened: 0, kills: 0, legendsPulled: 0, crafted: 0 },
+    stats: { packsOpened: 0, kills: 0, legendsPulled: 0, sold: 0, bought: 0 },
     settings: { ...DEFAULT_SETTINGS },
     lastSeen: Date.now(),
   };
@@ -104,8 +103,8 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
 
   return {
     version: SAVE_VERSION,
-    dp: int(parsed.dp),
-    starChips: int(parsed.starChips),
+    // v3: o Pó estelar acabou; o que sobrou vira DP 1:1
+    dp: int(parsed.dp) + int(parsed.starChips),
     currentWave: Math.min(maxUnlockedWave, int(parsed.currentWave, 1, 1)),
     maxUnlockedWave,
     totalWins: int(parsed.totalWins),
@@ -124,7 +123,8 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
       packsOpened: int(statsIn.packsOpened),
       kills: int(statsIn.kills),
       legendsPulled: int(statsIn.legendsPulled),
-      crafted: int(statsIn.crafted),
+      sold: int(statsIn.sold),
+      bought: int(statsIn.bought),
     },
     settings: {
       sfxMuted: Boolean(settingsIn.sfxMuted),
@@ -145,6 +145,11 @@ export function loadSave(validCardIds, starterDeckIds) {
   } catch {
     return { save: createDefaultSave(starterDeckIds), isNew: true };
   }
+}
+
+/** Save vindo de fora (nuvem): mesma sanitização do localStorage. */
+export function sanitizeExternalSave(parsed, validCardIds, starterDeckIds) {
+  return sanitizeSave(parsed, validCardIds, starterDeckIds);
 }
 
 export function persistSave(state) {

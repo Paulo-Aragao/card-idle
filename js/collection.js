@@ -1,6 +1,6 @@
 /**
  * Coleção: Gerenciador de Deck (rascunho → só vale quando tem 30 cartas), Card Dex paginada
- * e Inspetor de carta (keywords, atributos, criar cópia com Pó estelar).
+ * e Inspetor de carta (keywords, atributos, anunciar cópia extra no mercado).
  * Nada aqui roda em tick de combate: só re-renderiza quando a coleção/aba muda.
  */
 
@@ -620,14 +620,11 @@ export class CollectionView {
     if (!c) return;
     const save = this.app.save;
     const qty = save.collection[c.id] || 0;
-    const cost = RARITY[c.rarity].craft;
     const counts = this.draftCounts();
     const actions = [];
-    if (qty < MAX_COPIES) {
-      const can = save.starChips >= cost;
-      actions.push(`<button class="btn ${can ? "primary" : ""}" data-act="craft" ${can ? "" : "disabled"} title="Pó vem de cópias além da 3ª">Criar cópia · ${formatNum(cost)} ★</button>`);
-    } else {
-      actions.push(`<span class="chip">Coleção completa (3/3)</span>`);
+    const spare = this.app.spareCopies?.(c.id) || 0;
+    if (spare > 0 && this.app.market) {
+      actions.push(`<button class="btn primary" data-act="sell" title="Cópias que não estão no seu deck salvo">Anunciar no mercado (${spare} livre${spare > 1 ? "s" : ""})</button>`);
     }
     if (c.isField) {
       if (qty > 0 && save.field !== c.id) actions.push(`<button class="btn" data-act="add">Pôr no slot de Campo</button>`);
@@ -644,35 +641,11 @@ export class CollectionView {
   inspectAction(act) {
     const c = this.inspecting;
     if (!c) return;
-    if (act === "craft") this.craft(c);
+    if (act === "sell") return this.app.market.openSell(c.id);
     else if (act === "add") this.addToDraft(c.id, null);
     else if (act === "remove") (c.isField ? this.setField(null) : this.removeFromDraft(c.id));
     this.renderInspectActions();
     this.$("inspect-owned").textContent = `Você tem ${this.app.save.collection[c.id] || 0} cópia(s)`;
-  }
-
-  craft(c) {
-    const save = this.app.save;
-    const cost = RARITY[c.rarity].craft;
-    if ((save.collection[c.id] || 0) >= MAX_COPIES || save.starChips < cost) return this.denied("Pó estelar insuficiente.");
-    this.app.addChips(-cost);
-    const wasNew = !save.collection[c.id];
-    save.collection[c.id] = (save.collection[c.id] || 0) + 1;
-    save.seen[c.id] = true;
-    save.stats.crafted++;
-    this.app.persist();
-    sound.playCraft();
-    const img = this.$("inspect-img");
-    img.classList.remove("silhouette");
-    const g = gsap();
-    const frame = this.$("inspect-frame");
-    if (g && !this.app.reducedMotion()) {
-      g.timeline({ onComplete: () => settle(frame) })
-        .to(frame, { y: -6, duration: 0.1 })
-        .to(frame, { y: 0, duration: 0.25, ease: "bounce.out" });
-    }
-    this.app.toast(wasNew ? `${c.name} entrou na coleção!` : `Nova cópia de ${c.name}.`, "good");
-    this.app.onCollectionChanged();
   }
 
   closeInspect() {

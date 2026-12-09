@@ -55,9 +55,9 @@ export class RelicView {
     const cost = RELIC_UPGRADE[lv + 1];
     if (!lv || !cost) return;
     const save = this.app.save;
-    if (d.fragments < cost.fragments || save.starChips < cost.dust) return this.denied("Faltam Fragmentos do Milênio ou Pó estelar.");
+    if (d.fragments < cost.fragments || save.dp < cost.dp) return this.denied("Faltam Fragmentos do Milênio ou DP.");
     d.fragments -= cost.fragments;
-    this.app.addChips(-cost.dust);
+    this.app.addDp(-cost.dp);
     d.owned[id] = lv + 1;
     sound.playRelicUnlock();
     this.saved(`${RELICS[id].icon} ${RELICS[id].name} subiu para o nível ${lv + 1}!`);
@@ -80,7 +80,7 @@ export class RelicView {
     this.$("relic-dot")?.classList.add("hidden");
     this.$("relic-currency").innerHTML = `
       <span class="chip" title="Ganhos vencendo o Torneio Infinito">🧩 Fragmentos <b>${d.fragments}</b></span>
-      <span class="chip" title="Pó estelar">★ <b>${formatNum(this.app.save.starChips)}</b></span>`;
+      <span class="chip" title="Duel Points">DP <b>${formatNum(this.app.save.dp)}</b></span>`;
     this.$("relic-note").textContent = slots
       ? "Relíquias ficam fora do deck, já começam ativas e mudam regras do duelo. Escolha quais combinam com o seu deck."
       : "As Relíquias do Milênio aparecem no meio do jogo: vença Maximillion Pegasus (Fase 10) para liberar o primeiro slot.";
@@ -116,7 +116,7 @@ export class RelicView {
       }
       const equipped = d.equipped.includes(id);
       const next = RELIC_UPGRADE[lv + 1];
-      const canUp = next && d.fragments >= next.fragments && this.app.save.starChips >= next.dust;
+      const canUp = next && d.fragments >= next.fragments && this.app.save.dp >= next.dp;
       const pips = Array.from({ length: RELIC_MAX_LEVEL }, (_, i) => `<i class="${i < lv ? "on" : ""}"></i>`).join("");
       return `<article class="relic-card${equipped ? " equipped" : ""}" style="--relic:${r.color}">
         <div class="relic-icon">${r.icon}</div>
@@ -129,7 +129,7 @@ export class RelicView {
             ${equipped
               ? `<button class="btn small" data-relic-act="unequip" data-id="${id}">Tirar</button>`
               : `<button class="btn small primary" data-relic-act="equip" data-id="${id}" ${d.equipped.length < slots ? "" : "disabled"} title="${d.equipped.length < slots ? "" : "Sem slot livre: tire uma relíquia antes"}">Equipar</button>`}
-            ${next ? `<button class="btn small" data-relic-act="upgrade" data-id="${id}" ${canUp ? "" : "disabled"}>Melhorar · ${next.fragments} 🧩 + ${formatNum(next.dust)} ★</button>` : ""}
+            ${next ? `<button class="btn small" data-relic-act="upgrade" data-id="${id}" ${canUp ? "" : "disabled"}>Melhorar · ${next.fragments} 🧩 + ${formatNum(next.dp)} DP</button>` : ""}
           </div>
         </div>
       </article>`;

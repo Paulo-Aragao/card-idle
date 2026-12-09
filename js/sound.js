@@ -132,10 +132,27 @@ class RetroSoundEngine {
     this.tone({ freq: NOTE(83), duration: 0.05, gain: 0.25 });
     this.tone({ freq: NOTE(88), duration: 0.12, delay: 0.05, gain: 0.25 });
   }
-  playCraft() {
-    if (!this.canPlay("craft")) return;
-    this.arp([72, 76, 79, 84, 88], { step: 0.045, gain: 0.3 });
-    this.noise({ duration: 0.3, gain: 0.18, filterFreq: 6000, filterType: "highpass" });
+  // ---------- mercado ----------
+  /** Anunciou: carimbo de papel + duas notas subindo. */
+  playMarketList() {
+    if (!this.canPlay("mk-list")) return;
+    this.noise({ duration: 0.06, gain: 0.3, filterFreq: 900, filterType: "lowpass" });
+    this.tone({ type: "triangle", freq: NOTE(67), duration: 0.08, delay: 0.06, gain: 0.3 });
+    this.tone({ type: "triangle", freq: NOTE(74), duration: 0.14, delay: 0.13, gain: 0.3 });
+  }
+  /** Comprou: moeda + arpejo que cresce com a raridade. */
+  playMarketBuy(rarity = "common") {
+    if (!this.canPlay("mk-buy")) return;
+    const n = { common: 3, rare: 4, super: 5, legend: 6, secret: 7 }[rarity] || 3;
+    this.tone({ freq: NOTE(83), duration: 0.05, gain: 0.25 });
+    this.arp([72, 76, 79, 84, 88, 91, 96].slice(0, n), { step: 0.05, gain: 0.28 });
+  }
+  /** Vendeu: caixa registradora (sino + moedas). */
+  playMarketSold() {
+    if (!this.canPlay("mk-sold")) return;
+    this.tone({ type: "square", freq: NOTE(88), duration: 0.06, gain: 0.22 });
+    this.tone({ type: "square", freq: NOTE(95), duration: 0.3, delay: 0.06, gain: 0.22 });
+    this.noise({ duration: 0.18, delay: 0.1, gain: 0.16, filterFreq: 7000, filterType: "highpass" });
   }
 
   // ---------- duelo ----------

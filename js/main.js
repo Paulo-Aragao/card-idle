@@ -1,12 +1,14 @@
 /**
  * Bootstrap do Sacred Cards Idle: carrega as 900 cartas, o save, liga motor ↔ arena ↔ console
- * e cuida da economia (DP, Pó estelar, desbloqueio de fases, ganhos offline).
+ * e cuida da economia (DP, desbloqueio de fases, ganhos offline).
  */
 
 import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField, CAMPAIGN_LENGTH } from "./cardData.js";
 import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
 import { BattleEngine, BattleClock } from "./battleEngine.js";
-import { loadSave, persistSave, resetStoredSave, importSaveFromBase64 } from "./storage.js";
+import { loadSave, persistSave, resetStoredSave, importSaveFromBase64, sanitizeExternalSave } from "./storage.js";
+import { CloudSync } from "./cloud.js";
+import { MarketView, AccountView } from "./market.js";
 import { ArenaVFX } from "./vfx.js";
 import { ArenaView } from "./arena.js";
 import { BoosterShop } from "./boosters.js";
@@ -16,7 +18,7 @@ import { RelicView } from "./relics.js";
 import { buildCardImages } from "./cardFrame.js";
 import { sound } from "./sound.js";
 import { initPerfectPixel, getCell } from "./pixel.js";
-import { juice, setSpeed, t } from "./fx.js";
+import { juice, setSpeed, t, formatNum } from "./fx.js";
 
 const OFFLINE_CAP_MIN = 8 * 60;
 const OFFLINE_MIN_MIN = 3;
@@ -68,6 +70,9 @@ class SacredCardsIdleApp {
     this.collection = new CollectionView(this);
     this.boosters = new BoosterShop(this);
     this.relics = new RelicView(this);
+    this.cloud = new CloudSync(this);
+    this.account = new AccountView(this);
+    this.market = new MarketView(this);
 
     this.applySettings();
     this.setSpeed(this.save.speed, true);
@@ -78,6 +83,7 @@ class SacredCardsIdleApp {
 
     this.unlockAudioOnGesture();
     window.addEventListener("beforeunload", () => persistSave(this.save));
+    this.cloud.start();
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return persistSave(this.save);
       if (this.staleArena) {
@@ -254,28 +260,20 @@ class SacredCardsIdleApp {
     return true;
   }
 
-  addChips(delta) {
-    this.save.starChips = Math.max(0, this.save.starChips + delta);
+  addDp(delta) {
+    this.save.dp = Math.max(0, this.save.dp + delta);
     this.ui.renderHud();
   }
 
-  /** Coloca cartas na coleção. Acima de 3 cópias vira Pó estelar. */
+  /** Coloca cartas na coleção. Cópias extras (além das 3 do deck) ficam guardadas para o mercado. */
   addCards(cards) {
     const col = this.save.collection;
-    let dustTotal = 0;
-    const results = cards.map((card) => {
+    return cards.map((card) => {
       const owned = col[card.id] || 0;
-      if (owned >= 3) {
-        const dust = RARITY[card.rarity].dust;
-        dustTotal += dust;
-        return { card, isNew: false, dust };
-      }
       col[card.id] = owned + 1;
       if (owned === 0) this.save.seen[card.id] = false;
-      return { card, isNew: owned === 0, dust: 0 };
+      return { card, isNew: owned === 0 };
     });
-    if (dustTotal) this.addChips(dustTotal);
-    return results;
   }
 
   computeOffline() {
@@ -311,6 +309,42 @@ class SacredCardsIdleApp {
 
   persist() {
     persistSave(this.save);
+    this.cloud?.markDirty();
+  }
+
+  /** Só o localStorage (a nuvem decide quando subir). */
+  persistLocal() {
+    persistSave(this.save);
+  }
+
+  /** Cópias que podem ir ao mercado: o que sobra além do deck salvo e do slot de Campo. */
+  spareCopies(id) {
+    const s = this.save;
+    const inDeck = s.deck.filter((d) => d === id).length + (s.field === id ? 1 : 0);
+    return Math.max(0, (s.collection[id] || 0) - inDeck);
+  }
+
+  /** Save que veio da nuvem substitui o local; recarrega para todo módulo partir do mesmo estado. */
+  adoptCloudSave(data, message) {
+    this.save = sanitizeExternalSave(data, this.validIds, this.starter);
+    this.normalizeDeckAndField();
+    persistSave(this.save);
+    this.ui.toast(`${message} Recarregando…`, "good");
+    setTimeout(() => location.reload(), 900);
+  }
+
+  /** Alguém comprou cartas suas enquanto você jogava ou estava fora. */
+  onMarketSales(items, dp) {
+    this.save.stats.sold = (this.save.stats.sold || 0) + items.length;
+    this.persistLocal();
+    sound.playMarketSold();
+    for (const it of items.slice(0, 4)) {
+      const name = this.cardDb.byId.get(String(it.card_id))?.name || "carta";
+      this.ui.toast(`💰 ${it.from || "Alguém"} comprou ${name} por ${formatNum(it.dp)} DP.`, "good");
+    }
+    if (items.length > 4) this.ui.toast(`…e mais ${items.length - 4} venda(s).`, "good");
+    this.ui.coinsToHud(document.getElementById("toasts"), dp);
+    if (this.ui.activeTab === "market") this.market.load();
   }
 
   toast(text, kind) {

@@ -36,11 +36,6 @@
           <span class="res-value" id="hud-dp-value">0</span>
           <span class="res-label">DP</span>
         </div>
-        <div class="res" id="hud-chips-pill" title="Pó estelar: vem de cópias extras, usado para criar cartas na Dex">
-          <span class="res-icon star" aria-hidden="true">★</span>
-          <span class="res-value" id="hud-chips-value">0</span>
-          <span class="res-label">Pó</span>
-        </div>
         <div class="res" title="Cartas diferentes na coleção">
           <span class="res-icon dex" aria-hidden="true">▤</span>
           <span class="res-value" id="hud-dex-value">0/900</span>
@@ -56,6 +51,7 @@
         <button class="icon-btn" id="btn-pause" aria-label="Pausar duelo" title="Pausar (espaço)">❚❚</button>
         <button class="icon-btn" id="btn-sfx" aria-label="Som dos efeitos" title="Efeitos sonoros">🔊</button>
         <button class="icon-btn" id="btn-music" aria-label="Música" title="Música">♪</button>
+        <button class="icon-btn" id="btn-account" aria-label="Conta" title="Conta">👤<span class="cloud-dot off" id="cloud-dot" aria-hidden="true"></span></button>
         <button class="icon-btn" id="btn-settings" aria-label="Configurações" title="Configurações e save">⚙</button>
       </div>
     </header>
@@ -153,6 +149,7 @@
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-deck" data-tab="deck">Deck</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-dex" data-tab="dex">Dex <span class="tab-count hidden" id="dex-new-count"></span></button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-relics" data-tab="relics">Relíquias <span class="tab-dot hidden" id="relic-dot"></span></button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-market" data-tab="market">Mercado</button>
         </nav>
 
         <!-- DUELO / CAMPANHA -->
@@ -291,6 +288,14 @@
             <button class="btn small" id="dex-next" aria-label="Próxima página">▶</button>
           </div>
         </div>
+        <!-- MERCADO -->
+        <div class="panel" id="panel-market" role="tabpanel">
+          <div class="panel-head">
+            <h2>Mercado</h2>
+            <p class="panel-note">Compre e venda cópias extras com outros duelistas.</p>
+          </div>
+          <div id="market-body"></div>
+        </div>
       </section>
     </main>
   </div>
@@ -366,6 +371,39 @@
         <button class="btn" id="btn-import">Carregar código</button>
         <button class="btn danger" id="btn-reset">Apagar progresso</button>
       </div>
+    </div>
+  </div>
+
+  <!-- CONTA (nome de usuário) -->
+  <div class="modal hidden" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <div class="modal-box account">
+      <button class="modal-close" data-close aria-label="Fechar">✕</button>
+      <h3 id="account-title">Conta</h3>
+      <div id="account-body"></div>
+    </div>
+  </div>
+
+  <!-- ANUNCIAR NO MERCADO -->
+  <div class="modal hidden" id="sell-modal" role="dialog" aria-modal="true" aria-labelledby="sell-title">
+    <div class="modal-box sell">
+      <button class="modal-close" data-close aria-label="Fechar">✕</button>
+      <h3 id="sell-title">Anunciar no mercado</h3>
+      <form id="sell-form">
+        <div class="sell-card" id="sell-card"></div>
+        <label class="field">Preço (DP)
+          <span class="sell-price-row">
+            <button class="btn small" type="button" data-step="0.5">÷2</button>
+            <input type="number" id="sell-price" min="1" max="1000000" step="1" inputmode="numeric" required />
+            <button class="btn small" type="button" data-step="2">×2</button>
+          </span>
+        </label>
+        <p class="settings-error" id="sell-error" role="alert"></p>
+        <div class="settings-actions">
+          <button class="btn primary" type="submit" id="sell-submit">Anunciar</button>
+          <button class="btn" type="button" data-close>Cancelar</button>
+        </div>
+        <p class="settings-note">A carta sai da sua coleção enquanto estiver à venda. Quando alguém comprar, o DP chega sozinho.</p>
+      </form>
     </div>
   </div>
 

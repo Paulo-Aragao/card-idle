@@ -96,8 +96,8 @@ export function relicSlotsFor(maxWaveWon) {
   return maxWaveWon >= 23 ? 3 : maxWaveWon >= 13 ? 2 : maxWaveWon >= 10 ? 1 : 0;
 }
 
-/** Custo para subir para o próximo nível: Fragmentos do Milênio + Pó estelar. */
-export const RELIC_UPGRADE = { 2: { fragments: 5, dust: 300 }, 3: { fragments: 12, dust: 800 } };
+/** Custo para subir para o próximo nível: Fragmentos do Milênio + DP. */
+export const RELIC_UPGRADE = { 2: { fragments: 5, dp: 600 }, 3: { fragments: 12, dp: 1600 } };
 
 /** Fragmentos por vitória no Torneio Infinito N. */
 export function fragmentsForWin(wave, campaignLength = 13) {

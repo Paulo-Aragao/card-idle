@@ -1,5 +1,5 @@
 /**
- * GameUI — casca do console: HUD (DP, Pó, Dex), velocidade/pausa/áudio, abas, campanha,
+ * GameUI — casca do console: HUD (DP, Dex), velocidade/pausa/áudio, abas, campanha,
  * estatísticas, registro + ticker da arena, configurações/save e modal de ganhos offline.
  * Em tick de combate só toca no log/ticker; listas pesadas (Deck/Dex) ficam em collection.js.
  */
@@ -19,7 +19,7 @@ export class GameUI {
     this.app = app;
     this.$ = (id) => document.getElementById(id);
     this.activeTab = "duel";
-    this.shown = { dp: app.save.dp, chips: app.save.starChips };
+    this.shown = { dp: app.save.dp };
     this.bind();
   }
 
@@ -110,10 +110,6 @@ export class GameUI {
       countTo(this.$("hud-dp-value"), animate ? this.shown.dp : s.dp, s.dp, { pill: animate ? this.$("hud-dp-pill") : null });
       this.shown.dp = s.dp;
     } else this.$("hud-dp-value").textContent = formatNum(s.dp);
-    if (s.starChips !== this.shown.chips) {
-      countTo(this.$("hud-chips-value"), animate ? this.shown.chips : s.starChips, s.starChips, { pill: animate ? this.$("hud-chips-pill") : null });
-      this.shown.chips = s.starChips;
-    } else this.$("hud-chips-value").textContent = formatNum(s.starChips);
     this.$("hud-dex-value").textContent = `${Object.keys(s.collection).length}/${this.app.cardDb.list.length}`;
     this.updateNewBadge();
   }
@@ -167,6 +163,7 @@ export class GameUI {
     if (tab === "shop") this.app.boosters.render();
     if (tab === "duel") this.renderCampaign();
     if (tab === "relics") this.app.relics.render();
+    if (tab === "market") this.app.market.render();
     const panel = this.$(`panel-${tab}`);
     // celular: as abas ficam no rodapé; leva a tela até o painel (Duelo volta para a arena)
     if (window.matchMedia("(max-width: 620px)").matches) {
@@ -216,7 +213,7 @@ export class GameUI {
       [`${formatNum(s.stats.kills)}`, "Monstros destruídos"],
       [`${s.stats.packsOpened}`, "Pacotes abertos"],
       [`${s.stats.legendsPulled}`, "UR/SEC tiradas"],
-      [`${s.stats.crafted}`, "Cartas criadas"],
+      [`${s.stats.sold || 0}`, "Cartas vendidas"],
     ];
     this.$("duel-stats").innerHTML = items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
   }

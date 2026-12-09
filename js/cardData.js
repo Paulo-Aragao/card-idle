@@ -80,13 +80,14 @@ export const TYPE_PT = {
  * Raridades: derivadas do poder (ATK + HP) e do tipo de carta.
  * weight = peso relativo no sorteio "normal" de um slot de booster.
  */
+/** `value`: preço sugerido (DP) ao anunciar no mercado. */
 export const RARITY = {
   // cores = ícones N (cinza) / R (azul) / SR (dourado-laranja) / UR (azul + roxo) / SEC (prisma)
-  common: { key: "common", label: "Comum", short: "N", order: 0, craft: 15, dust: 1, color: "#a8a8b0" },
-  rare: { key: "rare", label: "Rara", short: "R", order: 1, craft: 40, dust: 3, color: "#2f8cff" },
-  super: { key: "super", label: "Super Rara", short: "SR", order: 2, craft: 120, dust: 8, color: "#ffa21a" },
-  legend: { key: "legend", label: "Ultra Rara", short: "UR", order: 3, craft: 400, dust: 25, color: "#b452f0" },
-  secret: { key: "secret", label: "Secreta", short: "SEC", order: 4, craft: 1500, dust: 80, color: "#ff5ab4" },
+  common: { key: "common", label: "Comum", short: "N", order: 0, value: 15, color: "#a8a8b0" },
+  rare: { key: "rare", label: "Rara", short: "R", order: 1, value: 40, color: "#2f8cff" },
+  super: { key: "super", label: "Super Rara", short: "SR", order: 2, value: 120, color: "#ffa21a" },
+  legend: { key: "legend", label: "Ultra Rara", short: "UR", order: 3, value: 400, color: "#b452f0" },
+  secret: { key: "secret", label: "Secreta", short: "SEC", order: 4, value: 1500, color: "#ff5ab4" },
 };
 export const RARITY_ORDER = ["common", "rare", "super", "legend", "secret"];
 /** SEC: monstros de ATK 4000+ (Deuses Egípcios e fusões extremas). */

@@ -236,13 +236,13 @@ button { cursor: pointer; background: none; border: 0; }
 .btn.danger { border-color: var(--danger); color: #ffc9c9; }
 .btn.small { padding: 3px 10px; }
 
-input[type="search"], select, textarea {
+input[type="search"], input[type="text"], input[type="password"], input[type="number"], select, textarea {
   background: var(--wood-900);
   border: 2px solid var(--gold-dk);
   padding: 6px 8px;
   color: var(--ink);
 }
-input[type="search"]:focus, select:focus, textarea:focus { border-color: var(--gold); outline: none; }
+input[type="search"]:focus, input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus { border-color: var(--gold); outline: none; }
 textarea { width: 100%; font-family: var(--font-text); font-size: 16px; resize: vertical; }
 
 .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--ink-2); }
@@ -1141,7 +1141,6 @@ body.lcd .mat { filter: saturate(0.92) contrast(1.04); }
 .flip-name { font-size: 13px; font-weight: 700; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flip-tag { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
 .flip-new { position: absolute; top: -10px; right: -10px; padding: 1px 6px; font-size: 12px; font-weight: 700; background: var(--dmg); color: #fff; border: 2px solid #fff; }
-.flip-dust { position: absolute; top: -10px; left: -10px; padding: 1px 6px; font-size: 12px; font-weight: 700; background: #1d4b6d; color: #cdf1ff; border: 2px solid #9fe6ff; }
 
 .theater-bar {
   position: relative;
@@ -1560,6 +1559,59 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
 .px-icon.x2 { width: calc(16 * var(--pp-t2, 2px)); height: calc(16 * var(--pp-t2, 2px)); }
 .px-icon + .px-icon { margin-left: 2px; }
 
+/* --------------------------------------------------------------------------
+   CONTA + MERCADO
+   -------------------------------------------------------------------------- */
+#btn-account { position: relative; }
+.cloud-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; background: var(--ink-3); }
+.cloud-dot.off { display: none; }
+.cloud-dot.ok { background: var(--hp); box-shadow: 0 0 6px var(--hp); }
+.cloud-dot.syncing { background: var(--gold); animation: chip-blink 0.6s steps(2) infinite; }
+.cloud-dot.error { background: var(--dmg); box-shadow: 0 0 6px var(--dmg); }
+.acc-form { display: grid; gap: 10px; }
+.acc-form input { width: 100%; }
+.acc-user { font-size: 18px; color: var(--gold-hi); margin-bottom: 6px; }
+.acc-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.acc-choice .btn { display: grid; gap: 4px; padding: 10px; text-align: left; }
+.acc-choice small { font-size: 12px; font-weight: 400; opacity: 0.85; }
+
+.mk-gate { display: grid; gap: 12px; justify-items: start; padding: 16px; background: var(--wood-900); border: 2px dashed var(--wood-500); font-family: var(--font-text); font-size: 18px; color: var(--ink-2); }
+.mk-head { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.mk-sync.ok { color: #9dffb8; }
+.mk-sync.error { color: #ffb0a8; }
+.mk-sync.syncing { color: var(--gold-hi); }
+.mk-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.mk-tools input[type="search"] { flex: 1; min-width: 120px; }
+.mk-list { list-style: none; display: grid; gap: 4px; max-height: 560px; overflow-y: auto; }
+.mk-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  background: var(--wood-900);
+  border: 1px solid var(--wood-500);
+  border-left-width: 4px;
+  cursor: pointer;
+}
+.mk-row:hover { border-color: var(--gold-lo); }
+.mk-art { display: block; line-height: 0; padding: 2px; }
+.mk-art .card-sprite { width: var(--pp-w1); height: var(--pp-h1); }
+.mk-main { display: grid; gap: 2px; min-width: 0; }
+.mk-main b { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-seller { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-seller.mk-sold { color: #9dffb8; }
+.mk-new { color: var(--gold-hi); font-weight: 700; }
+.mk-price { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mk-price b { font-size: 16px; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.mk-price small { font-size: 11px; color: var(--ink-3); }
+.mk-empty { padding: 18px; text-align: center; color: var(--ink-3); font-family: var(--font-text); font-size: 18px; }
+.mk-note { margin-top: 8px; color: var(--ink-3); font-family: var(--font-text); font-size: 16px; }
+.sell-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 10px; }
+.sell-card .mk-art .card-sprite { width: var(--pp-w2); height: var(--pp-h2); }
+.sell-price-row { display: flex; gap: 6px; align-items: center; }
+.sell-price-row input { flex: 1; min-width: 0; font-size: 18px; }
+
 /* ==========================================================================
    Celular em retrato (≤ 620px): arena no topo, abas numa barra fixa embaixo
    ========================================================================== */
@@ -1570,7 +1622,7 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
   /* HUD: recursos numa linha (3 iguais) e controles na outra */
   .topbar { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 6px; }
   .brand { display: none; }
-  .resources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0; }
+  .resources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0; }
   .res { min-width: 0; gap: 4px; padding: 3px 6px; justify-content: center; }
   .res-value { font-size: 14px; }
   .res-label { display: none; }
@@ -1620,7 +1672,7 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
     bottom: 0;
     z-index: 40;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0;
     margin: 0;
     padding: 0 0 env(safe-area-inset-bottom);
@@ -1637,6 +1689,14 @@ body.motion-reduced .relic-slot.filled .relic-slot-icon, body.motion-reduced .re
   .panel-head h2 { font-size: 18px; }
   .panel-note { font-size: 16px; }
 
+  .mk-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "art main price" "art main act"; row-gap: 2px; }
+  .mk-art { grid-area: art; }
+  .mk-main { grid-area: main; }
+  .mk-price { grid-area: price; justify-self: end; }
+  .mk-act { grid-area: act; justify-self: end; }
+  .mk-list { max-height: none; }
+  .acc-choice { grid-template-columns: 1fr; }
+  .tab { font-size: 11px; }
   /* Campanha, loja */
   .campaign { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pity { grid-template-columns: 1fr; }

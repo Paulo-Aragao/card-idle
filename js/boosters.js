@@ -265,13 +265,12 @@ export class BoosterShop {
   showCards({ instant = false } = {}) {
     const { results } = this.current;
     this.row.innerHTML = results
-      .map(({ card, isNew, dust }, i) => `
+      .map(({ card, isNew }, i) => `
         <div class="flip-slot aura-${card.rarity}" data-index="${i}" tabindex="0" role="button" aria-label="Virar carta ${i + 1}">
           <div class="flip-inner">
             <div class="flip-face flip-back"></div>
             <div class="flip-face flip-front rar-${card.rarity}">
               ${isNew ? `<span class="flip-new">NOVA</span>` : ""}
-              ${dust ? `<span class="flip-dust" title="Você já tem 3 cópias: virou pó estelar">+${dust} ★</span>` : ""}
               <div class="flip-art rf rar-${card.rarity}"><img class="card-sprite" src="${card.image}" alt="${escapeHtml(card.name)}" /></div>
               <div class="flip-name" title="${escapeHtml(card.name)}">${escapeHtml(card.name)}</div>
               <div class="flip-tag">${rarityIcon(card.rarity, card.rarityInfo.label)}${card.isMonster ? `<span>${card.atk}/${card.hp}</span>` : ""}</div>
@@ -387,9 +386,7 @@ export class BoosterShop {
     if (left) return;
     const res = this.current.results;
     const news = res.filter((r) => r.isNew).length;
-    const dust = res.reduce((a, r) => a + (r.dust || 0), 0);
     const parts = [`${news} nova(s)`];
-    if (dust) parts.push(`+${dust} ★ de pó`);
     if (this.current.pityTriggered) parts.push("garantia ativada");
     this.$("theater-summary").textContent = `${parts.join(" · ")} · clique numa carta para ver detalhes`;
     this.setBarState("done");
