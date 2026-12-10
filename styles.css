@@ -2643,3 +2643,5 @@ body.is-paused .mat::after { content: "Pausado"; font-family: var(--font-display
 .ui-ico { width: 18px; height: 18px; display: block; }
 .icon-btn.is-off .ui-ico { opacity: 0.55; }
 .icon-btn.is-off { text-decoration: none; }
+.icon-btn { position: relative; }
+.icon-btn.is-off::after { content: ""; position: absolute; width: 22px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(-45deg); box-shadow: 0 0 0 2px var(--well); }
