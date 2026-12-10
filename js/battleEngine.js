@@ -1297,6 +1297,47 @@ export class BattleEngine {
  * Relógio que agenda as batidas do motor com velocidade 1x/2x/4x e pausa.
  * `onMatchEnd()` é chamado depois do intervalo pós-partida para iniciar a próxima.
  */
+/** Teto de compensação (ms reais): só cobre aba oculta/atrasada; suspensão do computador não vira farm grátis. */
+const CATCHUP_MAX_MS = 15 * 60 * 1000;
+/** Atraso abaixo disso é jitter normal do timer e não entra na dívida. */
+const CATCHUP_JITTER_MS = 100;
+
+/**
+ * Cronômetro externo: timer dentro de um Web Worker (o Chrome não estrangula timers de Worker como faz com
+ * aba oculta: 1/s e depois 1/min). Sem Worker (Node, sim/) cai no setTimeout normal.
+ */
+class TickTimer {
+  constructor(onTick) {
+    this.onTick = onTick;
+    this.worker = null;
+    this.t = null;
+    if (typeof Worker !== "undefined" && typeof Blob !== "undefined" && typeof URL !== "undefined" && URL.createObjectURL) {
+      try {
+        const src = "let t=null;onmessage=e=>{clearTimeout(t);if(e.data>=0)t=setTimeout(()=>postMessage(0),e.data)}";
+        this.worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+        this.worker.onmessage = () => this.onTick();
+        this.worker.onerror = () => {
+          this.worker = null; // Worker bloqueado (CSP etc.): volta ao setTimeout
+        };
+      } catch {
+        this.worker = null;
+      }
+    }
+  }
+
+  set(ms) {
+    this.cancel();
+    if (this.worker) this.worker.postMessage(ms);
+    else this.t = setTimeout(() => this.onTick(), ms);
+  }
+
+  cancel() {
+    if (this.worker) this.worker.postMessage(-1);
+    if (this.t) clearTimeout(this.t);
+    this.t = null;
+  }
+}
+
 export class BattleClock {
   constructor(engine, { onMatchEnd = null, onStep = null } = {}) {
     this.engine = engine;
@@ -1304,8 +1345,11 @@ export class BattleClock {
     this.onStep = onStep;
     this.speed = 1;
     this.paused = false;
-    this.timer = null;
+    this.timer = null; // truthy enquanto há batida agendada
     this.hold = 0; // ms extras pedidos pela UI (ex.: hit-stop ou cut-in longo)
+    this.dueAt = 0; // quando a batida agendada deveria ocorrer (Date.now)
+    this.debt = 0; // ms reais de atraso a compensar rodando batidas em lote
+    this.ticker = new TickTimer(() => this.tick());
   }
 
   start(initialDelay = 600) {
@@ -1329,27 +1373,45 @@ export class BattleClock {
   }
 
   clear() {
-    if (this.timer) clearTimeout(this.timer);
+    this.ticker.cancel();
     this.timer = null;
+    this.debt = 0;
+  }
+
+  /** Atraso real de uma batida de `baseMs` (@1x) na velocidade atual. */
+  scaled(baseMs) {
+    return Math.max(70, Math.round(baseMs / this.speed));
   }
 
   schedule(baseMs) {
-    this.clear();
+    this.ticker.cancel();
+    this.timer = null;
     if (this.paused) return;
     const total = baseMs + this.hold;
     this.hold = 0;
-    const delay = Math.max(70, Math.round(total / this.speed));
-    this.timer = setTimeout(() => this.tick(), delay);
+    const delay = this.scaled(total);
+    this.dueAt = Date.now() + delay;
+    this.timer = true;
+    this.ticker.set(delay);
   }
 
   tick() {
     this.timer = null;
     if (this.paused) return;
+    // atraso real (aba oculta, máquina ocupada): vira "dívida" e é paga rodando batidas extras
+    const late = Date.now() - this.dueAt;
+    if (late > CATCHUP_JITTER_MS) this.debt = Math.min(CATCHUP_MAX_MS, this.debt + late);
     if (this.engine.isOver()) {
       if (this.onMatchEnd) this.onMatchEnd();
       return;
     }
-    const delay = this.engine.step();
+    let delay = this.engine.step();
+    // compensação em lote: o motor é puro e leve, então só o último estado vai para a UI
+    let n = 0;
+    while (this.debt >= this.scaled(delay) && !this.engine.isOver() && n++ < 5000) {
+      this.debt -= this.scaled(delay);
+      delay = this.engine.step();
+    }
     this.onStep?.();
     this.schedule(delay);
   }
