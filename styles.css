@@ -2639,3 +2639,7 @@ body.motion-reduced .drop-chip.foil { animation: none; border-color: #c8a8ff; }
   .console { padding: 10px; }
 }
 body.is-paused .mat::after { content: "Pausado"; font-family: var(--font-display); font-weight: 700; font-size: 30px; letter-spacing: 0.08em; background: rgba(8, 6, 20, 0.5); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+/* ícones de linha da barra superior (no lugar de emoji) */
+.ui-ico { width: 18px; height: 18px; display: block; }
+.icon-btn.is-off .ui-ico { opacity: 0.55; }
+.icon-btn.is-off { text-decoration: none; }
