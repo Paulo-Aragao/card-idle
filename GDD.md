@@ -57,9 +57,9 @@
 ### 3.3 Sinergia de Tipo
 - Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** (**`+400`** com os 3 do mesmo Tipo) enquanto a sinergia estiver ativa.
 
-### 3.4 Estrelas (fusão de cópias)
+### 3.4 Estrelas (fragmentos)
 - **Estrelas são por cópia, não por carta.** Um Blue-Eyes ★2 é uma carta diferente de um ★1 e de um ★0: o Fichário mostra uma entrada para cada nível que você tem (ex.: 1×★2, 3×★1, 8×★0 = 3 slots), e é isso que alimenta o Mercado (carta já fundida vale mais).
-- **Fusão** (janela ⚗ Fusões, aberta pelo botão no Fichário ou pelo atalho no Inspetor): 2 cópias do **mesmo id e do mesmo nível** viram 1 do nível seguinte — `0★+0★=1★ · 1★+1★=2★ · 2★+2★=3★ · 3★+3★=4★ · 4★+4★=5★` (máx. 5★). Custa DP pela raridade (Comum 20 → Secreta 2.000, ×2 a cada nível). Cópias que o deck salvo usa não entram.
+- **Forja de fragmentos** (janela ⚗ Forja, pelo botão no Fichário ou atalho no Inspetor; lógica em `js/shards.js`): **Desmanchar** uma cópia ★0, não-foil e livre (fora do deck/Campo; a última cópia nunca) dá **1 fragmento da carta**. **Melhorar** aplica fragmentos + DP numa cópia (ela vira o nível seguinte, não consome cópia): degraus `★1=2 · ★2=4 · ★3=8 · ★4=16 · ★5=32` fragmentos (62 até ★5), DP pela raridade (Comum 20 → Secreta 2.000, ×2 a cada nível, valores de `data/rules.json`; ainda a calibrar por simulação). A fusão de pares foi removida; estrelas antigas ficaram, sem reembolso.
 - Cada estrela dá **+5% do ATK e do HP base**. Só monstros têm estrelas (Magia/Armadilha/Campo não).
 - **No deck** a carta usa as **melhores cópias que você tem** (3 Blue-Eyes no deck = os 3 de maior estrela); sem cópia estrelada entra a de menos estrelas/sem estrela. Save: `stars[id]` = lista dos níveis internos (2..6) das cópias estreladas; o resto é ★0.
 - O limite de 3 cópias por deck vale pelo **nome** (artes alternativas contam juntas).
@@ -264,7 +264,9 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 
 **Implementado (MVP do foil):** o foil vencedor é o **Holo arco-íris** (`data/rules.json` → `foil.type = "holo"`), com **centelhas coloridas quase brancas na moldura**. Cada carta de monstro que cai (duelista ou booster-prêmio) tem **1 em 2.000** (`foil.dropRate = 0.0005`) de vir foil: `save.foil[id]` = nº de cópias foil (contam na coleção; entre as cópias ★0). Foil é só visual: aparece como entrada própria no Fichário (selo FOIL), no deck (as ★ vêm primeiro, depois as foil), na arena (`mon.foil`), nos drops (chip FOIL + toast + som `playFoil`) e **animado no Inspetor** (canvas, inclina com o mouse). Cópias foil **não entram na fusão e não vão ao Mercado** (ele ainda não conhece variantes). Os outros foils testados (Prata, Dourado, Cromado, Glitter, Secret Rare, Galáxia, Prisma, Eclipse e 6 shaders WebGL) foram **removidos**: o jogo tem só o Holo (`js/foil.js`); a página `dev-tools/foil-lab.html` serve para ajustar esse efeito. Versões descartadas estão no histórico do git (commit `bcd0acf`).
 
-**Ainda TODO (decisões fechadas, NÃO implementado):** fragmentos, Mercado por variante, save v9 e demais tipos de foil como drop.
+**Implementado (fragmentos, save v9):** cofre `save.shards = {id: n}`, Forja (desmanchar/melhorar), `SAVE_VERSION = 9` só com o cofre. Cópias foil ainda **não sobem de estrela** (`TODO(foil-stars)`: precisa do save por variante).
+
+**Ainda TODO (decisões fechadas, NÃO implementado):** save por variante (`"2:prata"`), Mercado por variante com taxa de 5% (+ SQL), estrela/foil viajando no Mercado, foil subindo de estrela e demais tipos de foil como drop.
 
 **Foil (estilo shiny)**
 - Só cosmético (zero ATK/HP), atributo da **cópia**, raríssimo e caro (50–100× a normal). Chance base **1 em 2.000 por carta dropada**, igual para todas as raridades, sem garantia por azar (contador público de tentativas). Tipo sorteado depois (proposta: Prata 60%, Dourado 25%, Prisma 12%, Eclipse 3%).
@@ -280,7 +282,7 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 - Hoje o Mercado vende por id e não conhece estrelas: é pré-requisito.
 
 **Dados / segurança**
-- Save v9: mapa de contagens por variante (`"2:prata"`) + cofre de fragmentos; migração v8→v9 idempotente com backup e conferência de soma.
+- Save v10 (futuro): mapa de contagens por variante (`"2:prata"`) + cofre de fragmentos; migração v8→v9 idempotente com backup e conferência de soma.
 - No protótipo (amigos, offline) o save segue editável no navegador. **No futuro o jogo terá conta e o servidor será a fonte da verdade** (posse, estrelas, fragmentos, foil; ledger de itens raros). Padrões de segurança serão definidos depois; foil negociável só com validação no servidor.
 
 **Social/PVP (depois):** vitrine de 6 cartas (com opção de esconder), brilho do foil na arena, contador por tipo, medalhas nas Conquistas, cartão "achei um foil" sem preço.

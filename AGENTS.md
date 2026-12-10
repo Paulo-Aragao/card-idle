@@ -56,6 +56,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `js/collection.js` | `CollectionView`: deck editor (grid de 30 + slot de Campo, lista de busca, prévia sob o mouse, arrastar/soltar, botão direito/meio = Inspetor; salva só com 30), Fichário (antiga Card Dex) paginado com filtros em botões e ordenação, Inspetor (sem texto original da carta; `inspect(id, {reveal})` mostra a art de cartas vistas no duelo/booster). |
 | `js/ui.js` | `GameUI`: HUD com contadores animados e moedas, abas, aba Duelo (`renderFocus` = cabeçalho do rival com rosto, poder, ±DP, histórico só contra ele e `levelChips`; `renderCarousel`/`bindPicker` = roleta; `renderAllGrid` = lista rápida com busca/filtros), `renderProfile` (estatísticas globais no modal Perfil), ticker da arena, configurações/save e modal offline. |
 | `js/foil.js` | Foil **Holo arco-íris** (único tipo no jogo, `data/rules.json` → `foil`): efeito pixel-a-pixel sobre o texel da carta 28×32 + centelhas na moldura; usado no Fichário, deck, arena e Inspetor (animado só no Inspetor). Ajuste visual em `dev-tools/foil-lab.html`. |
+| `js/shards.js` | Lógica **pura** dos fragmentos de carta: `shardOptionsOf`, `disenchantApply`, `starUpApply`, cópias livres/desmancháveis. `app.shardOptions/disenchant/starUp` (main.js) só envolvem e persistem; validado por `node sim/shards_check.mjs`. |
 | `js/modal.js` | `ModalManager`: pilha de modais (foco, Esc, clique fora, hooks de fechamento, movimento reduzido). |
 | `js/economy.js` | Regras **puras** de economia: custo da derrota e ganho offline (`OFFLINE_CAP_MIN`, eficiência…); lidas por `main.js`, `ui.js` e `sim/offline_check.mjs`. |
 | `js/fx.js` | Helpers de juice no DOM: tempo escalado pela velocidade, `shake` inteiro, `popText`, `countTo`, `flyCoins`, `toast`, `settle` (limpa transform do GSAP). |
@@ -69,7 +70,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `archive/custom_cards/` | Cartas personalizadas #901–#934 e #962–#971 (Valquírias, Crystal Beasts, Rescue-ACE…) arquivadas fora do jogo (cards.json, artes, efeitos/raridades em `effects.snapshot.txt`). Os campos #935–#961 ficam; **#901 agora é o Mundo Toon** (campo com `ids`, arte oficial). Artes dos campos: oficiais pixelizadas via `tools/custom_art.py` (fontes em `archive/field_art_src/`). |
 | `js/vfx.js` | Canvas 2D (`ArenaVFX`) com partículas alinhadas à grade física: raios, vórtice, pilar, runa, projétil, shatter do próprio sprite, confete. Descarta efeitos antigos após lacuna de frames e não cria nada com a aba oculta. |
 | `js/sound.js` | Sintetizador Web Audio (`sound`): SFX por categoria/raridade/keyword e música chiptune, com `canPlay()` contra spam. |
-| `js/storage.js` | `localStorage` (`sacred_cards_idle_save_v1`, `version: 8` (`SAVE_VERSION`); a v5 migrou o elenco DM-only: descarta dados dos duelistas removidos e move `challenge` para o desafio aberto mais próximo; `autoAdvance` sempre false), `loadSave()` → `{ save, isNew }`, sanitização com defaults, Exportar/Importar Base64. |
+| `js/storage.js` | `localStorage` (`sacred_cards_idle_save_v1`, `version: 9` (`SAVE_VERSION`); a v5 migrou o elenco DM-only: descarta dados dos duelistas removidos e move `challenge` para o desafio aberto mais próximo; `autoAdvance` sempre false), `loadSave()` → `{ save, isNew }`, sanitização com defaults, Exportar/Importar Base64. |
 | `js/cardFrame.js` | Monta cada carta 28×32 no boot: art do atlas + moldura pixel art desenhada por tipo **no jogo** (`frameTypeOf`: efeito em `effectsData.js` ⇒ laranja; senão Normal; Magia; Armadilha — sem moldura de Fusão/Ritual por decisão do criador) + gemas de elemento e raridade. Gera `card.image` (carta montada) e `card.artImage` (só a ilustração). `rarityIcon()` devolve o ícone pixel art. |
 | Cartas personalizadas (#901+) | Fora das 900 do GBA: arte original do YGOProDeck (`image_url_cropped`) → `python tools/custom_art.py <imagem> <NNN>` (quadrado central, 22×22, saturação/contraste, 32 cores, cor 15 bits do GBA; as 900 têm ~49 cores) gera a folha `cards/NNN.png`; cadastrar no `data/cards.json` (`match_method: "custom"`) e rodar `python tools/build_art.py`. Raridade escolhida à mão em `RARITY_OVERRIDE` (`cardData.js`), efeitos em `CARD_EFFECTS`. |
 | `data/*.json` + `js/dataStore.js` | **Todo dado (número, id, cor, lista) mora em `data/`**; `dataStore.js` carrega os JSON uma vez (top-level await; no Node lê do disco) e os `js/*Data.js` re-exportam as mesmas constantes de sempre (`CARD_EFFECTS`, `FIELD_DEFS`, `RELICS`…), deixando no JS só o que é função. Esquema de cada arquivo: [data/README.md](data/README.md). **Nunca** coloque tabela de valores/ids nova direto em `.js`. |
@@ -119,7 +120,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
   - ✅ **`Primeiro Golpe` (`first_strike`)** — dá prioridade de ataque; prioridade dos dois lados = simultâneo.
   - ✅ **`Resgate` (`rescue`)** — ao morrer revive do Cemitério o mais forte do mesmo Tipo sem Resgate via `pendingRecruit` + `pendingRescue`, entrando com 1 HP.
 - **Keywords efetivas de um monstro** = próprias (`CARD_EFFECTS`) + efeito sorteado do campo (se o campo beneficia o monstro). No motor use sempre `getEffects(mon)`/`hasEffect`, nunca `mon.card.effects`.
-- **Estrelas** multiplicam o ATK/HP **base** em `createMonster` (`starMultiplier`); não mexem no Custo. **São por cópia**: `save.stars[id]` = lista dos níveis internos das cópias estreladas (o resto é ★0); a fusão é `app.fuse` (2 cópias do mesmo id e nível → 1 do nível seguinte, só cópias fora do deck); o deck usa as melhores cópias (`assignDeckStars`) e o motor recebe `stars: { id: [fila por cópia] }`. Fichário = 1 entrada por (carta, nível).
+- **Estrelas** multiplicam o ATK/HP **base** em `createMonster` (`starMultiplier`); não mexem no Custo. **São por cópia**: `save.stars[id]` = lista dos níveis internos das cópias estreladas (o resto é ★0); a evolução é por **fragmentos** (`save.shards[id]`; `app.disenchant` desmancha cópia ★0 livre → +1; `app.starUp(id, nível)` gasta fragmentos 2/4/8/16/32 + DP numa cópia; lógica pura em `js/shards.js`; não confundir com os Fragmentos do Milênio das relíquias); o deck usa as melhores cópias (`assignDeckStars`) e o motor recebe `stars: { id: [fila por cópia] }`. Fichário = 1 entrada por (carta, nível).
 
 ### 3.4 Invariantes de Estabilidade do Combate
 - **Zero empates infinitos (anti-stalemate):**
@@ -130,7 +131,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 
 ### 3.5 Padrão de *Juiciness* e Feedback
 - Toda nova mecânica, keyword ou magia **deve** ter feedback visual (badge/pop/VFX em `vfx.js` ou GSAP em `arena.js`) **e** feedback sonoro em `js/sound.js`.
-- Save `version: 8` (`SAVE_VERSION` em `js/storage.js`; a v9 do foil/fragmentos ainda não existe). Mantenha a compatibilidade de leitura/migração com `SAVE_KEY = "sacred_cards_idle_save_v1"` em `js/storage.js` ao adicionar novos campos no save (sempre sanitizando e aplicando valores default).
+- Save `version: 9` (`SAVE_VERSION` em `js/storage.js`; v9 = cofre `shards`; o save por variante do Mercado ainda não existe). Mantenha a compatibilidade de leitura/migração com `SAVE_KEY = "sacred_cards_idle_save_v1"` em `js/storage.js` ao adicionar novos campos no save (sempre sanitizando e aplicando valores default).
 
 ---
 
@@ -161,7 +162,7 @@ Antes de concluir qualquer alteração em JS/HTML/CSS, execute:
 3. **Simulação Headless do Motor:** Rodar partidas simuladas em Node.js (importando `js/cardData.js` e `js/battleEngine.js`) garantindo que:
    - Decks inicial e de ondas têm exatamente `30` cartas (máx. 3 cópias).
    - Partidas terminam sem loop infinito (`< 3000` ticks).
-   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs`.
+   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/shards_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs`.
    - Keywords críticas (`sturdy`, `deathtouch`, `piercing`, `direct_strike`, `recruit`, `negate_traps`) passam nos cenários de borda.
 
 ## Campos (Magias de Campo) — trabalho em aberto
@@ -177,14 +178,14 @@ O sistema de Campos (`js/fieldsData.js`) é a frente de design que o dono do pro
 ---
 
 ## TODOs abertos (índice — não implementar sem pedido)
-1. **Foil/Fragmentos/Mercado por variante/save v9** — ver abaixo e GDD §11.
+1. **Mercado por variante (+SQL), save por variante, foil subindo de estrela** — ver abaixo e GDD §11. (Fragmentos/Forja e save v9: feitos.)
 2. **`TODO(poder-magias)`** — Magias/Armadilhas/Campo/Equipamento contam 0 no poder do deck (`cardData.js`, GDD §10.1).
 3. **Campos** — frente de design em aberto (seção "Campos" acima, GDD §3.5).
 4. **`TODO(drops)`** — painel Drops da aba Duelo (`ui.renderDrops`).
 
-## TODO — Foil e Fragmentos (decisões fechadas, não implementado)
+## TODO — Mercado por variante e foil (decisões fechadas, não implementado)
 
-Ver **GDD §11**. Foil MVP (Holo, 1/2.000 por carta que cai, `save.foil`) já está no jogo; falta: fragmentos (1 por cópia desmanchada; degraus 2/4/8/16/32) substituem a fusão, Mercado por variante com taxa de 5%, save v9. Não implementar sem pedido; no protótipo o save segue editável.
+Ver **GDD §11**. Foil MVP (Holo, 1/2.000 por carta que cai, `save.foil`) já está no jogo; fragmentos/Forja já estão no jogo; falta: save por variante, Mercado por variante com taxa de 5% (mudar `supabase/schema.sql`), foil que sobe de estrela. Não implementar sem pedido; no protótipo o save segue editável.
 
 ## 6. Como criar uma carta (pipeline completo: pixel art + dados)
 

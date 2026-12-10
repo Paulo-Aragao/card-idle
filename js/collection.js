@@ -733,9 +733,9 @@ export class CollectionView {
 
     const list = this.dexEntries();
     const pages = Math.max(1, Math.ceil(list.length / DEX_PAGE));
-    const nFuse = this.app.fuseOptions().length;
+    const nFuse = this.app.shardOptions().filter((o) => this.forgeActionable(o)).length;
     const fz = this.$("btn-fusion");
-    if (fz) fz.innerHTML = `⚗ Fusões${nFuse ? ` <span class="tab-count">${nFuse}</span>` : ""}`;
+    if (fz) fz.innerHTML = `⚗ Forja${nFuse ? ` <span class="tab-count">${nFuse}</span>` : ""}`;
     this.dexPage = Math.min(this.dexPage, pages - 1);
     const slice = list.slice(this.dexPage * DEX_PAGE, (this.dexPage + 1) * DEX_PAGE);
     this.$("dex-grid").innerHTML = slice.length
@@ -872,9 +872,11 @@ export class CollectionView {
       if ((counts[c.id] || 0) > 0) actions.push(`<button class="btn" data-act="remove">Tirar do deck (${counts[c.id]})</button>`);
     }
     if (c.isMonster && qty > 0) actions.push(this.gearHtml(c));
-    if (c.isMonster && qty >= 2) {
-      const n = this.app.fuseOptions().filter((o) => o.id === c.id).length;
-      actions.push(`<button class="btn fuse-shortcut${n ? " primary" : ""}" data-act="fusion" title="Abre a janela de fusões">⚗ Fusão de cartas${n ? ` (${n} possível${n > 1 ? "is" : ""})` : ""}</button>`);
+    if (c.isMonster && (qty > 0 || this.app.shardsOf(c.id) > 0)) {
+      const o = this.app.shardOptions().find((x) => x.id === c.id);
+      const can = !!o && this.forgeActionable(o);
+      const sh = this.app.shardsOf(c.id);
+      actions.push(`<button class="btn fuse-shortcut${can ? " primary" : ""}" data-act="fusion" title="Desmanchar cópias ★0 em fragmentos e subir estrelas">⚗ Forja${sh ? ` (${formatNum(sh)} fragmento${sh > 1 ? "s" : ""})` : ""}${can ? " · há o que fazer" : ""}</button>`);
     }
     if (c.isField && FIELD_DEFS[c.id] && qty > 0) actions.push(this.fieldForgeHtml(c));
     this.$("inspect-actions").innerHTML = actions.join("");
@@ -888,7 +890,8 @@ export class CollectionView {
     const parts = Object.keys(counts).map(Number).sort((a, b) => a - b).filter((l) => counts[l] > 0).map((l) => `${counts[l]} ★${starCount(l)}`);
     const nf = foilCount(this.app.save.foil, c.id);
     if (nf) parts.push(`${nf} ✦FOIL`);
-    return `Você tem ${qty}${parts.length > 1 ? `: ${parts.join(" · ")}` : " cópia(s)"}`;
+    const sh = this.app.shardsOf(c.id);
+    return `Você tem ${qty}${parts.length > 1 ? `: ${parts.join(" · ")}` : " cópia(s)"}${sh ? ` · ${formatNum(sh)} fragmento${sh > 1 ? "s" : ""}` : ""}`;
   }
 
   /** ★ (só aparece com estrelas fundidas, ou sempre com `full`); `level` = a cópia que está aberta */
@@ -930,18 +933,23 @@ export class CollectionView {
     this.$("inspect-owned").textContent = this.ownedText(c);
   }
 
-  // ---------- Janela de fusões ("forja": escolhe a carta à esquerda, vê e confirma a fusão à direita) ----------
+  // ---------- Forja de cartas: Fragmentos (desmanchar cópias ★0, subir estrelas) ----------
+
+  /** Há algo útil a fazer com esta carta agora? (desmanchar ou subir um degrau) */
+  forgeActionable(o) {
+    return o.disenchantable > 0 || o.steps.some((s) => s.ok);
+  }
 
   openFusion(focusId = null) {
-    this.fz = { id: focusId, level: null, qty: 1, msg: null, pop: false, q: "" };
+    this.fz = { id: focusId, tab: null, level: null, qty: 1, msg: null, fx: null, q: "" };
     this.$("fusion-body").innerHTML = `
       <div class="fz-head">
         <h3 id="fusion-title">⚗ Forja de cartas</h3>
-        <p class="fz-recipe" aria-label="Receitas"><span>0★+0★ → 1★</span><span>1★+1★ → 2★</span><span>2★+2★ → 3★</span><span>3★+3★ → 4★</span><span>4★+4★ → 5★</span></p>
+        <p class="fz-sub">Desmanche cópias ★0 em fragmentos; use fragmentos para subir estrelas de uma cópia.</p>
       </div>
       <div class="fz-layout">
         <aside class="fz-side">
-          <input type="search" id="fz-search" placeholder="Buscar carta…" aria-label="Buscar carta para fundir" autocomplete="off" spellcheck="false" />
+          <input type="search" id="fz-search" placeholder="Buscar carta…" aria-label="Buscar carta na forja" autocomplete="off" spellcheck="false" />
           <ul class="fz-list" id="fz-list"></ul>
         </aside>
         <section class="fz-stage" id="fz-stage" aria-live="polite"></section>
@@ -950,142 +958,173 @@ export class CollectionView {
     this.app.modals.open(this.$("fusion-modal"));
   }
 
-  /** opções agrupadas por carta { id: [opção por nível] } */
-  fzGroups() {
-    const by = {};
-    for (const o of this.app.fuseOptions()) (by[o.id] ||= []).push(o);
-    return by;
-  }
-
   renderFusion() {
-    const by = this.fzGroups();
     const fz = this.fz;
+    const all = this.app.shardOptions();
+    const by = new Map(all.map((o) => [o.id, o]));
     const q = fz.q.trim().toLowerCase();
-    let ids = Object.keys(by);
-    if (fz.id && !by[fz.id] && this.cardById(fz.id)?.isMonster && (this.app.save.collection[fz.id] || 0) > 0) ids.push(fz.id);
-    ids.sort((a, b) => starCount(this.app.starLevel(b)) - starCount(this.app.starLevel(a)) || this.cardById(b).rarityInfo.order - this.cardById(a).rarityInfo.order || this.cardById(a).name.localeCompare(this.cardById(b).name));
-    if (!fz.id || !ids.includes(fz.id)) fz.id = Object.keys(by).length ? ids.find((i) => by[i]) : null;
-    const opts = by[fz.id] || [];
-    if (!opts.some((o) => o.level === fz.level)) fz.level = opts[0]?.level ?? null;
+    const rank = (o) => (o.steps.some((s) => s.ok) ? 2 : 0) + (o.disenchantable ? 1 : 0);
+    let ids = all.filter((o) => this.forgeActionable(o) || o.shards > 0).map((o) => o.id);
+    if (fz.id && !ids.includes(fz.id) && by.has(fz.id)) ids.push(fz.id);
+    ids.sort((a, b) => {
+      const oa = by.get(a), ob = by.get(b), ca = this.cardById(a), cb = this.cardById(b);
+      return rank(ob) - rank(oa) || ob.shards - oa.shards || cb.rarityInfo.order - ca.rarityInfo.order || ca.name.localeCompare(cb.name);
+    });
+    if (!fz.id || !by.has(fz.id)) fz.id = ids[0] || null;
     const shown = q ? ids.filter((i) => this.cardById(i).name.toLowerCase().includes(q) || i.includes(q)) : ids;
     this.$("fz-list").innerHTML = shown.length
       ? shown
           .map((i) => {
             const c = this.cardById(i);
-            const n = by[i]?.length || 0;
-            const pairs = (by[i] || []).reduce((t, o) => t + Math.floor(o.spare / 2), 0);
-            return `<li><button class="fz-item rar-${c.rarity}${i === fz.id ? " on" : ""}${n ? "" : " none"}" data-fzcard="${i}">
+            const o = by.get(i);
+            const up = o.steps.some((s) => s.ok);
+            const info = [`<b>${formatNum(o.shards)}</b> fragm.`, up ? `<span class="fz-can">pode subir</span>` : "", o.disenchantable ? `${o.disenchantable} desmanch.` : ""].filter(Boolean).join(" · ");
+            return `<li><button class="fz-item rar-${c.rarity}${i === fz.id ? " on" : ""}${up || o.disenchantable ? "" : " none"}" data-fzcard="${i}">
               <span class="fz-thumb"><img class="card-sprite" src="${this.cimg(c)}" alt="" draggable="false" /></span>
-              <span class="fz-iname"><span class="fz-iline">${escapeHtml(c.name)}${starCount(this.app.starLevel(i)) ? ` <b class="fz-star">★${starCount(this.app.starLevel(i))}</b>` : ""}</span><small>${n ? `${pairs} ${pairs > 1 ? "fusões possíveis" : "fusão possível"}` : "sem fusão agora"}</small></span>
+              <span class="fz-iname"><span class="fz-iline">${escapeHtml(c.name)}${starCount(this.app.starLevel(i)) ? ` <b class="fz-star">★${starCount(this.app.starLevel(i))}</b>` : ""}</span><small>${info}</small></span>
             </button></li>`;
           })
           .join("")
-      : `<li class="fz-nolist">${ids.length ? "Nenhuma carta com esse nome." : "Você ainda não tem cartas repetidas para fundir."}</li>`;
-    this.renderFzStage(by);
+      : `<li class="fz-nolist">${ids.length ? "Nenhuma carta com esse nome." : "Nada para forjar ainda: cartas repetidas ★0 viram fragmentos."}</li>`;
+    this.renderFzStage(by.get(fz.id) || null);
   }
 
-  renderFzStage(by = this.fzGroups()) {
+  renderFzStage(o = this.app.shardOptions().find((x) => x.id === this.fz.id) || null) {
     const app = this.app;
     const fz = this.fz;
     const stage = this.$("fz-stage");
-    const c = fz.id ? this.cardById(fz.id) : null;
+    const c = o ? this.cardById(o.id) : null;
     if (!c) {
-      stage.innerHTML = `<div class="fz-empty"><div class="fz-empty-ic">⚗</div><b>Nada para fundir ainda</b><p>Junte <b>2 cópias da mesma carta com as mesmas estrelas</b> (fora do deck) para criar uma carta mais forte. Cartas repetidas vêm dos duelos.</p></div>`;
+      stage.innerHTML = `<div class="fz-empty"><div class="fz-empty-ic">⚗</div><b>Nada para forjar ainda</b><p>Cópias repetidas ★0 (fora do deck) viram <b>fragmentos</b>; com fragmentos e DP você sobe as estrelas de uma cópia. Cartas repetidas vêm dos duelos.</p></div>`;
       return;
     }
-    const opts = by[c.id] || [];
-    const o = opts.find((x) => x.level === fz.level);
-    const counts = app.levelCounts(c.id);
-    const deckUse = {};
-    for (const l of assignDeckStars(app.save.deck, app.save.stars)[c.id] || []) deckUse[l] = (deckUse[l] || 0) + 1;
+    const counts = o.levels;
     const inv = Object.keys(counts).map(Number).sort((a, b) => a - b).filter((l) => counts[l] > 0)
-      .map((l) => `<span class="fz-pill${o && l === o.level ? " on" : ""}">${starCount(l)}★ <b>×${counts[l]}</b>${deckUse[l] ? `<small>${deckUse[l]} no deck</small>` : ""}</span>`).join("");
-    const head = `<div class="fz-title"><span class="rar-text rar-text-${c.rarity}">${rarityIcon(c.rarity, c.rarityInfo.label)}</span><b>${escapeHtml(c.name)}</b><span class="fz-inv" aria-label="Suas cópias">${inv}</span></div>`;
-    if (!o) {
-      stage.innerHTML = `${head}<div class="fz-empty"><div class="fz-empty-ic">⌛</div><b>Sem fusão possível agora</b><p>Precisa de <b>2 cópias com o mesmo número de estrelas</b>, fora do deck. Cópias que o deck usa não entram: tire-as do deck para fundir.</p></div>`;
-      return;
-    }
-    const maxCards = Math.floor(o.spare / 2);
-    const maxAfford = Math.floor(app.save.dp / o.dp);
-    const maxQty = Math.max(1, maxCards);
-    fz.qty = Math.max(1, Math.min(fz.qty, maxQty));
-    const n = fz.qty;
-    const cost = o.dp * n;
-    const ok = app.save.dp >= cost;
-    const m0 = starMultiplier(o.level);
-    const m1 = starMultiplier(o.next);
-    const row = (label, a, b) => `<div class="fz-stat"><span>${label}</span><i>${a}</i><em>→</em><b>${b}</b><u>+${b - a}</u></div>`;
+      .map((l) => `<span class="fz-pill">${starCount(l)}★ <b>×${counts[l]}</b></span>`).join("");
+    const nFoil = foilCount(app.save.foil, c.id);
+    const foilPill = nFoil ? `<span class="fz-pill foil">✦ FOIL <b>×${nFoil}</b></span>` : "";
+    const head = `<div class="fz-title"><span class="rar-text rar-text-${c.rarity}">${rarityIcon(c.rarity, c.rarityInfo.label)}</span><b>${escapeHtml(c.name)}</b><span class="fz-inv" aria-label="Suas cópias">${inv}${foilPill}</span></div>
+      <p class="fz-bank">Fragmentos desta carta: <b>${formatNum(o.shards)}</b></p>`;
+    // aba padrão: melhorar se algo sobe, senão desmanchar se der, senão melhorar
+    if (!fz.tab) fz.tab = o.steps.some((s) => s.ok) || !o.disenchantable ? "up" : "dis";
+    const modes = `<div class="fz-modes" role="tablist" aria-label="Ação da forja">
+      <button class="fz-mode${fz.tab === "up" ? " on" : ""}" role="tab" aria-selected="${fz.tab === "up"}" data-fztab="up">★ Melhorar</button>
+      <button class="fz-mode${fz.tab === "dis" ? " on" : ""}" role="tab" aria-selected="${fz.tab === "dis"}" data-fztab="dis">✦ Desmanchar</button></div>`;
+    const foilNote = nFoil ? `<p class="fz-note foil">✦ Foil não sobe de estrela nem é desmanchado ainda.</p>` : "";
+    const fx = fz.fx;
+    fz.fx = null;
+    const msg = `<p class="fz-msg${fz.msg ? " show" : ""}" role="status">${fz.msg || ""}</p>`;
     const slot = (lv, extra = "", cap = "") => `<div class="fz-slot ${extra}"><span class="fz-bigcard rf rar-${c.rarity}"><img class="card-sprite" src="${app.cardImg(c, lv)}" alt="" draggable="false" /></span><span class="fz-cap">${cap}</span></div>`;
-    const tabs = opts
-      .map((x) => `<button class="fz-tab${x.level === o.level ? " on" : ""}" data-fzlv="${x.level}" aria-pressed="${x.level === o.level}">${starCount(x.level)}★ → ${starCount(x.next)}★<small>${Math.floor(x.spare / 2)} par${Math.floor(x.spare / 2) > 1 ? "es" : ""}</small></button>`)
-      .join("");
-    stage.innerHTML = `${head}
-      <div class="fz-tabs" role="group" aria-label="Qual fusão">${tabs}</div>
-      <div class="fz-forge">
-        ${slot(o.level, "in", `${starCount(o.level)}★`)}
-        <b class="fz-op">+</b>
-        ${slot(o.level, "in", `${starCount(o.level)}★`)}
-        <b class="fz-op eq">=</b>
-        ${slot(o.next, `out${fz.pop ? " pop" : ""}`, `${starCount(o.next)}★`)}
-      </div>
-      <p class="fz-msg${fz.msg ? " show" : ""}" role="status">${fz.msg || ""}</p>
-      <div class="fz-stats">
-        ${row("ATK", Math.round(c.atk * m0), Math.round(c.atk * m1))}
-        ${row("HP", Math.round(c.hp * m0), Math.round(c.hp * m1))}
-      </div>
-      <div class="fz-buy">
-        <div class="fz-qty" role="group" aria-label="Quantidade de fusões">
-          <button class="btn" data-fzq="-1" ${n <= 1 ? "disabled" : ""} aria-label="Menos">−</button>
-          <span><b>${n}</b> ${n > 1 ? "fusões" : "fusão"}</span>
-          <button class="btn" data-fzq="1" ${n >= maxQty ? "disabled" : ""} aria-label="Mais">＋</button>
-          <button class="btn" data-fzq="max" ${n >= Math.min(maxQty, Math.max(1, maxAfford)) ? "disabled" : ""}>Máx.</button>
+    const row = (label, a, b) => `<div class="fz-stat"><span>${label}</span><i>${a}</i><em>→</em><b>${b}</b><u>+${b - a}</u></div>`;
+    const meter = (label, have, need) => `<div class="fz-meter${have >= need ? " ok" : ""}" role="progressbar" aria-valuenow="${Math.min(have, need)}" aria-valuemax="${need}"><i style="width:${need ? Math.min(100, (have / need) * 100) : 100}%"></i><span>${label}: ${formatNum(have)}/${formatNum(need)}</span></div>`;
+    let body;
+    if (fz.tab === "up") {
+      const steps = o.steps;
+      if (!steps.length) {
+        body = `<div class="fz-empty"><div class="fz-empty-ic">★</div><b>Sem cópia para melhorar</b><p>Só cópias não-foil abaixo de ★5 sobem de estrela.</p></div>`;
+      } else {
+        if (!steps.some((s) => s.level === fz.level)) fz.level = (steps.find((s) => s.ok) || steps[0]).level;
+        const s = steps.find((x) => x.level === fz.level);
+        const m0 = starMultiplier(s.level), m1 = starMultiplier(s.next);
+        const tabs = steps.length > 1
+          ? `<div class="fz-tabs" role="group" aria-label="Qual degrau">${steps.map((x) => `<button class="fz-tab${x.level === s.level ? " on" : ""}" data-fzlv="${x.level}" aria-pressed="${x.level === s.level}">${starCount(x.level)}★ → ${starCount(x.next)}★<small>${x.copies} cópia${x.copies > 1 ? "s" : ""}</small></button>`).join("")}</div>`
+          : "";
+        body = `${tabs}
+          <div class="fz-forge">
+            ${slot(s.level, "in", `${starCount(s.level)}★`)}
+            <b class="fz-op eq">→</b>
+            ${slot(s.next, `out${fx === "up" ? " hit" : ""}`, `${starCount(s.next)}★`)}${fx === "up" ? this.fzBurstHtml() : ""}
+          </div>
+          <div class="fz-stats">
+            ${row("ATK", Math.round(c.atk * m0), Math.round(c.atk * m1))}
+            ${row("HP", Math.round(c.hp * m0), Math.round(c.hp * m1))}
+          </div>
+          <div class="fz-meters">${meter("Fragmentos", o.shards, s.shards)}${meter("DP", app.save.dp, s.dp)}</div>
+          <p class="fz-note">A estrela vai numa cópia ${starCount(s.level)}★ e ela continua sua (nada é consumido além de fragmentos e DP).</p>
+          <button class="btn fz-go${s.ok ? " primary" : ""}" data-fzgo="up" ${s.ok ? "" : 'aria-disabled="true"'}>${s.ok ? `Melhorar para ${starCount(s.next)}★` : escapeHtml(s.reason || "Indisponível")}</button>`;
+      }
+    } else {
+      const max = o.disenchantable;
+      fz.qty = Math.max(1, Math.min(fz.qty, Math.max(1, max)));
+      const n = fz.qty;
+      const save = app.save;
+      const inDeck = save.deck.filter((d) => d === c.id).length + (save.field === c.id ? 1 : 0);
+      const starred = Object.entries(counts).filter(([l, k]) => Number(l) > 1 && k > 0).reduce((t, [, k]) => t + k, 0);
+      const blocked = [inDeck ? `${inDeck} no deck/Campo` : "", starred ? `${starred} com estrela` : "", nFoil ? `${nFoil} foil` : "", "a última cópia sempre fica"].filter(Boolean).join(", ");
+      body = `<div class="fz-forge">
+          ${slot(1, "in", `${max} ★0 livre${max === 1 ? "" : "s"}`)}
+          <b class="fz-op eq">→</b>
+          <div class="fz-slot out${fx === "dis" ? " hit" : ""}"><span class="fz-bigcard fz-shardbox"><span class="fz-shard-ic">✦</span></span><span class="fz-cap">+${max ? n : 0} fragmento${n === 1 ? "" : "s"}</span>${fx === "dis" ? this.fzBurstHtml() : ""}</div>
         </div>
-        <p class="fz-sum">Gasta <b>${2 * n}</b> × ${starCount(o.level)}★ e gera <b>${n}</b> × ${starCount(o.next)}★ · <b class="${ok ? "" : "bad"}">${formatNum(cost)} DP</b> <small>(você tem ${formatNum(app.save.dp)})</small></p>
-        <button class="btn fz-go${ok ? " primary" : ""}" data-fzgo="1" ${ok ? "" : 'aria-disabled="true"'}>${ok ? `Fundir${n > 1 ? ` ×${n}` : ""}` : `Faltam ${formatNum(cost - app.save.dp)} DP`}</button>
-      </div>`;
-    fz.pop = false;
+        <div class="fz-qty" role="group" aria-label="Quantidade a desmanchar">
+          <button class="btn" data-fzq="-1" ${n <= 1 || !max ? "disabled" : ""} aria-label="Menos">−</button>
+          <span><b>${max ? n : 0}</b> de ${max}</span>
+          <button class="btn" data-fzq="1" ${n >= max ? "disabled" : ""} aria-label="Mais">＋</button>
+          <button class="btn" data-fzq="max" ${n >= max ? "disabled" : ""}>Máx.</button>
+        </div>
+        <p class="fz-sum">Cada cópia ★0 desmanchada vira <b>1 fragmento</b> de ${escapeHtml(c.name)}. Você terá <b>${formatNum(o.shards + (max ? n : 0))}</b>.</p>
+        <p class="fz-note">Não entram: ${blocked}.</p>
+        <button class="btn fz-go${max ? " primary" : ""}" data-fzgo="dis" ${max ? "" : 'aria-disabled="true"'}>${max ? `Desmanchar ${n} cópia${n > 1 ? "s" : ""}` : "Nenhuma cópia ★0 livre"}</button>`;
+    }
+    stage.innerHTML = `${head}${modes}<div class="fz-panel">${body}</div>${foilNote}${msg}`;
+  }
+
+  /** partículas do palco (CSS; somem sozinhas, `motion-reduced` zera a animação) */
+  fzBurstHtml() {
+    return `<span class="fz-burst" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36}deg;--d:${34 + (i % 3) * 12}px"></i>`).join("")}</span>`;
   }
 
   fusionClick(e) {
     const fz = this.fz;
     if (!fz) return;
-    const t = e.target.closest("[data-fzcard],[data-fzlv],[data-fzq],[data-fzgo]");
+    const t = e.target.closest("[data-fzcard],[data-fztab],[data-fzlv],[data-fzq],[data-fzgo]");
     if (!t) return;
     if (t.dataset.fzcard) {
-      fz.id = t.dataset.fzcard;
-      fz.level = null;
-      fz.qty = 1;
-      fz.msg = null;
+      Object.assign(fz, { id: t.dataset.fzcard, tab: null, level: null, qty: 1, msg: null });
       sound.playUiClick();
       return this.renderFusion();
     }
+    if (t.dataset.fztab) {
+      Object.assign(fz, { tab: t.dataset.fztab, qty: 1, msg: null });
+      sound.playUiClick();
+      return this.renderFzStage();
+    }
     if (t.dataset.fzlv) {
-      fz.level = Number(t.dataset.fzlv);
-      fz.qty = 1;
-      fz.msg = null;
+      Object.assign(fz, { level: Number(t.dataset.fzlv), msg: null });
       sound.playUiClick();
       return this.renderFzStage();
     }
     if (t.dataset.fzq) {
-      const o = this.fzGroups()[fz.id]?.find((x) => x.level === fz.level);
+      const o = this.app.shardOptions().find((x) => x.id === fz.id);
       if (!o) return;
-      const maxCards = Math.max(1, Math.floor(o.spare / 2));
-      fz.qty = t.dataset.fzq === "max" ? Math.min(maxCards, Math.max(1, Math.floor(this.app.save.dp / o.dp))) : Math.max(1, Math.min(maxCards, fz.qty + Number(t.dataset.fzq)));
+      const max = Math.max(1, o.disenchantable);
+      fz.qty = t.dataset.fzq === "max" ? max : Math.max(1, Math.min(max, fz.qty + Number(t.dataset.fzq)));
       sound.playUiClick();
-      return this.renderFzStage();
+      return this.renderFzStage(o);
     }
     const c = this.cardById(fz.id);
-    const res = this.app.fuse(fz.id, fz.level, fz.qty);
-    if (!res.ok) return this.denied(res.reason);
-    sound.playStarUp(res.next);
-    fz.msg = `✔ ${2 * res.times} × ${starCount(res.level)}★ viraram ${res.times} × <b>${starCount(res.next)}★</b> · −${formatNum(res.spent)} DP`;
-    fz.pop = true;
+    if (t.dataset.fzgo === "dis") {
+      const res = this.app.disenchant(fz.id, fz.qty);
+      if (!res.ok) return this.denied(res.reason);
+      sound.playShard(res.gained);
+      fz.msg = `✔ ${res.gained} cópia${res.gained > 1 ? "s" : ""} desmanchada${res.gained > 1 ? "s" : ""}: +${res.gained} fragmento${res.gained > 1 ? "s" : ""} (total ${formatNum(res.shards)})`;
+      fz.fx = "dis";
+    } else {
+      const res = this.app.starUp(fz.id, fz.level);
+      if (!res.ok) return this.denied(res.reason);
+      sound.playStarUp(res.next);
+      fz.msg = `✔ Uma cópia subiu para <b>${starCount(res.next)}★</b> · −${formatNum(res.shards)} fragmentos, −${formatNum(res.dp)} DP`;
+      fz.fx = "up";
+      fz.level = res.next; // se houver outra cópia nesse nível segue nele; senão a seleção cai no primeiro degrau
+    }
     fz.qty = 1;
-    fz.level = res.level; // continua no mesmo degrau se ainda houver par; senão a seleção cai no primeiro disponível
     this.renderFusion();
     this.renderDex();
     this.renderDeck();
-    if (this.inspecting?.id === c.id) this.renderInspectActions();
+    if (this.inspecting?.id === c.id) {
+      this.renderInspectActions();
+      this.$("inspect-owned").textContent = this.ownedText(c);
+    }
   }
 
   // ---------- Equipamentos de inventário ----------
