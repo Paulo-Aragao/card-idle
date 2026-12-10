@@ -2645,3 +2645,183 @@ body.is-paused .mat::after { content: "Pausado"; font-family: var(--font-display
 .icon-btn.is-off { text-decoration: none; }
 .icon-btn { position: relative; }
 .icon-btn.is-off::after { content: ""; position: absolute; width: 22px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(-45deg); box-shadow: 0 0 0 2px var(--well); }
+
+/* =====================================================================
+   Opção C — "Portátil": o jogo dentro de um videogame de bolso.
+   Carcaça de plástico cinza-claro, cada painel é uma tela com moldura escura
+   (canto inferior direito bem redondo), LED de energia, filetes magenta/azul.
+   Mostradores de DP/coleção em LCD verde; ação principal = botão A magenta.
+   Fonte única: Jost (geométrica, itálico nos títulos como o logotipo do aparelho).
+   ===================================================================== */
+:root {
+  --void: #c9c6bf;
+  --wood-900: #151a1e;
+  --wood-800: #1a2025;
+  --wood-700: #212830;
+  --wood-600: #2d3640;
+  --wood-500: #3d4855;
+  --surface-hover: #242c35;
+  --well: #11161a;
+  --well-deep: #0c1013;
+  --line: rgba(190, 210, 200, 0.12);
+  --line-2: rgba(190, 210, 200, 0.22);
+  --line-3: rgba(190, 210, 200, 0.36);
+  --gold: #a9c83c;
+  --gold-hi: #d4ea7c;
+  --gold-lo: #6b8a1f;
+  --gold-dk: #2d3640;
+  --gold-line: rgba(169, 200, 60, 0.6);
+  --on-gold: #0f380f;
+  --violet: #a9c83c;
+  --felt-hi: #24392f;
+  --felt: #182a23;
+  --felt-lo: #0d1914;
+  --ink: #eef2ea;
+  --ink-2: #bcc6bb;
+  --ink-3: #8a968d;
+  --ink-dim: #8a968d;
+  --danger: #c4285f;
+  --font-display: "Jost", "Futura", "Century Gothic", sans-serif;
+  --font-ui: "Jost", "Futura", "Century Gothic", sans-serif;
+  --font-text: "Jost", "Futura", "Century Gothic", sans-serif;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --shell: #cfccc5;
+  --shell-dk: #b3afa6;
+  --bezel: #43444f;
+  --a-btn: #a5265c;
+  --lcd: #9bbc0f;
+  --lcd-dk: #0f380f;
+  --ink-blue: #27358a;
+  --shadow-panel: 0 2px 0 rgba(255, 255, 255, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+
+body {
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.018) 0 1px, transparent 1px 3px),
+    radial-gradient(1400px 900px at 30% 0%, #dcd9d2 0%, transparent 70%),
+    var(--shell);
+  background-attachment: fixed;
+}
+
+/* barra superior: direto na carcaça */
+.topbar { background: transparent; border: 0; box-shadow: none; padding: 6px 4px; }
+.brand-mark { background: var(--bezel); color: var(--shell); border-radius: 50%; box-shadow: none; }
+.brand-name { font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 24px; letter-spacing: -0.01em; color: var(--ink-blue); }
+
+/* mostradores LCD */
+.res { background: var(--lcd); border: 0; border-radius: 6px; box-shadow: inset 0 2px 4px rgba(15, 56, 15, 0.45), 0 1px 0 rgba(255, 255, 255, 0.7); height: 36px; }
+.res-value, .res-label, .res-icon { color: var(--lcd-dk) !important; }
+.res-value { font-weight: 600; font-size: 19px; }
+.res-icon.gold { background: radial-gradient(circle at 35% 30%, #fff 0 15%, var(--lcd-dk) 16%); box-shadow: none; }
+
+/* botões de borracha (cinza) e botão A (magenta) */
+.speed-group { background: var(--shell-dk); border: 0; border-radius: 999px; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.25); padding: 4px; }
+.speed-btn { border-radius: 999px; color: #4a4845; }
+.speed-btn[aria-checked="true"] { background: #5d5b58; color: #f0eee8; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.speed-btn:hover:not([aria-checked="true"]) { background: rgba(0, 0, 0, 0.08); color: #222; }
+.icon-btn { border-radius: 50%; width: 38px; height: 38px; border: 0; background: #8e8b86; color: #f4f2ec; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 2px 3px rgba(0, 0, 0, 0.25); }
+.icon-btn:hover { background: #7a7772; color: #fff; }
+.icon-btn.is-paused, #btn-pause { background: var(--a-btn); color: #fff; }
+.icon-btn.is-off::after { box-shadow: 0 0 0 2px #8e8b86; }
+
+.btn { border-radius: 999px; border: 0; background: #3a434e; color: var(--ink); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1); padding: 8px 18px; }
+.btn:hover { background: #46505d; }
+.btn:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
+.btn.primary { background: var(--a-btn); color: #fff; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 3px 8px -2px rgba(165, 38, 92, 0.6); }
+.btn.primary:hover { background: #b9306a; }
+.btn.danger { background: #5a2333; color: #ffd0dc; }
+.btn.small { border-radius: 999px; }
+
+/* telas: moldura escura, canto inferior direito largo, LED e filetes */
+.gba-box, .console, .arena, .modal-box {
+  position: relative;
+  background: var(--wood-800);
+  border: 14px solid var(--bezel);
+  border-top-width: 26px;
+  border-radius: 14px 14px 46px 14px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 0 rgba(255, 255, 255, 0.5), 0 10px 24px -12px rgba(0, 0, 0, 0.5), inset 0 0 0 2px #0b0e11;
+}
+.console::before, .arena::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -16px;
+  height: 7px;
+  background: linear-gradient(180deg, var(--a-btn) 0 2px, transparent 2px 5px, var(--ink-blue) 5px 7px);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.arena::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff3b3b;
+  box-shadow: 0 0 8px #ff3b3b, 0 0 2px #fff inset;
+  z-index: 2;
+}
+.arena::after { right: 32px; }
+.modal-box { border-top-width: 14px; }
+
+/* abas: pílulas inclinadas (como os botões SELECT/START) */
+.tabs { background: transparent; border: 0; padding: 2px 0 6px; gap: 6px; border-radius: 0; }
+.tab { border-radius: 999px; padding: 6px 16px; background: var(--wood-600); color: var(--ink-2); font-weight: 600; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35); }
+.tab:hover { background: var(--wood-500); color: var(--ink); }
+.tab.is-active { background: var(--lcd); color: var(--lcd-dk); box-shadow: inset 0 2px 4px rgba(15, 56, 15, 0.4); }
+
+input[type="search"], input[type="text"], input[type="password"], input[type="number"], select, textarea { border-radius: 8px; background: var(--well); }
+select:focus, input:focus, textarea:focus { border-color: var(--lcd) !important; box-shadow: 0 0 0 3px rgba(155, 188, 15, 0.25) !important; }
+
+/* títulos */
+.panel-head h2, .modal-box h3, .fc-name, .foe-name, .cap-name, .banner-title, .pack-name, .acc-user, .vs-name, .cutin-name, .pack-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.panel-head h2 { font-size: 26px; color: var(--ink); }
+.panel-head h2 :is(.deck-count, .power-slot) { font-style: normal; }
+.fc-name { font-size: 25px; line-height: 1.15; }
+.fc-power-n { font-size: 26px; }
+
+/* arena */
+.arena { padding: 10px; }
+.mat { border-radius: 8px; border-color: rgba(169, 200, 60, 0.25); }
+.phase-chip { background: var(--lcd); color: var(--lcd-dk); border: 0; box-shadow: inset 0 1px 3px rgba(15, 56, 15, 0.45); }
+.phase-chip.combat { background: var(--a-btn); color: #fff; }
+.reward-tag { color: var(--gold-hi); }
+.ticker { background: #0c1013; border-radius: 6px; }
+.momentum-track { background: rgba(196, 40, 95, 0.4); }
+.momentum-track i { background: linear-gradient(90deg, #6b8a1f, var(--lcd)); }
+
+/* rival */
+.foe-card { border-color: var(--line-2); border-radius: 10px; }
+.fc-lv { color: var(--lcd-dk); }
+.fc-power { border-radius: 10px; }
+.lv-chip { border-radius: 10px; }
+.lv-chip.current { background: var(--lcd); color: var(--lcd-dk); border-color: var(--lcd); box-shadow: inset 0 2px 4px rgba(15, 56, 15, 0.4); }
+.car-arrow { border-radius: 50%; width: 32px; height: 32px; justify-self: center; background: #3a434e; border: 0; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35); }
+.seg-btn.on { background: var(--lcd); color: var(--lcd-dk); }
+.toast { background: #1a2025; border-left-color: var(--lcd); }
+.modal-close { border-radius: 50%; background: #3a434e; border: 0; }
+.toggle input:checked + .toggle-ui { background: rgba(155, 188, 15, 0.25); border-color: var(--lcd); }
+.toggle input:checked + .toggle-ui::after { background: var(--lcd); }
+.modal { background: rgba(60, 58, 54, 0.55); }
+:focus-visible { outline-color: var(--a-btn); }
+
+@media (max-width: 620px) {
+  .tabs { background: var(--shell); border-top: 1px solid var(--shell-dk); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); gap: 4px; box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15); }
+  .tab { height: 42px; border: 0; border-radius: 10px; padding: 0 2px; background: #8e8b86; color: #f4f2ec; font-size: 11px; }
+  .tab.is-active { background: var(--a-btn); color: #fff; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3); }
+  .gba-box, .console, .arena { border-width: 8px; border-top-width: 18px; border-radius: 12px 12px 30px 12px; }
+  .console::before, .arena::after { top: -12px; height: 5px; }
+  .arena::before { top: -13px; }
+  .resources { grid-template-columns: 1fr 1fr; }
+}
