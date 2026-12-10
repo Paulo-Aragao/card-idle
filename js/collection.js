@@ -7,7 +7,8 @@
 import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, autoBuildDeck, autoPickField, fieldBonusFor, deckPowerDetail, powerMatchup, formatPower, TYPE_PT, elementIcon, typeIcon, categoryIcon } from "./cardData.js";
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
-import { maxCopies, isSpellId, starMultiplier, STARS } from "./rulesData.js";
+import { MAX_DECKS } from "./storage.js";
+import { maxCopies, deckBlock, assignDeckStars, isSpellId, starMultiplier, starCount, STARS } from "./rulesData.js";
 import { GEAR_RULES, gearBonus, affinityLabel } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, fieldBonus, fieldPurity, purityMult, levelMult, affixLabel, tierInfo } from "./fieldsData.js";
 import { rarityIcon } from "./cardFrame.js";
@@ -34,7 +35,7 @@ export class CollectionView {
   constructor(app) {
     this.app = app;
     this.$ = (id) => document.getElementById(id);
-    this.draft = [...app.save.deck];
+    this.draft = [...(app.save.decks?.[app.save.activeDeck]?.ids || app.save.deck)];
     this.dexPage = 0;
     this.shownNew = new Set(); // cartas exibidas com selo NOVA nesta visita à Dex
     this.modal = this.$("card-modal");
@@ -51,7 +52,9 @@ export class CollectionView {
 
   bind() {
     // ---- Deck: busca em lista (direita) ----
-    ["pool-search", "pool-cat", "pool-el", "pool-sort"].forEach((id) => this.$(id).addEventListener("input", () => this.renderPool()));
+    this.fillTypeSelects();
+    this.$("deck-bar").addEventListener("click", (e) => this.deckBarClick(e));
+    ["pool-search", "pool-cat", "pool-el", "pool-type", "pool-sort"].forEach((id) => this.$(id).addEventListener("input", () => this.renderPool()));
     const pool = this.$("pool");
     // esquerdo = detalhes (como no resto do jogo) · direito = pôr no deck
     pool.addEventListener("click", (e) => {
@@ -142,6 +145,10 @@ export class CollectionView {
     };
     dropZone(this.$("deck-board"), "pool", (id) => this.addToDraft(id, null));
     dropZone(this.$("deck-search"), "deck", (id) => (this.app.save.field === id && this.cardById(id)?.isField ? this.setField(null) : this.removeFromDraft(id)));
+    this.$("gear-modal").addEventListener("click", (e) => this.gearPickClick(e));
+    this.$("fusion-modal").addEventListener("click", (e) => this.fusionClick(e));
+    this.$("fusion-modal").addEventListener("input", (e) => { if (e.target.id === "fz-search" && this.fz) { this.fz.q = e.target.value; this.renderFusion(); } });
+    this.$("btn-fusion").addEventListener("click", () => this.openFusion(null));
     this.$("btn-autodeck").addEventListener("click", () => this.autoDeck());
     this.$("btn-autogear").addEventListener("click", () => this.autoGearClick());
 
@@ -151,6 +158,7 @@ export class CollectionView {
       this.renderDex();
     };
     this.$("dex-search").addEventListener("input", rerenderDex);
+    this.$("dex-type").addEventListener("change", rerenderDex);
     this.$("dex-rarity").innerHTML =
       `<button class="seg-btn on" data-v="all">Todas</button>` +
       RARITY_ORDER.map((r) => `<button class="seg-btn rar-btn" data-v="${r}" title="${RARITY[r].label}">${rarityIcon(r, RARITY[r].label)}</button>`).join("");
@@ -176,17 +184,18 @@ export class CollectionView {
     this.$("dex-next").addEventListener("click", () => this.pageDex(1));
     this.$("dex-grid").addEventListener("click", (e) => {
       const tile = e.target.closest(".tile");
-      if (tile) this.inspect(tile.dataset.id);
+      if (tile) this.inspect(tile.dataset.id, { star: Number(tile.dataset.star) || null });
     });
 
     this.modal.addEventListener("click", (e) => {
-      if (e.target === this.modal || e.target.closest("[data-close]")) this.closeInspect();
       const act = e.target.closest("[data-act]");
       if (act) this.inspectAction(act.dataset.act, act);
     });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !this.modal.classList.contains("hidden")) this.closeInspect();
-    });
+  }
+
+  /** Imagem da carta com as estrelas que o jogador fundiu (só monstros). */
+  cimg(c, level = null) {
+    return this.app.cardImg(c, level);
   }
 
   cardById(id) {
@@ -194,6 +203,120 @@ export class CollectionView {
   }
 
   // ==================== DECK ====================
+
+  /** Preenche os filtros de Tipo (Mago, Dragão, Inseto…) com os tipos que existem no jogo. */
+  fillTypeSelects() {
+    const types = [...new Set(this.db.list.filter((c) => c.isMonster).map((c) => c.monsterType))]
+      .map((t) => [t, TYPE_PT[t] || t])
+      .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+    const html = `<option value="all">Tipo</option>` + types.map(([t, pt]) => `<option value="${t}">${escapeHtml(pt)}</option>`).join("");
+    this.$("pool-type").innerHTML = html;
+    this.$("dex-type").innerHTML = html;
+  }
+
+  // ---- vários decks: o ativo é o que duela (espelha save.deck / save.field) ----
+
+  deckList() {
+    return this.app.save.decks;
+  }
+
+  renderDeckBar() {
+    const s = this.app.save;
+    const tabs = s.decks
+      .map((d, i) => `<button class="deck-tab${i === s.activeDeck ? " on" : ""}" role="tab" aria-selected="${i === s.activeDeck}" data-deck="${i}" title="${i === s.activeDeck ? "Deck em uso nos duelos" : "Usar este deck"}">${i === s.activeDeck ? "⚔ " : ""}${escapeHtml(d.name)} <small class="${d.ids.length === DECK_SIZE ? "ok" : "warn"}">${d.ids.length}/${DECK_SIZE}</small></button>`)
+      .join("");
+    this.$("deck-bar").innerHTML = `${tabs}
+      <span class="deck-bar-actions">
+        <button class="btn small" data-deck-act="new" ${s.decks.length >= MAX_DECKS ? "disabled" : ""} title="Cria uma cópia do deck atual">＋ Novo (cópia)</button>
+        <button class="btn small" data-deck-act="rename">Renomear</button>
+        <button class="btn small" data-deck-act="delete" ${s.decks.length <= 1 ? "disabled" : ""}>Excluir</button>
+      </span>`;
+  }
+
+  deckBarClick(e) {
+    const tab = e.target.closest("[data-deck]");
+    if (tab) return this.switchDeck(Number(tab.dataset.deck));
+    const act = e.target.closest("[data-deck-act]")?.dataset.deckAct;
+    if (act === "new") this.newDeck();
+    else if (act === "rename") this.renameDeck();
+    else if (act === "delete") this.deleteDeck();
+  }
+
+  /** Ativa o deck `i`: cartas que você não tem mais saem (o deck fica incompleto até você completar). */
+  switchDeck(i) {
+    const s = this.app.save;
+    if (i === s.activeDeck || !s.decks[i]) return;
+    const d = s.decks[i];
+    const used = {};
+    const kept = [];
+    const ids = d.ids.filter((id) => {
+      const c = this.cardById(id);
+      if (!c || c.offDeck) return false;
+      used[id] = (used[id] || 0) + 1;
+      if (used[id] > (s.collection[id] || 0) || deckBlock(kept, id)) return false;
+      kept.push(id);
+      return true;
+    });
+    const lost = d.ids.length - ids.length;
+    d.ids = ids;
+    s.activeDeck = i;
+    this.draft = [...ids];
+    s.field = d.field && (s.collection[d.field] || 0) > 0 ? d.field : null;
+    d.field = s.field;
+    if (ids.length === DECK_SIZE) {
+      s.deck = [...ids];
+      this.app.autoEquip?.(s.deck);
+    }
+    sound.playUiClick();
+    this.app.persist();
+    this.app.onDeckCommitted?.();
+    if (lost) this.app.toast(`${lost} carta(s) deste deck não estão mais na sua coleção e saíram.`, "bad");
+    this.renderDeck();
+  }
+
+  newDeck() {
+    const s = this.app.save;
+    if (s.decks.length >= MAX_DECKS) return;
+    let n = s.decks.length + 1;
+    while (s.decks.some((d) => d.name === `Deck ${n}`)) n++;
+    s.decks.push({ name: `Deck ${n}`, ids: [...this.draft], field: s.field || null });
+    s.activeDeck = s.decks.length - 1;
+    sound.playCraft();
+    this.app.persist();
+    this.renderDeck();
+    this.app.toast(`Deck ${n} criado como cópia do anterior: edite à vontade.`, "good");
+  }
+
+  async renameDeck() {
+    const s = this.app.save;
+    const d = s.decks[s.activeDeck];
+    const name = await this.app.modals.prompt({ title: "Renomear deck", label: "Nome do deck (até 20 letras)", value: d.name });
+    if (!name) return;
+    d.name = name.slice(0, 20);
+    this.app.persist();
+    this.renderDeckBar();
+  }
+
+  async deleteDeck() {
+    const s = this.app.save;
+    if (s.decks.length <= 1) return;
+    const d = s.decks[s.activeDeck];
+    const ok = await this.app.modals.confirm({ title: "Excluir deck", message: `Excluir "${d.name}"? As cartas continuam na sua coleção.`, okLabel: "Excluir", danger: true });
+    if (!ok) return;
+    s.decks.splice(s.activeDeck, 1);
+    const next = Math.min(s.activeDeck, s.decks.length - 1);
+    s.activeDeck = -1; // força a troca abaixo mesmo se o índice for igual
+    this.switchDeck(next);
+  }
+
+  /** Guarda o rascunho e o Campo no deck ativo. */
+  commitDeckSlot() {
+    const s = this.app.save;
+    const d = s.decks?.[s.activeDeck];
+    if (!d) return;
+    d.ids = [...this.draft];
+    d.field = s.field || null;
+  }
 
   draftCounts() {
     const counts = {};
@@ -210,8 +333,8 @@ export class CollectionView {
     const counts = this.draftCounts();
     const inDeck = counts[id] || 0;
     if (this.draft.length >= DECK_SIZE) return this.denied("O deck já tem 30 cartas. Botão direito numa carta do deck para tirá-la.");
-    const cap = maxCopies(id);
-    if (inDeck >= cap) return this.denied(cap === 1 ? (isSpellId(id) ? "Magias: só 1 cópia de cada por deck." : "Carta Limitada: só 1 cópia por deck.") : "Máximo de 3 cópias por carta.");
+    const block = deckBlock(this.draft, id);
+    if (block) return this.denied(block);
     if (inDeck >= owned) return this.denied("Você não tem mais cópias desta carta.");
     this.draft.push(id);
     sound.playDraw();
@@ -235,6 +358,7 @@ export class CollectionView {
     if (save.field === id) return;
     if (!id && !save.field) return;
     save.field = id;
+    this.commitDeckSlot();
     this.app.persist();
     if (id) {
       sound.playFieldActivate();
@@ -263,6 +387,7 @@ export class CollectionView {
   }
 
   afterDraftChange() {
+    this.commitDeckSlot();
     if (this.draft.length === DECK_SIZE) {
       const changed = this.draft.join() !== this.app.save.deck.join();
       this.app.save.deck = [...this.draft];
@@ -302,6 +427,7 @@ export class CollectionView {
   }
 
   renderDeck() {
+    this.renderDeckBar();
     const counts = this.draftCounts();
     const n = this.draft.length;
     const countEl = this.$("deck-count");
@@ -316,6 +442,7 @@ export class CollectionView {
 
     const sorted = this.sortedDraft();
     let html = "";
+    const slotStars = assignDeckStars(this.draft, this.app.save.stars);
     const pulse = this.lastAdded;
     let pulsed = false;
     for (let i = 0; i < DECK_SIZE; i++) {
@@ -327,7 +454,7 @@ export class CollectionView {
       const isPulse = !pulsed && c.id === pulse;
       if (isPulse) pulsed = true;
       html += `<button class="d-slot rf rar-${c.rarity}${isPulse ? " just-added" : ""}" data-id="${c.id}" data-from="deck" draggable="true" title="${escapeHtml(c.name)}">
-        <img class="card-sprite" src="${c.image}" alt="${escapeHtml(c.name)}" draggable="false" />
+        <img class="card-sprite" src="${this.cimg(c, slotStars[c.id]?.shift() || 1)}" alt="${escapeHtml(c.name)}" draggable="false" />
       </button>`;
     }
     this.$("deck-grid").innerHTML = html;
@@ -441,7 +568,7 @@ export class CollectionView {
       return `<span class="chip ${b.atk > 0 ? "chip-good" : "chip-bad"}">🌍 ${b.atk > 0 ? "+" : ""}${b.atk} no campo</span>`;
     })();
     el.innerHTML = `
-      <div class="pv-art rf rar-${c.rarity}"><img class="card-sprite" src="${c.image}" alt="" /></div>
+      <div class="pv-art rf rar-${c.rarity}"><img class="card-sprite" src="${this.cimg(c)}" alt="" /></div>
       <div class="pv-body">
         <div class="pv-name">${escapeHtml(c.name)}</div>
         <div class="pv-tags">
@@ -460,23 +587,25 @@ export class CollectionView {
     const q = this.$("pool-search").value.trim().toLowerCase();
     const cat = this.$("pool-cat").value;
     const el = this.$("pool-el").value;
+    const type = this.$("pool-type").value;
     const sort = this.$("pool-sort").value;
     const col = this.app.save.collection;
     const counts = this.draftCounts();
     const field = this.app.save.field;
-    let list = Object.keys(col).map((id) => this.cardById(id)).filter(Boolean);
+    let list = Object.keys(col).map((id) => this.cardById(id)).filter((c) => c && !c.isGear); // Equipamentos não entram no deck: só pelo Inspetor do monstro
     if (q) list = list.filter((c) => c.name.toLowerCase().includes(q) || c.id.includes(q) || (c.monsterTypePt || "").toLowerCase().includes(q));
     if (cat === "effect") list = list.filter((c) => c.effects.length);
     else if (cat === "field") list = list.filter((c) => c.isField);
     else if (cat === "Magic") list = list.filter((c) => c.category === "Magic" && !c.isField);
     else if (cat !== "all") list = list.filter((c) => c.category === cat);
     if (el !== "all") list = list.filter((c) => c.isMonster && c.element === el);
+    if (type !== "all") list = list.filter((c) => c.isMonster && c.monsterType === type);
     list.sort(SORTERS[sort] || SORTERS.power);
     this.$("pool").innerHTML = list.length
       ? list.map((c) => {
           const owned = c.isField ? col[c.id] : Math.min(maxCopies(c.id), col[c.id]);
           const used = c.isField ? (field === c.id ? 1 : 0) : counts[c.id] || 0;
-          const left = c.isField ? (field === c.id ? 0 : 1) : owned - used;
+          const left = c.isField ? (field === c.id ? 0 : 1) : deckBlock(this.draft, c.id) ? 0 : owned - used;
           const sub = c.isMonster
             ? `${elementIcon(c.element)}${typeIcon(c.monsterType)} ${this.starTag(c.id)}${this.app.gearOf(c.id).length ? `<b class="gear-tag" title="${this.app.gearOf(c.id).length} Equipamento(s)">🗡${this.app.gearOf(c.id).length}</b> ` : ""}${c.atk}/${c.hp}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
             : c.isGear
@@ -487,7 +616,7 @@ export class CollectionView {
           return `
             <li class="s-row r-edge-${c.rarity}${left <= 0 ? " maxed" : ""}" data-id="${c.id}" data-from="pool" draggable="true" tabindex="0"
                 title="Clique para detalhes · botão direito para pôr no ${c.isField ? "slot de Campo" : "deck"}">
-              <span class="s-art"><img class="card-sprite" src="${c.image}" alt="" loading="lazy" draggable="false" /></span>
+              <span class="s-art"><img class="card-sprite" src="${this.cimg(c)}" alt="" loading="lazy" draggable="false" /></span>
               <span class="s-main"><b>${escapeHtml(c.name)}</b><small>${sub}</small></span>
               <span class="s-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
               <span class="s-qty" title="No deck / disponíveis">${used}/${owned}</span>
@@ -500,6 +629,7 @@ export class CollectionView {
 
   dexList() {
     const q = this.$("dex-search").value.trim().toLowerCase();
+    const dexType = this.$("dex-type").value;
     const { filter: f, rarity: r, sort, desc } = this.dex;
     const col = this.app.save.collection;
     const seen = this.app.save.seen;
@@ -509,6 +639,7 @@ export class CollectionView {
       if (f === "missing" && owned) return false;
       if (f === "new" && !(owned && seen[c.id] === false)) return false;
       if (r !== "all" && c.rarity !== r) return false;
+      if (dexType !== "all" && !(c.isMonster && c.monsterType === dexType)) return false;
       if (q && !(c.name.toLowerCase().includes(q) || c.id.includes(q) || String(c.number).includes(q))) return false;
       return true;
     });
@@ -516,6 +647,7 @@ export class CollectionView {
     const sorters = {
       ...SORTERS,
       number: (a, b) => a.id.localeCompare(b.id),
+      qty: (a, b) => (col[b.id] || 0) - (col[a.id] || 0) || b.rarityInfo.order - a.rarityInfo.order || a.id.localeCompare(b.id),
       new: (a, b) => isNew(b) - isNew(a) || (col[b.id] ? 1 : 0) - (col[a.id] ? 1 : 0) || a.id.localeCompare(b.id),
     };
     list.sort(sorters[sort] || sorters.number);
@@ -523,8 +655,23 @@ export class CollectionView {
     return list;
   }
 
+  /** Uma entrada por (carta, estrelas): 1 ★2, 3 ★1 e 8 ★0 do mesmo Blue-Eyes ocupam 3 slots. */
+  dexEntries() {
+    const col = this.app.save.collection;
+    const out = [];
+    for (const c of this.dexList()) {
+      if (!(col[c.id] > 0)) {
+        out.push({ c, level: 1, qty: 0 });
+        continue;
+      }
+      const counts = this.app.levelCounts(c.id);
+      for (const lv of Object.keys(counts).map(Number).sort((a, b) => a - b)) if (counts[lv] > 0) out.push({ c, level: lv, qty: counts[lv] });
+    }
+    return out;
+  }
+
   pageDex(d) {
-    const pages = Math.max(1, Math.ceil(this.dexList().length / DEX_PAGE));
+    const pages = Math.max(1, Math.ceil(this.dexEntries().length / DEX_PAGE));
     const next = Math.min(pages - 1, Math.max(0, this.dexPage + d));
     if (next === this.dexPage) return;
     this.dexPage = next;
@@ -540,20 +687,22 @@ export class CollectionView {
     const total = this.db.list.length;
     this.$("dex-progress").innerHTML = `<span>${owned}/${total}</span><div class="bar" role="progressbar" aria-valuenow="${owned}" aria-valuemax="${total}"><i style="width:${(owned / total) * 100}%"></i></div>`;
 
-    const list = this.dexList();
+    const list = this.dexEntries();
     const pages = Math.max(1, Math.ceil(list.length / DEX_PAGE));
+    const nFuse = this.app.fuseOptions().length;
+    const fz = this.$("btn-fusion");
+    if (fz) fz.innerHTML = `⚗ Fusões${nFuse ? ` <span class="tab-count">${nFuse}</span>` : ""}`;
     this.dexPage = Math.min(this.dexPage, pages - 1);
     const slice = list.slice(this.dexPage * DEX_PAGE, (this.dexPage + 1) * DEX_PAGE);
     this.$("dex-grid").innerHTML = slice.length
-      ? slice.map((c) => {
-          const qty = col[c.id] || 0;
-          const isNew = qty > 0 && seen[c.id] === false;
+      ? slice.map(({ c, level, qty }, i) => {
+          const isNew = qty > 0 && seen[c.id] === false && slice.findIndex((e) => e.c.id === c.id) === i;
           if (isNew) this.shownNew.add(c.id);
           return `
-            <button class="tile rar-${c.rarity}${qty ? "" : " locked"}${isNew ? " is-new" : ""}" data-id="${c.id}" title="${qty ? escapeHtml(c.name) : "Ainda não obtida"}">
+            <button class="tile rar-${c.rarity}${qty ? "" : " locked"}${isNew ? " is-new" : ""}" data-id="${c.id}" data-star="${level}" title="${qty ? `${escapeHtml(c.name)}${level > 1 ? ` · ${starCount(level)}★` : ""}` : "Ainda não obtida"}">
               <span class="tile-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
               ${qty ? `<span class="tile-qty">×${qty}</span>` : ""}
-              <span class="tile-art"><img class="card-sprite" src="${c.image}" alt="" loading="lazy" /></span>
+              <span class="tile-art"><img class="card-sprite" src="${this.cimg(c, level)}" alt="" loading="lazy" /></span>
               <span class="tile-name">${qty ? escapeHtml(c.name) : "???"}</span>
               <span class="tile-num">#${c.id}</span>
             </button>`;
@@ -575,12 +724,20 @@ export class CollectionView {
 
   // ==================== INSPETOR ====================
 
-  /** @param {{reveal?:boolean}} opts reveal: mostra a art mesmo sem possuir (cartas vistas no duelo/booster) */
+  /**
+   * Inspetor de carta (um só popup, dois modos):
+   *  - "full" (padrão; Fichário e Deck): ações de pôr/tirar do deck ou Campo, anunciar, equipamentos, Estrelas e Oficina;
+   *  - "view": só leitura (duelo, drops, boosters, troféus, mercado) — nada que altere a coleção.
+   * @param {{reveal?:boolean, mode?:"full"|"view"}} opts reveal: mostra a art mesmo sem possuir (cartas vistas no duelo/booster)
+   */
   inspect(id, opts = {}) {
     const c = this.db.byId.get(id);
     if (!c) return;
+    this.inspectMode = opts.mode || (this.modal.classList.contains("hidden") ? "full" : this.inspectMode || "full");
     const save = this.app.save;
     const qty = save.collection[id] || 0;
+    const keepStar = this.inspecting?.id === id ? this.inspectStar : null;
+    this.inspectStar = c.isMonster && qty ? opts.star ?? keepStar ?? this.app.starLevel(id) : 1;
     this.inspecting = c;
     if (qty && save.seen[id] === false) {
       save.seen[id] = true;
@@ -592,11 +749,11 @@ export class CollectionView {
     const frame = this.$("inspect-frame");
     frame.className = `inspect-frame rf rar-${c.rarity}`;
     const img = this.$("inspect-img");
-    img.src = c.image;
+    img.src = this.cimg(c, this.inspectStar);
     img.alt = c.name;
     img.classList.toggle("silhouette", !showArt);
     this.$("inspect-rarity").innerHTML = `${rarityIcon(c.rarity, c.rarityInfo.label)} <span class="rar-text rar-text-${c.rarity}">${c.rarityInfo.label}</span>`;
-    this.$("inspect-owned").textContent = known ? `Você tem ${qty} cópia(s)` : "NÃO OBTIDA";
+    this.$("inspect-owned").textContent = known ? this.ownedText(c) : "NÃO OBTIDA";
     this.$("inspect-name").textContent = c.name;
 
     const tags = [`<span class="chip">#${c.id}</span>`, `<span class="chip frame-chip frame-${c.frame || "normal"}">${c.frameInfo?.label || CAT_PT[c.category]}</span>`];
@@ -622,7 +779,7 @@ export class CollectionView {
     const beatsEl = c.isMonster ? ELEMENT_BEATS[c.element] || ELEMENT_OPPOSED[c.element] : null;
     const beats = beatsEl ? ELEMENT_INFO[beatsEl] : null;
     const beatsNote = ELEMENT_OPPOSED[c.element] ? " <small>(se tiver mais ATK)</small>" : "";
-    const star = this.app.starLevel(c.id);
+    const star = this.inspectStar;
     const mult = starMultiplier(star);
     const sAtk = Math.round(c.atk * mult);
     const sHp = Math.round(c.hp * mult);
@@ -632,23 +789,22 @@ export class CollectionView {
     this.$("inspect-stats").innerHTML = c.isMonster
       ? `<dt>ATK</dt><dd>${up(c.atk, sAtk)}${gTag(gb.atk)}</dd><dt>HP</dt><dd>${up(c.hp, sHp)}${gTag(gb.hp)}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
          <dt>Poder</dt><dd>${sAtk + sHp}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>
-         <dt>Estrela</dt><dd class="star-row">${this.starTag(c.id, true)}</dd>`
+         <dt>Estrela</dt><dd class="star-row">${this.starTag(c.id, true, star)}</dd>`
       : c.isField && FIELD_DEFS[c.id]
         ? this.fieldStatsHtml(c)
         : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
     this.renderInspectActions();
 
-    this.modal.classList.remove("hidden");
-    sound.playUiClick();
-    const g = gsap();
-    const box = this.modal.querySelector(".modal-box");
-    if (g && !this.app.reducedMotion()) g.fromTo(box, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22, ease: "power2.out", onComplete: () => settle(box, "transform,opacity") });
-    this.modal.querySelector(".modal-close").focus({ preventScroll: true });
+    this.app.modals.open(this.modal, { onClose: () => (this.inspecting = null) });
   }
 
   renderInspectActions() {
     const c = this.inspecting;
     if (!c) return;
+    if (this.inspectMode === "view") {
+      this.$("inspect-actions").innerHTML = "";
+      return;
+    }
     const save = this.app.save;
     const qty = save.collection[c.id] || 0;
     const counts = this.draftCounts();
@@ -663,98 +819,282 @@ export class CollectionView {
     } else if (c.isGear) {
       actions.push(this.gearCardHtml(c));
     } else {
-      if (qty > 0 && (counts[c.id] || 0) < Math.min(qty, maxCopies(c.id)) && this.draft.length < DECK_SIZE) {
+      if (qty > 0 && (counts[c.id] || 0) < qty && !deckBlock(this.draft, c.id) && this.draft.length < DECK_SIZE) {
         actions.push(`<button class="btn" data-act="add">Pôr no deck</button>`);
       }
       if ((counts[c.id] || 0) > 0) actions.push(`<button class="btn" data-act="remove">Tirar do deck (${counts[c.id]})</button>`);
     }
     if (c.isMonster && qty > 0) actions.push(this.gearHtml(c));
-    if (c.isMonster && qty > 0) actions.push(this.forgeHtml(c));
+    if (c.isMonster && qty >= 2) {
+      const n = this.app.fuseOptions().filter((o) => o.id === c.id).length;
+      actions.push(`<button class="btn fuse-shortcut${n ? " primary" : ""}" data-act="fusion" title="Abre a janela de fusões">⚗ Fusão de cartas${n ? ` (${n} possível${n > 1 ? "is" : ""})` : ""}</button>`);
+    }
     if (c.isField && FIELD_DEFS[c.id] && qty > 0) actions.push(this.fieldForgeHtml(c));
     this.$("inspect-actions").innerHTML = actions.join("");
   }
 
-  /** ★ (só mostra acima de ★1, ou sempre com `full`) */
-  starTag(id, full = false) {
-    const lv = this.app.starLevel(id);
-    if (!full) return lv > 1 ? `<b class="star-tag">★${lv}</b> ` : "";
-    return `<span class="stars" aria-label="${lv} de ${STARS.max} estrelas">${"★".repeat(lv)}<span class="stars-off">${"★".repeat(STARS.max - lv)}</span></span> <small>+${Math.round((starMultiplier(lv) - 1) * 100)}% ATK/HP</small>`;
+  /** "Você tem 12: 8 ★0 · 3 ★1 · 1 ★2" */
+  ownedText(c) {
+    const qty = this.app.save.collection[c.id] || 0;
+    if (!c.isMonster) return `Você tem ${qty} cópia(s)`;
+    const counts = this.app.levelCounts(c.id);
+    const parts = Object.keys(counts).map(Number).sort((a, b) => a - b).filter((l) => counts[l] > 0).map((l) => `${counts[l]} ★${starCount(l)}`);
+    return `Você tem ${qty}${parts.length > 1 ? `: ${parts.join(" · ")}` : " cópia(s)"}`;
   }
 
-  /** Oficina: Fundir cópias (Estrela). */
-  forgeHtml(c) {
-    const chk = this.app.starCheck(c.id);
-    const starBtn = chk.next
-      ? `<button class="btn forge-star${chk.ok ? " primary" : ""}" data-act="star" ${chk.ok ? "" : "aria-disabled=\"true\""} title="${escapeHtml(chk.ok ? "Consome as cópias livres e o DP" : chk.reason)}">⭐ Fundir → ★${chk.next} <small>(${chk.copies} cópia${chk.copies > 1 ? "s" : ""} + ${formatNum(chk.dp)} DP)</small></button>`
-      : `<span class="forge-max">★ máxima</span>`;
-    return `<div class="forge" role="group" aria-label="Oficina">
-      <p class="forge-title">⚒ Oficina <small>${chk.ok || !chk.next ? "" : escapeHtml(chk.reason)}</small></p>
-      ${starBtn}
+  /** ★ (só aparece com estrelas fundidas, ou sempre com `full`); `level` = a cópia que está aberta */
+  starTag(id, full = false, level = null) {
+    const lv = level ?? this.app.starLevel(id);
+    const n = starCount(lv);
+    const max = STARS.max - 1;
+    if (!full) return n > 0 ? `<b class="star-tag">★${n}</b> ` : "";
+    return `<span class="stars" aria-label="${n} de ${max} estrelas">${"★".repeat(n)}<span class="stars-off">${"★".repeat(max - n)}</span></span> <small>+${Math.round((starMultiplier(lv) - 1) * 100)}% ATK/HP</small>`;
+  }
+
+  /**
+   * Caixa de fusão (Estrelas e nível de Campo): de → para, o que custa (verde = tem, vermelho = falta),
+   * o que ganha e um único botão.
+   */
+  fuseBox({ icon, title, from, to, help, reqs, gain, chk, act, label }) {
+    const rows = reqs
+      .map((r) => `<li class="${r.have >= r.need ? "ok" : "no"}"><span class="fr-mark">${r.have >= r.need ? "✔" : "✖"}</span><span class="fr-name">${r.name}<small>${r.note}</small></span><b class="fr-n">${formatNum(r.have)} / ${formatNum(r.need)}</b></li>`)
+      .join("");
+    return `<div class="fuse" role="group" aria-label="${title}">
+      <div class="fuse-head"><b>${icon} ${title}</b><span class="fuse-arrow"><i>${from}</i> → <i class="to">${to}</i></span></div>
+      <p class="fuse-help">${help}</p>
+      <ul class="fuse-reqs">${rows}</ul>
+      <p class="fuse-gain">${gain}</p>
+      <button class="btn fuse-go${chk.ok ? " primary" : ""}" data-act="${act}" ${chk.ok ? "" : "aria-disabled=\"true\""}>${chk.ok ? label : escapeHtml(chk.reason)}</button>
     </div>`;
   }
 
   inspectAction(act, el = null) {
     const c = this.inspecting;
     if (!c) return;
-    if (act === "gear-on") return this.doGear(c, el.dataset.gear);
-    if (act === "gear-off") return this.doUngear(c, Number(el.dataset.idx));
+    if (act === "gear-slot") return this.openGearPicker(c, Number(el.dataset.idx));
     if (act === "sell") return this.app.market.openSell(c.id);
-    if (act === "star") return this.doStar(c);
+    if (act === "fusion") return this.openFusion(c.id);
     if (act === "field-up") return this.doFieldUp(c);
     else if (act === "add") this.addToDraft(c.id, null);
     else if (act === "remove") (c.isField ? this.setField(null) : this.removeFromDraft(c.id));
     this.renderInspectActions();
-    this.$("inspect-owned").textContent = `Você tem ${this.app.save.collection[c.id] || 0} cópia(s)`;
+    this.$("inspect-owned").textContent = this.ownedText(c);
   }
 
-  doStar(c) {
-    const res = this.app.upgradeStar(c.id);
+  // ---------- Janela de fusões ("forja": escolhe a carta à esquerda, vê e confirma a fusão à direita) ----------
+
+  openFusion(focusId = null) {
+    this.fz = { id: focusId, level: null, qty: 1, msg: null, pop: false, q: "" };
+    this.$("fusion-body").innerHTML = `
+      <div class="fz-head">
+        <h3 id="fusion-title">⚗ Forja de cartas</h3>
+        <p class="fz-recipe" aria-label="Receitas"><span>0★+0★ → 1★</span><span>1★+1★ → 2★</span><span>2★+2★ → 3★</span><span>3★+3★ → 4★</span><span>4★+4★ → 5★</span></p>
+      </div>
+      <div class="fz-layout">
+        <aside class="fz-side">
+          <input type="search" id="fz-search" placeholder="Buscar carta…" aria-label="Buscar carta para fundir" autocomplete="off" spellcheck="false" />
+          <ul class="fz-list" id="fz-list"></ul>
+        </aside>
+        <section class="fz-stage" id="fz-stage" aria-live="polite"></section>
+      </div>`;
+    this.renderFusion();
+    this.app.modals.open(this.$("fusion-modal"));
+  }
+
+  /** opções agrupadas por carta { id: [opção por nível] } */
+  fzGroups() {
+    const by = {};
+    for (const o of this.app.fuseOptions()) (by[o.id] ||= []).push(o);
+    return by;
+  }
+
+  renderFusion() {
+    const by = this.fzGroups();
+    const fz = this.fz;
+    const q = fz.q.trim().toLowerCase();
+    let ids = Object.keys(by);
+    if (fz.id && !by[fz.id] && this.cardById(fz.id)?.isMonster && (this.app.save.collection[fz.id] || 0) > 0) ids.push(fz.id);
+    ids.sort((a, b) => starCount(this.app.starLevel(b)) - starCount(this.app.starLevel(a)) || this.cardById(b).rarityInfo.order - this.cardById(a).rarityInfo.order || this.cardById(a).name.localeCompare(this.cardById(b).name));
+    if (!fz.id || !ids.includes(fz.id)) fz.id = Object.keys(by).length ? ids.find((i) => by[i]) : null;
+    const opts = by[fz.id] || [];
+    if (!opts.some((o) => o.level === fz.level)) fz.level = opts[0]?.level ?? null;
+    const shown = q ? ids.filter((i) => this.cardById(i).name.toLowerCase().includes(q) || i.includes(q)) : ids;
+    this.$("fz-list").innerHTML = shown.length
+      ? shown
+          .map((i) => {
+            const c = this.cardById(i);
+            const n = by[i]?.length || 0;
+            const pairs = (by[i] || []).reduce((t, o) => t + Math.floor(o.spare / 2), 0);
+            return `<li><button class="fz-item rar-${c.rarity}${i === fz.id ? " on" : ""}${n ? "" : " none"}" data-fzcard="${i}">
+              <span class="fz-thumb"><img class="card-sprite" src="${this.cimg(c)}" alt="" draggable="false" /></span>
+              <span class="fz-iname"><span class="fz-iline">${escapeHtml(c.name)}${starCount(this.app.starLevel(i)) ? ` <b class="fz-star">★${starCount(this.app.starLevel(i))}</b>` : ""}</span><small>${n ? `${pairs} ${pairs > 1 ? "fusões possíveis" : "fusão possível"}` : "sem fusão agora"}</small></span>
+            </button></li>`;
+          })
+          .join("")
+      : `<li class="fz-nolist">${ids.length ? "Nenhuma carta com esse nome." : "Você ainda não tem cartas repetidas para fundir."}</li>`;
+    this.renderFzStage(by);
+  }
+
+  renderFzStage(by = this.fzGroups()) {
+    const app = this.app;
+    const fz = this.fz;
+    const stage = this.$("fz-stage");
+    const c = fz.id ? this.cardById(fz.id) : null;
+    if (!c) {
+      stage.innerHTML = `<div class="fz-empty"><div class="fz-empty-ic">⚗</div><b>Nada para fundir ainda</b><p>Junte <b>2 cópias da mesma carta com as mesmas estrelas</b> (fora do deck) para criar uma carta mais forte. Cartas repetidas vêm dos duelos.</p></div>`;
+      return;
+    }
+    const opts = by[c.id] || [];
+    const o = opts.find((x) => x.level === fz.level);
+    const counts = app.levelCounts(c.id);
+    const deckUse = {};
+    for (const l of assignDeckStars(app.save.deck, app.save.stars)[c.id] || []) deckUse[l] = (deckUse[l] || 0) + 1;
+    const inv = Object.keys(counts).map(Number).sort((a, b) => a - b).filter((l) => counts[l] > 0)
+      .map((l) => `<span class="fz-pill${o && l === o.level ? " on" : ""}">${starCount(l)}★ <b>×${counts[l]}</b>${deckUse[l] ? `<small>${deckUse[l]} no deck</small>` : ""}</span>`).join("");
+    const head = `<div class="fz-title"><span class="rar-text rar-text-${c.rarity}">${rarityIcon(c.rarity, c.rarityInfo.label)}</span><b>${escapeHtml(c.name)}</b><span class="fz-inv" aria-label="Suas cópias">${inv}</span></div>`;
+    if (!o) {
+      stage.innerHTML = `${head}<div class="fz-empty"><div class="fz-empty-ic">⌛</div><b>Sem fusão possível agora</b><p>Precisa de <b>2 cópias com o mesmo número de estrelas</b>, fora do deck. Cópias que o deck usa não entram: tire-as do deck para fundir.</p></div>`;
+      return;
+    }
+    const maxCards = Math.floor(o.spare / 2);
+    const maxAfford = Math.floor(app.save.dp / o.dp);
+    const maxQty = Math.max(1, maxCards);
+    fz.qty = Math.max(1, Math.min(fz.qty, maxQty));
+    const n = fz.qty;
+    const cost = o.dp * n;
+    const ok = app.save.dp >= cost;
+    const m0 = starMultiplier(o.level);
+    const m1 = starMultiplier(o.next);
+    const row = (label, a, b) => `<div class="fz-stat"><span>${label}</span><i>${a}</i><em>→</em><b>${b}</b><u>+${b - a}</u></div>`;
+    const slot = (lv, extra = "", cap = "") => `<div class="fz-slot ${extra}"><span class="fz-bigcard rf rar-${c.rarity}"><img class="card-sprite" src="${app.cardImg(c, lv)}" alt="" draggable="false" /></span><span class="fz-cap">${cap}</span></div>`;
+    const tabs = opts
+      .map((x) => `<button class="fz-tab${x.level === o.level ? " on" : ""}" data-fzlv="${x.level}" aria-pressed="${x.level === o.level}">${starCount(x.level)}★ → ${starCount(x.next)}★<small>${Math.floor(x.spare / 2)} par${Math.floor(x.spare / 2) > 1 ? "es" : ""}</small></button>`)
+      .join("");
+    stage.innerHTML = `${head}
+      <div class="fz-tabs" role="group" aria-label="Qual fusão">${tabs}</div>
+      <div class="fz-forge">
+        ${slot(o.level, "in", `${starCount(o.level)}★`)}
+        <b class="fz-op">+</b>
+        ${slot(o.level, "in", `${starCount(o.level)}★`)}
+        <b class="fz-op eq">=</b>
+        ${slot(o.next, `out${fz.pop ? " pop" : ""}`, `${starCount(o.next)}★`)}
+      </div>
+      <p class="fz-msg${fz.msg ? " show" : ""}" role="status">${fz.msg || ""}</p>
+      <div class="fz-stats">
+        ${row("ATK", Math.round(c.atk * m0), Math.round(c.atk * m1))}
+        ${row("HP", Math.round(c.hp * m0), Math.round(c.hp * m1))}
+      </div>
+      <div class="fz-buy">
+        <div class="fz-qty" role="group" aria-label="Quantidade de fusões">
+          <button class="btn" data-fzq="-1" ${n <= 1 ? "disabled" : ""} aria-label="Menos">−</button>
+          <span><b>${n}</b> ${n > 1 ? "fusões" : "fusão"}</span>
+          <button class="btn" data-fzq="1" ${n >= maxQty ? "disabled" : ""} aria-label="Mais">＋</button>
+          <button class="btn" data-fzq="max" ${n >= Math.min(maxQty, Math.max(1, maxAfford)) ? "disabled" : ""}>Máx.</button>
+        </div>
+        <p class="fz-sum">Gasta <b>${2 * n}</b> × ${starCount(o.level)}★ e gera <b>${n}</b> × ${starCount(o.next)}★ · <b class="${ok ? "" : "bad"}">${formatNum(cost)} DP</b> <small>(você tem ${formatNum(app.save.dp)})</small></p>
+        <button class="btn fz-go${ok ? " primary" : ""}" data-fzgo="1" ${ok ? "" : 'aria-disabled="true"'}>${ok ? `Fundir${n > 1 ? ` ×${n}` : ""}` : `Faltam ${formatNum(cost - app.save.dp)} DP`}</button>
+      </div>`;
+    fz.pop = false;
+  }
+
+  fusionClick(e) {
+    const fz = this.fz;
+    if (!fz) return;
+    const t = e.target.closest("[data-fzcard],[data-fzlv],[data-fzq],[data-fzgo]");
+    if (!t) return;
+    if (t.dataset.fzcard) {
+      fz.id = t.dataset.fzcard;
+      fz.level = null;
+      fz.qty = 1;
+      fz.msg = null;
+      sound.playUiClick();
+      return this.renderFusion();
+    }
+    if (t.dataset.fzlv) {
+      fz.level = Number(t.dataset.fzlv);
+      fz.qty = 1;
+      fz.msg = null;
+      sound.playUiClick();
+      return this.renderFzStage();
+    }
+    if (t.dataset.fzq) {
+      const o = this.fzGroups()[fz.id]?.find((x) => x.level === fz.level);
+      if (!o) return;
+      const maxCards = Math.max(1, Math.floor(o.spare / 2));
+      fz.qty = t.dataset.fzq === "max" ? Math.min(maxCards, Math.max(1, Math.floor(this.app.save.dp / o.dp))) : Math.max(1, Math.min(maxCards, fz.qty + Number(t.dataset.fzq)));
+      sound.playUiClick();
+      return this.renderFzStage();
+    }
+    const c = this.cardById(fz.id);
+    const res = this.app.fuse(fz.id, fz.level, fz.qty);
     if (!res.ok) return this.denied(res.reason);
     sound.playStarUp(res.next);
-    this.app.toast(`⭐ ${c.name} agora é ★${res.next}: +${Math.round((starMultiplier(res.next) - 1) * 100)}% ATK/HP em todas as cópias.`, "good");
-    this.inspect(c.id);
-    this.forgeFx("star-burst");
-    this.renderPool();
+    fz.msg = `✔ ${2 * res.times} × ${starCount(res.level)}★ viraram ${res.times} × <b>${starCount(res.next)}★</b> · −${formatNum(res.spent)} DP`;
+    fz.pop = true;
+    fz.qty = 1;
+    fz.level = res.level; // continua no mesmo degrau se ainda houver par; senão a seleção cai no primeiro disponível
+    this.renderFusion();
+    this.renderDex();
+    this.renderDeck();
+    if (this.inspecting?.id === c.id) this.renderInspectActions();
   }
 
   // ---------- Equipamentos de inventário ----------
 
-  /** Bloco do Inspetor de um monstro: slots com o que está equipado + Equipamentos livres para pôr. */
+  /** Bloco do Inspetor de um monstro: só os slots (clique abre o seletor num popup, sem encher o Inspetor). */
   gearHtml(c) {
     const app = this.app;
     const list = app.gearOf(c.id);
     const slots = app.gearSlots(c.id);
     const tot = app.gearBonusOf(c.id);
     const master = c.effects.some((e) => e.type === "equip_master");
-    const chips = list
-      .map((id, i) => {
-        const eq = this.cardById(id);
-        const b = gearBonus(eq, c);
-        return `<button class="gear-chip${b.affinity ? " aff" : ""}" data-act="gear-off" data-idx="${i}" title="Clique para tirar">🗡 ${escapeHtml(eq.name)} <small>+${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}${b.affinity ? " ⚡" : ""}</small> ✕</button>`;
-      })
-      .join("");
-    const empty = Math.max(0, slots - list.length);
-    let options = "";
-    if (empty) {
-      const free = Object.keys(app.save.collection)
-        .map((id) => this.cardById(id))
-        .filter((eq) => eq?.isGear && app.gearFree(eq.id) > 0)
-        .map((eq) => ({ eq, b: gearBonus(eq, c) }))
-        .sort((x, y) => y.b.atk + y.b.hp - (x.b.atk + x.b.hp))
-        .slice(0, 6);
-      options = free.length
-        ? `<div class="gear-opts">${free
-            .map(({ eq, b }) => `<button class="btn gear-opt${b.affinity ? " aff" : ""}" data-act="gear-on" data-gear="${eq.id}" title="${escapeHtml(eq.name)}: combina com ${escapeHtml(affinityLabel(eq.id, (t) => TYPE_PT[t] || t, (e) => ELEMENT_INFO[e]?.label || e))} · ${app.gearFree(eq.id)} livre(s)">+ ${escapeHtml(eq.name)} <small>+${b.atk}/+${b.hp}${b.affinity ? " ⚡" : ""}</small></button>`)
-            .join("")}</div>`
-        : `<p class="muted gear-none">Nenhum Equipamento livre. Eles caem nos boosters (Equip Spells).</p>`;
-    }
-    const nextSlot = slots < 3 ? ` · ${slots === 1 ? "★3" : "★5"} abre +1 slot` : "";
+    const boxes = Array.from({ length: slots }, (_, i) => {
+      const eq = list[i] ? this.cardById(list[i]) : null;
+      if (!eq) return `<button class="gear-slot" data-act="gear-slot" data-idx="${i}" title="Slot livre: clique para equipar"><span class="gs-plus">＋</span></button>`;
+      const b = gearBonus(eq, c);
+      return `<button class="gear-slot filled${b.affinity ? " aff" : ""}" data-act="gear-slot" data-idx="${i}" title="${escapeHtml(eq.name)} · +${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}${b.affinity ? " ⚡" : ""} · clique para trocar ou tirar">
+        <img class="card-sprite" src="${eq.artImage || eq.image}" alt="" draggable="false" /><small>+${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}</small></button>`;
+    }).join("");
+    const nextSlot = slots < 3 ? ` · ${slots === 1 ? "2★" : "4★"} abre +1 slot` : "";
     return `<div class="forge gear-box" role="group" aria-label="Equipamentos">
       <p class="forge-title">🗡 Equipamentos <small>${list.length}/${slots}${nextSlot}${tot.atk ? ` · total +${tot.atk} ATK / +${tot.hp} HP` : ""}${master ? " · Mestre de Armas ×2" : ""}</small></p>
-      ${chips ? `<div class="gear-chips">${chips}</div>` : ""}
-      ${"<span class=\"gear-slot-empty\" aria-hidden=\"true\"></span>".repeat(empty)}
-      ${options}
+      <div class="gear-slots">${boxes}</div>
     </div>`;
+  }
+
+  /** Popup do slot: o que está equipado (tirar) + equipamentos livres (equipar/trocar). */
+  openGearPicker(c, idx) {
+    const app = this.app;
+    const cur = app.gearOf(c.id)[idx] ? this.cardById(app.gearOf(c.id)[idx]) : null;
+    const master = c.effects.some((e) => e.type === "equip_master");
+    const k = master ? 2 : 1;
+    const aff = (eq) => affinityLabel(eq.id, (t) => TYPE_PT[t] || t, (e) => ELEMENT_INFO[e]?.label || e);
+    const free = Object.keys(app.save.collection)
+      .map((id) => this.cardById(id))
+      .filter((eq) => eq?.isGear && app.gearFree(eq.id) > 0)
+      .map((eq) => ({ eq, b: gearBonus(eq, c) }))
+      .sort((x, y) => y.b.atk + y.b.hp - (x.b.atk + x.b.hp));
+    const row = ({ eq, b }, btn) => `<li class="gp-row${b.affinity ? " aff" : ""}">
+        <span class="gp-art"><img class="card-sprite" src="${eq.artImage || eq.image}" alt="" /></span>
+        <span class="gp-main"><b>${escapeHtml(eq.name)}</b><small>+${b.atk * k} ATK / +${b.hp * k} HP${b.affinity ? " · ⚡ afinidade" : ""} · combina com ${escapeHtml(aff(eq))}</small></span>${btn}</li>`;
+    this.gearPick = { monId: c.id, idx };
+    this.$("gear-modal-body").innerHTML = `
+      <h3 id="gear-modal-title">🗡 Slot ${idx + 1} · ${escapeHtml(c.name)}</h3>
+      ${cur ? `<p class="gp-label">Equipado agora</p><ul class="gp-list">${row({ eq: cur, b: gearBonus(cur, c) }, `<button class="btn" data-gp="off">Tirar</button>`)}</ul>` : ""}
+      <p class="gp-label">${cur ? "Trocar por" : "Equipar"}</p>
+      ${free.length ? `<ul class="gp-list">${free.map((x) => row(x, `<button class="btn primary" data-gp="on" data-gear="${x.eq.id}">${cur ? "Trocar" : "Equipar"}</button>`)).join("")}</ul>` : `<p class="muted">Nenhum Equipamento livre. Eles caem dos duelistas (Equip Spells).</p>`}`;
+    app.modals.open(this.$("gear-modal"));
+  }
+
+  gearPickClick(e) {
+    const btn = e.target.closest("[data-gp]");
+    if (!btn || !this.gearPick) return;
+    const c = this.cardById(this.gearPick.monId);
+    const { idx } = this.gearPick;
+    this.app.modals.close(this.$("gear-modal"), { silent: true });
+    if (btn.dataset.gp === "off") return this.doUngear(c, idx);
+    if (this.app.gearOf(c.id)[idx]) this.app.unequipGear(c.id, idx);
+    this.doGear(c, btn.dataset.gear);
   }
 
   /** Inspetor de uma carta de Equipamento: onde está equipada e cópias livres. */
@@ -813,7 +1153,7 @@ export class CollectionView {
   fieldWho(c) {
     const d = FIELD_DEFS[c.id];
     if (!d) return "";
-    return escapeHtml([...d.boost.map((t) => TYPE_PT[t] || t), ...d.elements.map((e) => ELEMENT_INFO[e]?.label || e)].join(", "));
+    return escapeHtml([...d.boost.map((t) => TYPE_PT[t] || t), ...d.elements.map((e) => ELEMENT_INFO[e]?.label || e), ...(d.label ? [d.label] : [])].join(", "));
   }
 
   /** bônus real do campo para um monstro do deck em edição (nível, pureza e efeito) */
@@ -851,13 +1191,24 @@ export class CollectionView {
   fieldForgeHtml(c) {
     const chk = this.app.fieldCheck(c.id);
     const def = FIELD_DEFS[c.id];
-    const btn = chk.next
-      ? `<button class="btn forge-star${chk.ok ? " primary" : ""}" data-act="field-up" ${chk.ok ? "" : "aria-disabled=\"true\""} title="${escapeHtml(chk.ok ? "Consome as cópias livres e o DP" : chk.reason)}">🌍 Subir → Nv${chk.next} <small>(+${Math.round(def.atk * levelMult(chk.next))} · ${chk.copies} cópia${chk.copies > 1 ? "s" : ""} + ${formatNum(chk.dp)} DP)</small></button>`
-      : `<span class="forge-max">Nível máximo</span>`;
-    return `<div class="forge" role="group" aria-label="Oficina do Campo">
-      <p class="forge-title">⚒ Oficina <small>${chk.ok || !chk.next ? "" : escapeHtml(chk.reason)}</small></p>
-      ${btn}
-    </div>`;
+    const cur = this.app.fieldInfo(c.id).level;
+    if (!chk.next) return `<div class="fuse"><div class="fuse-head"><b>🌍 Nível do Campo</b><span class="fuse-arrow"><i class="to">Nv${cur} — máximo</i></span></div></div>`;
+    const qty = this.app.save.collection[c.id] || 0;
+    return this.fuseBox({
+      icon: "🌍",
+      title: "Subir nível do Campo",
+      from: `Nv${cur}`,
+      to: `Nv${chk.next}`,
+      help: `Gasta cópias repetidas e DP. Vale para todas as cópias do Campo.`,
+      reqs: [
+        { name: "Cópias extras", note: `você tem ${qty} no total; a última e a do slot de Campo não contam`, have: chk.have.spare, need: chk.copies },
+        { name: "DP", note: "", have: chk.have.dp, need: chk.dp },
+      ],
+      gain: `Ganha: +${Math.round(def.atk * levelMult(cur))} → <b>+${Math.round(def.atk * levelMult(chk.next))}</b> ATK/HP para quem o Campo beneficia`,
+      chk,
+      act: "field-up",
+      label: `Subir (${chk.copies} cópia${chk.copies > 1 ? "s" : ""} + ${formatNum(chk.dp)} DP)`,
+    });
   }
 
   doFieldUp(c) {
@@ -882,15 +1233,14 @@ export class CollectionView {
   }
 
   closeInspect() {
-    this.modal.classList.add("hidden");
-    this.inspecting = null;
+    this.app.modals.close(this.modal);
   }
 
   /** Chamado quando a coleção muda (booster, estrela, import). */
   refresh(activeTab) {
     // garante que o rascunho não usa cartas que não existem mais (import de save)
     if (this.draft.length === DECK_SIZE || this.draft.some((id) => !this.app.save.collection[id])) {
-      this.draft = [...this.app.save.deck];
+      this.draft = [...(this.app.save.decks?.[this.app.save.activeDeck]?.ids || this.app.save.deck)];
     }
     if (activeTab === "deck") this.renderDeck();
     if (activeTab === "dex") this.renderDex();

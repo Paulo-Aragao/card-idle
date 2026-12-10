@@ -29,10 +29,6 @@ export class BoosterShop {
   }
 
   bind() {
-    this.$("packs").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-buy]");
-      if (btn) this.buy(btn.dataset.buy);
-    });
     this.sealed.addEventListener("click", () => this.tear());
     this.sealed.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -82,48 +78,10 @@ export class BoosterShop {
 
   // ==================== loja ====================
 
-  render() {
-    const save = this.app.save;
-    const sPct = Math.min(100, (save.pity.super / PITY_RULES.super) * 100);
-    const lPct = Math.min(100, (save.pity.legend / PITY_RULES.legend) * 100);
-    this.$("pity").innerHTML = `
-      <div class="pity-meter" title="A cada ${PITY_RULES.super} pacotes sem Super Rara, a próxima vem garantida">
-        <span>Super Rara garantida em <b>${Math.max(1, PITY_RULES.super - save.pity.super)}</b> pacote(s)</span>
-        <div class="pity-bar"><i class="r-super" style="width:${sPct}%"></i></div>
-      </div>
-      <div class="pity-meter" title="A cada ${PITY_RULES.legend} pacotes sem Ultra Rara (ou Secreta), a próxima vem garantida">
-        <span>Ultra Rara garantida em <b>${Math.max(1, PITY_RULES.legend - save.pity.legend)}</b> pacote(s)</span>
-        <div class="pity-bar"><i class="r-legend" style="width:${lPct}%"></i></div>
-      </div>`;
+  /** A loja de boosters saiu do jogo (as cartas vêm dos duelistas); o Teatro segue para os boosters grátis dos Troféus. */
+  render() {}
 
-    this.$("packs").innerHTML = BOOSTER_PACKS.map((p) => {
-      const total = RARITY_ORDER.reduce((a, r) => a + p.weights[r], 0);
-      const pct = (r) => {
-        const v = ((p.weights[r] || 0) / total) * 100;
-        return v >= 1 ? `${Math.round(v)}%` : `${v.toFixed(1).replace(".", ",")}%`;
-      };
-      const odds = RARITY_ORDER.filter((r) => p.weights[r] > 0)
-        .map((r) => `<span class="odd">${rarityIcon(r, RARITY[r].label)} ${pct(r)}</span>`)
-        .join("");
-      const can = save.dp >= p.cost;
-      return `
-        <article class="pack tier-${p.tier}">
-          <div class="pack-art" aria-hidden="true">${p.icon}</div>
-          <div class="pack-name">${escapeHtml(p.name)}</div>
-          <p class="pack-desc">${escapeHtml(p.desc)}</p>
-          <div class="pack-odds" title="Chance por carta">${odds}</div>
-          <button class="btn ${can ? "primary" : ""}" data-buy="${p.id}" ${can ? "" : "disabled"}>
-            Abrir por ${formatNum(p.cost)} DP
-          </button>
-        </article>`;
-    }).join("");
-    this.updateDot();
-  }
-
-  updateDot() {
-    const cheapest = Math.min(...BOOSTER_PACKS.map((p) => p.cost));
-    this.$("shop-dot").classList.toggle("hidden", this.app.save.dp < cheapest);
-  }
+  updateDot() {}
 
   buy(packId, again = false) {
     if (this.busy) return;
@@ -187,8 +145,7 @@ export class BoosterShop {
     this.$("btn-open-again").classList.toggle("hidden", state !== "done");
     const again = this.$("btn-open-again");
     if (this.current) {
-      again.disabled = this.app.save.dp < this.current.pack.cost;
-      again.textContent = `Abrir outro (${formatNum(this.current.pack.cost)} DP)`;
+      again.classList.add("hidden"); // sem loja: não há "abrir outro" pago
     }
   }
 
@@ -238,7 +195,7 @@ export class BoosterShop {
 
   inspectSlot(slot) {
     const card = this.current?.results[Number(slot.dataset.index)]?.card;
-    if (card) this.app.collection.inspect(card.id, { reveal: true });
+    if (card) this.app.collection.inspect(card.id, { reveal: true, mode: "view" });
   }
 
   /** Pula tudo: pacote some, cartas aparecem já viradas, um único estouro pela melhor raridade. */

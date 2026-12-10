@@ -1,5 +1,5 @@
 /**
- * Valida js/achievementsData.js: todo id de carta existe em cards.json, ids únicos, packs válidos,
+ * Valida js/achievementsData.js: todo id de carta existe em data/cards.json, ids únicos, packs válidos,
  * isComplete/progressOf com coleções fictícias e sanitização do save. node sim/achievements_check.mjs
  */
 import { loadDb } from "./lib/load.mjs";

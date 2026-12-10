@@ -20,10 +20,13 @@ from custom_art import gba15, write_sheet
 
 ROOT = Path(__file__).resolve().parent
 ICONS = ROOT / "ui" / "icons"
-SRC = (ROOT / "js" / "fieldsData.js").read_text(encoding="utf8")
-
-PAT = re.compile(r'"(\d{3})":\s*([TE])\("\1",\s*"([^"]+)",\s*"([^"]+)",\s*"(#[0-9a-fA-F]{6})",\s*"(\w+)"\)')
-FIELDS = [dict(id=m[0], kind="type" if m[1] == "T" else "element", key=m[2], name=m[3], color=m[4], scene=m[5]) for m in PAT.findall(SRC)]
+DEFS = json.loads((ROOT / "data" / "fields.json").read_text(encoding="utf8"))["defs"]
+# campos gerados (1 por Tipo / Atributo): vêm de data/fields.json; os clássicos do GBA já têm folha própria
+FIELDS = [
+    dict(id=d["id"], kind=d["kind"], key=(d["boost"] or d["elements"])[0], name=d["name"], color=d["color"], scene=d["scene"])
+    for d in DEFS.values()
+    if d["kind"] in ("type", "element")
+]
 
 
 def hex2rgb(h):
@@ -133,14 +136,14 @@ def upsert_card(cards, field):
 
 
 def main():
-    db_path = ROOT / "cards.json"
+    db_path = ROOT / "data" / "cards.json"
     db = json.loads(db_path.read_text(encoding="utf8"))
     for f in FIELDS:
         write_sheet(draw(f), int(f["id"]))
         upsert_card(db["cards"], f)
     db["cards"].sort(key=lambda c: c["tsc_number"])
     db_path.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf8")
-    print(f"{len(FIELDS)} campos -> cards/NNN.png + cards.json. Rode `python build_art.py`.")
+    print(f"{len(FIELDS)} campos -> cards/NNN.png + data/cards.json. Rode `python build_art.py`.")
 
 
 if __name__ == "__main__":

@@ -387,7 +387,7 @@ def main() -> None:
         "--json-out",
         type=Path,
         default=None,
-        help="Output path for the generated JSON file (default: <input-dir>/cards.json).",
+        help="Output path for the generated JSON file (default: <input-dir>/data/cards.json).",
     )
     parser.add_argument(
         "--scale",
@@ -417,7 +417,7 @@ def main() -> None:
 
     base_dir = args.input_dir.resolve()
     output_dir = (args.output_dir or (base_dir / "cards")).resolve()
-    json_path = (args.json_out or (base_dir / "cards.json")).resolve()
+    json_path = (args.json_out or (base_dir / "data" / "cards.json")).resolve()
 
     if not args.json_only:
         slice_sprite_sheets(base_dir=base_dir, output_dir=output_dir, scale=args.scale)

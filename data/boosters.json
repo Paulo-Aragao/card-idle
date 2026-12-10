@@ -1,0 +1,59 @@
+{
+ "packs": [
+  {
+   "id": "starter_pack",
+   "name": "Cidade das Batalhas",
+   "tier": 1,
+   "icon": "📦",
+   "cost": 60,
+   "cardsPerPack": 5,
+   "weights": {
+    "common": 70,
+    "rare": 24,
+    "super": 5,
+    "legend": 1,
+    "secret": 0
+   },
+   "guarantee": "rare",
+   "desc": "5 cartas de todo o acervo. Uma Rara ou melhor garantida."
+  },
+  {
+   "id": "duelist_pack",
+   "name": "Duelista Veterano",
+   "tier": 2,
+   "icon": "🔥",
+   "cost": 150,
+   "cardsPerPack": 5,
+   "weights": {
+    "common": 46,
+    "rare": 38,
+    "super": 13,
+    "legend": 3,
+    "secret": 0.15
+   },
+   "guarantee": "super",
+   "desc": "Mais monstros fortes. Uma Super Rara ou melhor garantida."
+  },
+  {
+   "id": "legend_pack",
+   "name": "Cartas Sagradas",
+   "tier": 3,
+   "icon": "👑",
+   "cost": 360,
+   "cardsPerPack": 5,
+   "weights": {
+    "common": 20,
+    "rare": 42,
+    "super": 28,
+    "legend": 10,
+    "secret": 1.2
+   },
+   "guarantee": "legend",
+   "desc": "Elite do acervo. Uma Ultra Rara garantida e a melhor chance de Secreta."
+  }
+ ],
+ "pity": {
+  "super": 8,
+  "legend": 25
+ }
+}

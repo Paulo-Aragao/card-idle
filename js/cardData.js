@@ -1,29 +1,21 @@
 /**
- * Carregamento e normalização das 900 cartas de cards.json,
+ * Carregamento e normalização das 900 cartas de data/cards.json,
  * sistema elemental, gerador de deck inicial, boosters e ondas de duelistas.
  */
 
+import { DATA } from "./dataStore.js";
 import { getCardEffects } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
-import { maxCopies, registerSpellIds, starMultiplier } from "./rulesData.js";
+import { maxCopies, deckBlock, assignDeckStars, registerCardGroups, registerSpellIds, starMultiplier } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
 import { isGearId, autoGear, gearTotal } from "./gearData.js";
 import { BASE_DUELISTS, challengeConfig, challengeInfo, legacyWaveToKey } from "./duelistsData.js";
 
-export const ELEMENT_INFO = {
-  Fire: { key: "Fire", label: "Fogo", icon: "🔥", img: "ui/icons/attr-fire.png", css: "el-fire" },
-  Wind: { key: "Wind", label: "Vento", icon: "🌪️", img: "ui/icons/attr-wind.png", css: "el-wind" },
-  Earth: { key: "Earth", label: "Terra", icon: "🪨", img: "ui/icons/attr-earth.png", css: "el-earth" },
-  Thunder: { key: "Thunder", label: "Trovão", icon: "⚡", img: "ui/icons/attr-thunder.png", css: "el-thunder" },
-  Water: { key: "Water", label: "Água", icon: "💧", img: "ui/icons/attr-water.png", css: "el-water" },
-  Light: { key: "Light", label: "Luz", icon: "☀️", img: "ui/icons/attr-light.png", css: "el-light" },
-  Dark: { key: "Dark", label: "Trevas", icon: "🌑", img: "ui/icons/attr-dark.png", css: "el-dark" },
-  // só magias/armadilhas (monstro nunca é Neutro)
-  Neutral: { key: "Neutral", label: "Neutro", icon: "✨", img: "ui/icons/attr-spell.png", css: "el-neutral" },
-};
+/** Elementos (rótulo, ícone, css): `data/taxonomy.json` → elements. */
+export const ELEMENT_INFO = DATA.taxonomy.elements;
 
 /** Luz × Trevas: opostos sem ciclo. No confronto direto, quem tem mais ATK ataca primeiro. */
-export const ELEMENT_OPPOSED = { Light: "Dark", Dark: "Light" };
+export const ELEMENT_OPPOSED = DATA.taxonomy.elementOpposed;
 export function isOpposed(a, b) {
   return Boolean(a && ELEMENT_OPPOSED[a] === b);
 }
@@ -48,97 +40,29 @@ export function categoryIcon(card) {
 }
 
 // Ciclo elemental: Fogo > Vento > Terra > Trovão > Água > Fogo
-export const ELEMENT_BEATS = {
-  Fire: "Wind",
-  Wind: "Earth",
-  Earth: "Thunder",
-  Thunder: "Water",
-  Water: "Fire",
-};
+export const ELEMENT_BEATS = DATA.taxonomy.elementBeats;
 
-export const TYPE_PT = {
-  Dragon: "Dragão",
-  Spellcaster: "Mago",
-  Warrior: "Guerreiro",
-  Fiend: "Demônio",
-  Zombie: "Zumbi",
-  Machine: "Máquina",
-  Aqua: "Aqua",
-  Pyro: "Piro",
-  Rock: "Rocha",
-  "Winged Beast": "Besta Alada",
-  Plant: "Planta",
-  Insect: "Inseto",
-  Thunder: "Trovão",
-  Dinosaur: "Dinossauro",
-  Beast: "Besta",
-  "Beast-Warrior": "Besta-Guerreira",
-  Fairy: "Fada",
-  Fish: "Peixe",
-  "Sea Serpent": "Serpente Marinha",
-  Reptile: "Réptil",
-  "Divine-Beast": "Divino",
-};
+/** Tipos de monstro em português (raça do TCG → rótulo). */
+export const TYPE_PT = DATA.taxonomy.typesPt;
 
 /**
  * Raridades: derivadas do poder (ATK + HP) e do tipo de carta.
  * weight = peso relativo no sorteio "normal" de um slot de booster.
  */
 /** `value`: preço sugerido (DP) ao anunciar no mercado. */
-export const RARITY = {
-  // cores = ícones N (cinza) / R (azul) / SR (dourado-laranja) / UR (azul + roxo) / SEC (prisma)
-  common: { key: "common", label: "Comum", short: "N", order: 0, value: 15, color: "#a8a8b0" },
-  rare: { key: "rare", label: "Rara", short: "R", order: 1, value: 40, color: "#2f8cff" },
-  super: { key: "super", label: "Super Rara", short: "SR", order: 2, value: 120, color: "#ffa21a" },
-  legend: { key: "legend", label: "Ultra Rara", short: "UR", order: 3, value: 400, color: "#b452f0" },
-  secret: { key: "secret", label: "Secreta", short: "SEC", order: 4, value: 1500, color: "#ff5ab4" },
-};
-export const RARITY_ORDER = ["common", "rare", "super", "legend", "secret"];
+export const RARITY = DATA.taxonomy.rarity;
+export const RARITY_ORDER = DATA.taxonomy.rarityOrder;
 /** SEC: monstros de ATK 4000+ (Deuses Egípcios e fusões extremas). */
-export const SECRET_ATK = 4000;
+export const SECRET_ATK = DATA.taxonomy.secretAtk;
 
 /**
  * Boosters: cada slot sorteia uma raridade pelos pesos e depois uma carta dessa raridade.
  * O último slot respeita `guarantee` (raridade mínima). A garantia "pity" é global (save.pity).
  */
-export const BOOSTER_PACKS = [
-  {
-    id: "starter_pack",
-    name: "Cidade das Batalhas",
-    tier: 1,
-    icon: "📦",
-    cost: 60,
-    cardsPerPack: 5,
-    weights: { common: 70, rare: 24, super: 5, legend: 1, secret: 0 },
-    guarantee: "rare",
-    desc: "5 cartas de todo o acervo. Uma Rara ou melhor garantida.",
-  },
-  {
-    id: "duelist_pack",
-    name: "Duelista Veterano",
-    tier: 2,
-    icon: "🔥",
-    cost: 150,
-    cardsPerPack: 5,
-    weights: { common: 46, rare: 38, super: 13, legend: 3, secret: 0.15 },
-    guarantee: "super",
-    desc: "Mais monstros fortes. Uma Super Rara ou melhor garantida.",
-  },
-  {
-    id: "legend_pack",
-    name: "Cartas Sagradas",
-    tier: 3,
-    icon: "👑",
-    cost: 360,
-    cardsPerPack: 5,
-    weights: { common: 20, rare: 42, super: 28, legend: 10, secret: 1.2 },
-    guarantee: "legend",
-    desc: "Elite do acervo. Uma Ultra Rara garantida e a melhor chance de Secreta.",
-  },
-];
+export const BOOSTER_PACKS = DATA.boosters.packs;
 
 /** Garantia acumulada entre pacotes: a cada N pacotes sem a raridade, ela vem com certeza. */
-export const PITY_RULES = { super: 8, legend: 25 };
+export const PITY_RULES = DATA.boosters.pity;
 
 /** Duelistas, níveis e curva de dificuldade: fonte única em duelistsData.js. */
 export const CAMPAIGN_LENGTH = BASE_DUELISTS.length;
@@ -302,7 +226,7 @@ function classifySpellOrTrap(id, name, rawCat) {
   // 6. Magias de Campo (#330-#335 e #935+): não entram no deck; ficam no slot de Campo e já começam ativas.
   const field = FIELD_SPELLS[String(num).padStart(3, "0")];
   if (field) {
-    const boostPt = [...field.boost.map((t) => TYPE_PT[t] || t), ...field.elements.map((e) => ELEMENT_INFO[e]?.label || e)].join(", ");
+    const boostPt = [...field.boost.map((t) => TYPE_PT[t] || t), ...field.elements.map((e) => ELEMENT_INFO[e]?.label || e), ...(field.label ? [field.label] : [])].join(", ");
     const weakPt = (field.weaken || []).map((t) => TYPE_PT[t] || t).join(", ");
     return {
       kind: "field",
@@ -432,35 +356,7 @@ function classifySpellOrTrap(id, name, rawCat) {
 }
 
 // cartas personalizadas (fora das 900 do GBA) com raridade escolhida à mão
-const RARITY_OVERRIDE = {
-  // campos novos: de Tipo = SR, de Atributo = SR (os clássicos seguem Raros)
-  ...Object.fromEntries(NEW_FIELD_IDS.map((id) => [id, "super"])),
-  "901": "legend", // Dogmatika Ecclesia
-  "902": "legend", // Mirror Force
-  "903": "secret", // Black Luster Soldier - Envoy of the Beginning
-  "904": "secret", // Chaos Emperor Dragon - Envoy of the End
-  "905": "legend", // Elemental HERO Flame Wingman
-  "906": "super", // Cyber Dragon
-  "908": "legend", // Stardust Dragon
-  "909": "legend", // Red Dragon Archfiend
-  "910": "legend", // Number 39: Utopia
-  "911": "legend", // Galaxy-Eyes Photon Dragon
-  "913": "secret", // Raidraptor - Ultimate Falcon
-  "915": "legend", // Elemental HERO Divine Neos
-  "924": "super", // Crystal Beast Sapphire Pegasus
-  "925": "legend", // Crystal Beast Rainbow Dragon
-  "933": "secret", // Valkyrie Sigrun (a mais forte das Valquírias)
-  "962": "rare", // Rescue-ACE Air Lifter
-  "963": "legend", // Rescue-ACE Arbitrator
-  "964": "super", // Rescue-ACE Fire Attacker
-  "965": "super", // Rescue-ACE Fire Engine
-  "966": "common", // Rescue-ACE Hydrant
-  "967": "rare", // Rescue-ACE Impulse
-  "968": "rare", // Rescue-ACE Monitor
-  "969": "legend", // Rescue-ACE Preventer
-  "970": "rare", // Rescue-ACE Quick Attacker
-  "971": "legend", // Rescue-ACE Turbulence
-};
+const RARITY_OVERRIDE = DATA.taxonomy.rarityOverride;
 
 function computeRarity(card) {
   if (RARITY_OVERRIDE[card.id]) return RARITY_OVERRIDE[card.id];
@@ -477,10 +373,35 @@ function computeRarity(card) {
   return RARITY_ORDER[Math.min(3, tier)];
 }
 
+/**
+ * Decks por desafio e tabelas de drop: `data/duelists.json` (editado em dev-tools/; gerado por
+ * dev-tools/generate_duelists.mjs). Arquivo ausente = decks gerados e nenhum drop.
+ *   decks: { "slug:nível": { deck: [30 ids], field: id|null } }   drops: { "slug:nível"|"inf": [{ id, p }] }  (p = % por vitória)
+ */
+let DUELIST_DATA = { decks: {}, drops: {} };
+export const setDuelistData = (data) => { DUELIST_DATA = { decks: data?.decks || {}, drops: data?.drops || {} }; };
+export const getDuelistData = () => DUELIST_DATA;
+
+/** Tabela de drop [{ id, p }] do desafio (`inf:N` usa a tabela do Torneio Infinito). */
+export function getDropTable(key) {
+  return DUELIST_DATA.drops[String(key).startsWith("inf:") ? "inf" : key] || [];
+}
+
+/** Sorteia os drops de uma vitória: cada linha da tabela rola sozinha (`p` em %). */
+export function rollDrops(key, rng = Math.random) {
+  return getDropTable(key).filter((d) => rng() * 100 < d.p).map((d) => d.id);
+}
+
 export async function loadCardDatabase() {
-  const response = await fetch("./cards.json");
+  try {
+    const dr = await fetch("./data/duelists.json");
+    if (dr.ok) setDuelistData(await dr.json());
+  } catch {
+    /* sem arquivo: decks gerados e sem drops */
+  }
+  const response = await fetch("./data/cards.json");
   if (!response.ok) {
-    throw new Error(`Falha ao carregar cards.json (HTTP ${response.status})`);
+    throw new Error(`Falha ao carregar data/cards.json (HTTP ${response.status})`);
   }
   const raw = await response.json();
   const list = [];
@@ -555,6 +476,7 @@ export async function loadCardDatabase() {
   }
 
   // regra do jogo: cada Magia só 1 cópia por deck (rulesData.maxCopies)
+  registerCardGroups(list);
   registerSpellIds(list.filter((c) => c.category === "Magic").map((c) => c.id));
   return { list, byId, metadata: raw.metadata };
 }
@@ -680,7 +602,7 @@ export function getWaveConfig(challenge, cardList) {
   const counts = new Map();
   const push = (id) => {
     const cur = counts.get(id) || 0;
-    if (!byId.get(id) || byId.get(id).offDeck || cur >= maxCopies(id) || deck.length >= 30) return false;
+    if (!byId.get(id) || byId.get(id).offDeck || deckBlock(deck, id) || deck.length >= 30) return false;
     deck.push(id);
     counts.set(id, cur + 1);
     return true;
@@ -703,6 +625,14 @@ export function getWaveConfig(challenge, cardList) {
   tryAdd(traps, 30);
   tryAdd(tierMonsters, 30);
 
+  // deck editado em data/duelists.json substitui o gerado (a força do desafio segue em statBonus)
+  const ov = DUELIST_DATA.decks[cfg.key];
+  const ovDeck = (ov?.deck || []).filter((id) => byId.get(id) && !byId.get(id).offDeck);
+  if (ovDeck.length === 30) {
+    deck.length = 0;
+    deck.push(...ovDeck);
+  }
+
   // Campo: o clássico do duelista; sem campo próprio, a partir do Nv2 o clássico que mais combina.
   // A IA usa só os 6 campos clássicos; o nível sobe com o nível do duelista.
   const fields = cardList.filter((c) => c.isField && FIELD_DEFS[c.id]?.kind === "classic");
@@ -711,6 +641,8 @@ export function getWaveConfig(challenge, cardList) {
     const best = bestFieldFor(deck.map((id) => byId.get(id)), fields);
     if (best && best.score >= 6) fieldId = best.card.id;
   }
+
+  if (ov && ov.field !== undefined && (ov.field === null || byId.get(ov.field)?.isField)) fieldId = ov.field;
 
   // Relíquias do rival: as preferidas do duelista primeiro, o resto sorteado
   const relics = [];
@@ -765,11 +697,13 @@ export function deckPowerDetail(cardIds, cardDb, opts = {}) {
   let atk = 0;
   let hp = 0;
   let monsters = 0;
+  const queue = assignDeckStars(cardIds, stars);
   for (const id of cardIds || []) {
+    const lv = queue[id].shift() || 1;
     const c = byId.get(id);
     if (!c?.isMonster) continue;
     monsters++;
-    const mult = starMultiplier(stars[id] || 1);
+    const mult = starMultiplier(lv);
     const g = gear[id]?.length ? gearTotal(gear[id].filter((e) => byId.get(e)?.isGear), c, byId) : { atk: 0, hp: 0 };
     atk += Math.round(c.atk * mult) + g.atk + bonusAtk;
     hp += Math.round(c.hp * mult) + g.hp + bonusHp;

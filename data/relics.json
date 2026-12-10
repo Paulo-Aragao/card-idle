@@ -1,0 +1,134 @@
+{
+ "order": [
+  "puzzle",
+  "eye",
+  "ring",
+  "rod",
+  "scale",
+  "key",
+  "necklace"
+ ],
+ "maxLevel": 3,
+ "rewards": {
+  "maximillion-pegasus:1": "eye",
+  "seto-kaiba:1": "scale",
+  "yami-yugi:1": "puzzle",
+  "marik-ishtar:1": "rod",
+  "seto-kaiba:3": "ring",
+  "yami-yugi:4": "key",
+  "marik-ishtar:5": "necklace"
+ },
+ "slotKeys": [
+  "maximillion-pegasus:1",
+  "marik-ishtar:1",
+  "marik-ishtar:5"
+ ],
+ "slotLabels": [
+  "Vença Maximillion Pegasus (Nv 1)",
+  "Vença Marik Ishtar (Nv 1)",
+  "Vença Marik Ishtar no Nv 5"
+ ],
+ "upgrade": {
+  "2": {
+   "fragments": 5,
+   "dp": 600
+  },
+  "3": {
+   "fragments": 12,
+   "dp": 1600
+  }
+ },
+ "relics": {
+  "puzzle": {
+   "id": "puzzle",
+   "name": "Enigma do Milênio",
+   "icon": "🔺",
+   "color": "#ffcf4a",
+   "values": [
+    60,
+    80,
+    100
+   ],
+   "combo": "Decks arco-íris (contrário da sinergia de tipo).",
+   "source": "Vença Yami Yugi (Nv 1) pela 1ª vez."
+  },
+  "eye": {
+   "id": "eye",
+   "name": "Olho do Milênio",
+   "icon": "👁️",
+   "color": "#e8c25a",
+   "values": [
+    1,
+    2,
+    3
+   ],
+   "combo": "Decks frágeis e de poucos monstros.",
+   "source": "Vença Maximillion Pegasus (Nv 1) pela 1ª vez."
+  },
+  "ring": {
+   "id": "ring",
+   "name": "Anel do Milênio",
+   "icon": "⭕",
+   "color": "#c0a060",
+   "values": [
+    7,
+    11,
+    15
+   ],
+   "combo": "Perfurante, Toque Mortífero, caçadores de chefes.",
+   "source": "Vença Seto Kaiba no Nv 3."
+  },
+  "rod": {
+   "id": "rod",
+   "name": "Cetro do Milênio",
+   "icon": "🪄",
+   "color": "#f0a03c",
+   "values": [
+    10,
+    14,
+    18
+   ],
+   "combo": "Sobrevida, Fúria e monstros de HP alto.",
+   "source": "Vença Marik Ishtar (Nv 1) pela 1ª vez."
+  },
+  "scale": {
+   "id": "scale",
+   "name": "Balança do Milênio",
+   "icon": "⚖️",
+   "color": "#7fd0ff",
+   "values": [
+    100,
+    150,
+    200
+   ],
+   "combo": "Recuperar duelos difíceis (anti-snowball).",
+   "source": "Vença Seto Kaiba (Nv 1) pela 1ª vez."
+  },
+  "key": {
+   "id": "key",
+   "name": "Chave do Milênio",
+   "icon": "🗝️",
+   "color": "#d8b860",
+   "values": [
+    100,
+    150,
+    200
+   ],
+   "combo": "Perfurante, Ataque Direto, Pot of Greed.",
+   "source": "Vença Yami Yugi no Nv 4."
+  },
+  "necklace": {
+   "id": "necklace",
+   "name": "Colar do Milênio",
+   "icon": "📿",
+   "color": "#b0e0a0",
+   "values": [
+    4,
+    6,
+    8
+   ],
+   "combo": "Decks de elementos mistos.",
+   "source": "Vença Marik Ishtar no Nv 5."
+  }
+ }
+}

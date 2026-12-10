@@ -1,0 +1,69 @@
+// CARD_EFFECTS
+  "901": [{ type: "sturdy" }, { type: "recruit", monsterType: "Spellcaster" }], // Dogmatika Ecclesia (carta personalizada)
+  "903": [{ type: "piercing", value: 2 }], // Black Luster Soldier - Envoy of the Beginning
+  "904": [{ type: "deathtouch" }], // Chaos Emperor Dragon - Envoy of the End
+  "905": [{ type: "piercing", value: 1 }], // Elemental HERO Flame Wingman
+  "906": [{ type: "recruit", monsterType: "Machine" }], // Cyber Dragon
+  "907": [{ type: "piercing", value: 2 }], // Cyber End Dragon
+  "908": [{ type: "spellproof" }, { type: "sturdy" }], // Stardust Dragon
+  "909": [{ type: "fury", value: 300, trigger: "kill" }], // Red Dragon Archfiend
+  "910": [{ type: "sturdy" }], // Number 39: Utopia
+  "911": [{ type: "dragon_slayer", value: 400 }], // Galaxy-Eyes Photon Dragon
+  "913": [{ type: "negate_traps" }, { type: "spellproof" }], // Raidraptor - Ultimate Falcon
+  "915": [{ type: "grave_power", value: 200, filterType: "Warrior" }], // Elemental HERO Divine Neos
+  "916": [{ type: "piercing", value: 2 }], // Rainbow Neos
+  "917": [{ type: "grave_power", value: 200 }], // Rainbow Dragon
+  "918": [{ type: "recruit", monsterType: "Beast" }], // Crystal Beast Ruby Carbuncle
+  "919": [{ type: "direct_strike" }], // Crystal Beast Amethyst Cat
+  "920": [{ type: "sturdy" }], // Crystal Beast Emerald Tortoise
+  "921": [{ type: "fury", value: 200, trigger: "turn" }], // Crystal Beast Topaz Tiger
+  "922": [{ type: "reflect", value: 50 }], // Crystal Beast Amber Mammoth
+  "923": [{ type: "aura", targetElement: "Wind", atk: 200, hp: 100 }], // Crystal Beast Cobalt Eagle
+  "924": [{ type: "recruit", monsterType: "Beast" }, { type: "sturdy" }], // Crystal Beast Sapphire Pegasus
+  "925": [{ type: "spellproof" }, { type: "grave_power", value: 150, filterType: "Beast" }], // Crystal Beast Rainbow Dragon
+  "926": [{ type: "deathtouch" }], // Valkyrie Erste
+  "927": [{ type: "piercing", value: 1 }], // Valkyrie Zweite
+  "928": [{ type: "grave_power", value: 200, filterType: "Fairy" }], // Valkyrie Dritte
+  "929": [{ type: "lifesteal", value: 50 }], // Valkyrie Vierte
+  "930": [{ type: "aura", targetType: "Fairy", atk: 200, hp: 0 }], // Valkyrie Funfte
+  "931": [{ type: "sturdy" }], // Valkyrie Sechste
+  "932": [{ type: "sturdy" }, { type: "fury", value: 200, trigger: "kill" }], // Valkyrie Brunhilde
+  "933": [{ type: "aura", targetType: "Fairy", atk: 300, hp: 200 }, { type: "recruit", monsterType: "Fairy" }], // Valkyrie Sigrun
+  "934": [{ type: "reflect", value: 50 }], // Valkyrie Erda
+  "962": [{ type: "rescue" }], // Rescue-ACE Air Lifter
+  "963": [{ type: "rescue" }], // Rescue-ACE Arbitrator
+  "964": [{ type: "rescue" }], // Rescue-ACE Fire Attacker
+  "965": [{ type: "rescue" }], // Rescue-ACE Fire Engine
+  "966": [{ type: "rescue" }], // Rescue-ACE Hydrant
+  "967": [{ type: "rescue" }], // Rescue-ACE Impulse
+  "968": [{ type: "rescue" }], // Rescue-ACE Monitor
+  "969": [{ type: "rescue" }, { type: "sturdy" }], // Rescue-ACE Preventer
+  "970": [{ type: "rescue" }, { type: "first_strike" }], // Rescue-ACE Quick Attacker
+  "971": [{ type: "rescue" }, { type: "sturdy" }], // Rescue-ACE Turbulence
+
+// RARITY_OVERRIDE
+  "901": "legend", // Dogmatika Ecclesia
+  "902": "legend", // Mirror Force
+  "903": "secret", // Black Luster Soldier - Envoy of the Beginning
+  "904": "secret", // Chaos Emperor Dragon - Envoy of the End
+  "905": "legend", // Elemental HERO Flame Wingman
+  "906": "super", // Cyber Dragon
+  "908": "legend", // Stardust Dragon
+  "909": "legend", // Red Dragon Archfiend
+  "910": "legend", // Number 39: Utopia
+  "911": "legend", // Galaxy-Eyes Photon Dragon
+  "913": "secret", // Raidraptor - Ultimate Falcon
+  "915": "legend", // Elemental HERO Divine Neos
+  "924": "super", // Crystal Beast Sapphire Pegasus
+  "925": "legend", // Crystal Beast Rainbow Dragon
+  "933": "secret", // Valkyrie Sigrun (a mais forte das Valquírias)
+  "962": "rare", // Rescue-ACE Air Lifter
+  "963": "legend", // Rescue-ACE Arbitrator
+  "964": "super", // Rescue-ACE Fire Attacker
+  "965": "super", // Rescue-ACE Fire Engine
+  "966": "common", // Rescue-ACE Hydrant
+  "967": "rare", // Rescue-ACE Impulse
+  "968": "rare", // Rescue-ACE Monitor
+  "969": "legend", // Rescue-ACE Preventer
+  "970": "rare", // Rescue-ACE Quick Attacker
+  "971": "legend", // Rescue-ACE Turbulence

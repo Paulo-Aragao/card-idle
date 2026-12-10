@@ -136,7 +136,7 @@ export class ArenaView {
       })
       .join("");
     const gearBadge = mon.gear?.length ? `<span class="unit-gear" title="Equipamentos: ${mon.gear.map((id) => this.engine?.cardDb?.byId.get(id)?.name || id).join(", ")} (+${mon.gearAtk} ATK / +${mon.gearHp} HP)">🗡${mon.gear.length > 1 ? mon.gear.length : ""}</span>` : "";
-    const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="★${mon.star}: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star}</span>` : "";
+    const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="${mon.star - 1}★: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star - 1}</span>` : "";
     el.innerHTML = `
       <div class="unit-frame rf rar-${card.rarity}">
         <img class="card-sprite" src="${card.image}" alt="" draggable="false" />
@@ -1461,11 +1461,16 @@ export class ArenaView {
         sound.playHit(2);
       }, won ? 440 : 310);
     }, 250);
+    const dropsHtml = ev.drops?.length
+      ? `<div class="banner-drops" aria-label="Cartas obtidas">${ev.drops
+          .map((c) => `<span class="drop-chip rar-${c.rarity}" title="${escapeHtml(c.name)}"><img src="${c.artImage || c.image}" alt="" />${c.isNew ? "<b>NOVA</b>" : ""}</span>`)
+          .join("")}</div>`
+      : "";
     later(() => {
       this.banner.innerHTML = `
         <div class="banner-title ${won ? "win" : "lose"}">${won ? "Vitória!" : "Derrota"}</div>
         <div class="banner-sub">${won ? `${escapeHtml(d ? `${d.name} (${d.label})` : "Duelo")} vencido em ${ev.turns} turnos` : "Melhore o deck ou troque de oponente"}</div>
-        <div class="banner-reward${ev.earnedDp < 0 ? " loss" : ""}">${ev.earnedDp < 0 ? "−" : "+"}${Math.abs(ev.earnedDp)} DP</div>`;
+        <div class="banner-reward${ev.earnedDp < 0 ? " loss" : ""}">${ev.earnedDp < 0 ? "−" : "+"}${Math.abs(ev.earnedDp)} DP</div>${dropsHtml}`;
       this.banner.classList.add("banner-end");
       this.banner.classList.remove("hidden");
       this.backdrop.settleEnd(500);

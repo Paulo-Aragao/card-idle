@@ -1,7 +1,7 @@
 /**
  * SISTEMA DE EFEITOS BASE (KEYWORDS)
  * ----------------------------------------------------------------------------
- * Edite o objeto CARD_EFFECTS abaixo para adicionar ou trocar efeitos em
+ * Edite `data/effects.json` ({ "114": [{ "type": "piercing", "value": 1 }] }) para adicionar ou trocar efeitos em
  * qualquer uma das 900 cartas (usando o tsc_id de 3 dígitos, ex.: "001".."900").
  *
  * FORMATOS DISPONÍVEIS:
@@ -23,6 +23,8 @@
  *   { type: "dragon_slayer", value: 600 }           // 🐉 +ATK por Dragão inimigo (campo + GY)
  *   { type: "equip_master" }                        // ⚔️ Dobra bônus de Equipamentos acoplados
  */
+
+import { DATA } from "./dataStore.js";
 
 const TYPE_LABELS_PT = {
   Dragon: "Dragão",
@@ -227,166 +229,10 @@ export const KEYWORD_META = {
 };
 
 // ============================================================================
-// MAPA DE CARTAS COM EFEITOS (PARA TESTE — FÁCIL DE CUSTOMIZAR!)
+// MAPA DE CARTAS COM EFEITOS: editar `data/effects.json`
 // ============================================================================
-export const CARD_EFFECTS = {
-  // 🗡️ PERFURANTE X
-  "877": [{ type: "piercing", value: 1 }], // Exarion Universe
-  "871": [{ type: "piercing", value: 1 }], // Des Volstgalph
-  "114": [{ type: "piercing", value: 1 }], // White Magical Hat
-  "774": [{ type: "piercing", value: 1 }], // Drill Bug
-  "562": [{ type: "piercing", value: 3 }], // Needle Worm
-  "380": [{ type: "piercing", value: 2 }], // Blue-Eyes Ultimate Dragon
-  "866": [{ type: "piercing", value: 2 }], // Blue-Eyes Ultimate Dragon (alt)
-  "832": [{ type: "piercing", value: 2 }, { type: "spellproof" }], // Obelisk the Tormentor
-  "890": [{ type: "piercing", value: 2 }, { type: "dragon_slayer", value: 400 }], // Dragon Master Knight
-
-  // ☠️ TOQUE MORTÍFERO
-  "501": [{ type: "deathtouch" }], // Man-Eater Bug
-  "256": [{ type: "deathtouch" }], // D.D. Warrior
-  "393": [{ type: "deathtouch" }], // Zone Eater
-  "394": [{ type: "deathtouch" }], // Steel Scorpion
-  "399": [{ type: "deathtouch" }], // Swordsman from a Distant Land
-  "410": [{ type: "deathtouch" }], // Karakuri Spider
-  "120": [{ type: "deathtouch" }], // Dream Clown
-  "736": [{ type: "deathtouch" }], // Blast Sphere
-
-  // 🛡️ SOBREVIDA (FIRMEZA — 1 HP)
-  "058": [{ type: "sturdy" }], // Kuriboh
-  "901": [{ type: "sturdy" }, { type: "recruit", monsterType: "Spellcaster" }], // Dogmatika Ecclesia (carta personalizada)
-  // --- cartas adicionadas (#902+) ---
-  "903": [{ type: "piercing", value: 2 }], // Black Luster Soldier - Envoy of the Beginning
-  "904": [{ type: "deathtouch" }], // Chaos Emperor Dragon - Envoy of the End
-  "905": [{ type: "piercing", value: 1 }], // Elemental HERO Flame Wingman
-  "906": [{ type: "recruit", monsterType: "Machine" }], // Cyber Dragon
-  "907": [{ type: "piercing", value: 2 }], // Cyber End Dragon
-  "908": [{ type: "spellproof" }, { type: "sturdy" }], // Stardust Dragon
-  "909": [{ type: "fury", value: 300, trigger: "kill" }], // Red Dragon Archfiend
-  "910": [{ type: "sturdy" }], // Number 39: Utopia
-  "911": [{ type: "dragon_slayer", value: 400 }], // Galaxy-Eyes Photon Dragon
-  "913": [{ type: "negate_traps" }, { type: "spellproof" }], // Raidraptor - Ultimate Falcon
-  "915": [{ type: "grave_power", value: 200, filterType: "Warrior" }], // Elemental HERO Divine Neos
-  "916": [{ type: "piercing", value: 2 }], // Rainbow Neos
-  "917": [{ type: "grave_power", value: 200 }], // Rainbow Dragon
-  "918": [{ type: "recruit", monsterType: "Beast" }], // Crystal Beast Ruby Carbuncle
-  "919": [{ type: "direct_strike" }], // Crystal Beast Amethyst Cat
-  "920": [{ type: "sturdy" }], // Crystal Beast Emerald Tortoise
-  "921": [{ type: "fury", value: 200, trigger: "turn" }], // Crystal Beast Topaz Tiger
-  "922": [{ type: "reflect", value: 50 }], // Crystal Beast Amber Mammoth
-  "923": [{ type: "aura", targetElement: "Wind", atk: 200, hp: 100 }], // Crystal Beast Cobalt Eagle
-  "924": [{ type: "recruit", monsterType: "Beast" }, { type: "sturdy" }], // Crystal Beast Sapphire Pegasus
-  "925": [{ type: "spellproof" }, { type: "grave_power", value: 150, filterType: "Beast" }], // Crystal Beast Rainbow Dragon
-  "926": [{ type: "deathtouch" }], // Valkyrie Erste
-  "927": [{ type: "piercing", value: 1 }], // Valkyrie Zweite
-  "928": [{ type: "grave_power", value: 200, filterType: "Fairy" }], // Valkyrie Dritte
-  "929": [{ type: "lifesteal", value: 50 }], // Valkyrie Vierte
-  "930": [{ type: "aura", targetType: "Fairy", atk: 200, hp: 0 }], // Valkyrie Funfte
-  "931": [{ type: "sturdy" }], // Valkyrie Sechste
-  "932": [{ type: "sturdy" }, { type: "fury", value: 200, trigger: "kill" }], // Valkyrie Brunhilde
-  "933": [{ type: "aura", targetType: "Fairy", atk: 300, hp: 200 }, { type: "recruit", monsterType: "Fairy" }], // Valkyrie Sigrun
-  "934": [{ type: "reflect", value: 50 }], // Valkyrie Erda
-  "838": [{ type: "sturdy" }], // Rocket Warrior
-  "800": [{ type: "sturdy" }], // Talons of Shurilane
-  "362": [{ type: "sturdy" }], // Millennium Shield
-  "758": [{ type: "sturdy" }], // Big Shield Gardna
-  "797": [{ type: "sturdy" }], // Total Defense Shogun
-  "074": [{ type: "sturdy" }], // Giant Soldier of Stone
-  "002": [{ type: "sturdy" }], // Mystical Elf
-  "371": [{ type: "sturdy" }], // Sanga of the Thunder
-  "372": [{ type: "sturdy" }], // Kazejin
-  "373": [{ type: "sturdy" }], // Suijin
-
-  // 🪞 REFLEXO X%
-  "869": [{ type: "reflect", value: 100 }], // Amazoness Swords Woman
-  "756": [{ type: "reflect", value: 100 }], // Reflect Bounder
-  "748": [{ type: "reflect", value: 75 }],  // Stone Statue of the Aztecs
-  "769": [{ type: "reflect", value: 50 }],  // Wall of Illusion
-  "848": [{ type: "reflect", value: 50 }, { type: "lifesteal", value: 50 }], // Kiseitai
-
-  // 🔥 FÚRIA +X
-  "878": [{ type: "fury", value: 400, trigger: "turn" }], // Legendary Fiend
-  "874": [{ type: "fury", value: 300, trigger: "kill" }], // Mystical Beast of Serket
-  "773": [{ type: "fury", value: 250, trigger: "kill" }], // Sword Hunter
-  "099": [{ type: "fury", value: 200, trigger: "turn" }], // Pumpking the King of Ghosts
-  "864": [{ type: "fury", value: 700, trigger: "turn" }], // Injection Fairy Lily
-  "819": [{ type: "fury", value: 350, trigger: "turn" }], // Karate Man
-
-  // 🩸 DRENO X%
-  "731": [{ type: "lifesteal", value: 100 }, { type: "deathtouch" }], // Relinquished
-  "734": [{ type: "lifesteal", value: 100 }, { type: "deathtouch" }], // Thousand-Eyes Restrict
-  "166": [{ type: "lifesteal", value: 50 }], // Mysterious Puppeteer
-  "810": [{ type: "lifesteal", value: 50 }, { type: "sturdy" }], // Revival Jam
-  "764": [{ type: "lifesteal", value: 75 }], // Skull-Mark Ladybug
-
-  // 📣 RECRUTAR (busca o monstro mais forte do Tipo específico no deck pro próximo turno)
-  "048": [{ type: "recruit", monsterType: "Fiend" }],       // Sangan -> Demônio
-  "574": [{ type: "recruit", monsterType: "Spellcaster" }], // Witch of the Black Forest -> Mago
-  "766": [{ type: "recruit", monsterType: "Insect" }],      // Pinch Hopper -> Inseto
-  "815": [{ type: "recruit", monsterType: "Beast" }],       // Giant Rat -> Besta
-  "817": [{ type: "recruit", monsterType: "Pyro" }],        // UFO Turtle -> Piro
-  "824": [{ type: "recruit", monsterType: "Fairy" }],       // Shining Angel -> Fada
-  "826": [{ type: "recruit", monsterType: "Aqua" }],        // Mother Grizzly -> Aqua
-  "827": [{ type: "recruit", monsterType: "Winged Beast" }],// Flying Kamakiri #1 -> Besta Alada
-  "830": [{ type: "recruit", monsterType: "Zombie" }],      // Mystic Tomato -> Zumbi
-  "749": [{ type: "recruit", monsterType: "Beast" }],       // Berfomet -> Besta
-
-  // 👻 ATAQUE DIRETO (bate no deck -1 carta, não dá dano no monstro oposto e leva o golpe)
-  "387": [{ type: "direct_strike" }], // Mystic Lamp
-  "397": [{ type: "direct_strike" }], // Leghul
-  "398": [{ type: "direct_strike" }], // Ooguchi
-  "422": [{ type: "direct_strike" }], // Jinzo #7
-  "488": [{ type: "direct_strike" }], // Rainbow Flower
-  "635": [{ type: "direct_strike" }], // Queen's Double
-  "751": [{ type: "direct_strike" }], // Gear Golem the Moving Fortress
-  "872": [{ type: "direct_strike" }], // Toon Dark Magician Girl
-
-  // 🌟 AURA +X
-  "598": [{ type: "aura", targetElement: "Fire", atk: 350, hp: 0 }],   // Little Chimera
-  "524": [{ type: "aura", targetElement: "Water", atk: 350, hp: 0 }],  // Star Boy
-  "527": [{ type: "aura", targetElement: "Earth", atk: 350, hp: 0 }],  // Milus Radiant
-  "609": [{ type: "aura", targetElement: "Wind", atk: 350, hp: 0 }],   // Bladefly
-  "492": [{ type: "aura", targetElement: "Light", atk: 300, hp: 0 }],// Hoshiningen
-  "628": [{ type: "aura", targetElement: "Dark", atk: 300, hp: 0 }],// Witch's Apprentice
-  "083": [{ type: "aura", targetType: "Zombie", atk: 300, hp: 300 }],  // Castle of Dark Illusions
-  "407": [{ type: "aura", targetType: "Machine", atk: 300, hp: 0 }],   // Machine King
-  "762": [{ type: "aura", targetType: "Insect", atk: 300, hp: 0 }],    // Insect Queen
-  "386": [{ type: "aura", targetType: "Winged Beast", atk: 300, hp: 0 }], // Harpie's Pet Dragon
-  "741": [{ type: "aura", targetType: "Dragon", atk: 0, hp: 350 }],    // Lord of D.
-
-  // 🚫 ANULADOR / IMUNE
-  "752": [{ type: "negate_traps" }], // Jinzo
-  "775": [{ type: "spellproof" }],   // Deepsea Warrior
-  "840": [{ type: "spellproof" }],   // The Legendary Fisherman
-  "833": [{ type: "spellproof" }, { type: "fury", value: 300, trigger: "turn" }], // Slifer the Sky Dragon
-  "834": [{ type: "spellproof" }, { type: "lifesteal", value: 50 }], // The Winged Dragon of Ra
-
-  // ⚰️ PODER SOMBRIO / CAÇA-DRAGÃO / MESTRE EQUIP.
-  "760": [{ type: "grave_power", value: 250, filterType: "Spellcaster" }], // Dark Magician Girl
-  "368": [{ type: "grave_power", value: 100 }],                            // Shadow Ghoul
-  "811": [{ type: "dragon_slayer", value: 600 }],                          // Buster Blader
-  "493": [{ type: "equip_master" }],                                       // Maha Vailo
-  // 🚒 RESGATE (Rescue-ACE)
-  "962": [{ type: "rescue" }], // Rescue-ACE Air Lifter
-  "963": [{ type: "rescue" }], // Rescue-ACE Arbitrator
-  "964": [{ type: "rescue" }], // Rescue-ACE Fire Attacker
-  "965": [{ type: "rescue" }], // Rescue-ACE Fire Engine
-  "966": [{ type: "rescue" }], // Rescue-ACE Hydrant
-  "967": [{ type: "rescue" }], // Rescue-ACE Impulse
-  "968": [{ type: "rescue" }], // Rescue-ACE Monitor
-  "969": [{ type: "rescue" }, { type: "sturdy" }], // Rescue-ACE Preventer
-  "970": [{ type: "rescue" }, { type: "first_strike" }], // Rescue-ACE Quick Attacker
-
-  // ⚡ PRIMEIRO GOLPE
-  "299": [{ type: "first_strike" }], // Sonic Maid
-  "829": [{ type: "first_strike" }], // Sonic Bird
-  "066": [{ type: "first_strike" }], // Kojikocy
-  "262": [{ type: "first_strike" }], // The Little Swordsman of Aile
-  "293": [{ type: "first_strike" }], // Masaki the Legendary Swordsman
-  "469": [{ type: "first_strike" }], // Armed Ninja
-  "415": [{ type: "first_strike" }], // Mechanicalchaser
-  "015": [{ type: "first_strike" }], // Flame Swordsman
-  "971": [{ type: "rescue" }, { type: "sturdy" }], // Rescue-ACE Turbulence
-};
+/** carta (tsc_id) → lista de efeitos. Os dados vivem em `data/effects.json` (formatos: ver o topo deste arquivo). */
+export const CARD_EFFECTS = DATA.effects;
 
 export function getCardEffects(cardId) {
   return CARD_EFFECTS[cardId] || [];

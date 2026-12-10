@@ -2,331 +2,55 @@
  "face": 96,
  "faceCols": 8,
  "order": [
-  "akiza-izinski",
-  "alexis-rhodes",
-  "arkana",
-  "aster-phoenix",
-  "bakura",
-  "bandit-keith",
-  "bonz",
-  "espa-roba",
-  "ishizu-ishtar",
-  "jaden-yuki",
-  "jessie-anderson",
-  "joey-wheeler",
-  "mai-valentine",
-  "marik-ishtar",
-  "maximillion-pegasus",
   "mokuba-kaiba",
-  "odion",
-  "para",
-  "rex-raptor",
-  "seto-kaiba",
-  "shay-obsidian",
-  "solomon-muto",
   "tea-gardner",
-  "umbra",
-  "vagabond",
+  "joey-wheeler",
   "weevil-underwood",
+  "rex-raptor",
+  "mako-tsunami",
+  "mai-valentine",
+  "espa-roba",
+  "bandit-keith",
+  "maximillion-pegasus",
+  "seto-kaiba",
+  "yami-yugi",
+  "marik-ishtar",
+  "bonz",
+  "yugi-muto",
+  "para",
+  "solomon-muto",
+  "umbra",
+  "bakura",
+  "arkana",
+  "odion",
+  "ishizu-ishtar",
   "yami-bakura",
   "yami-marik",
-  "yami-yugi",
-  "yugi-muto"
+  "tristan-taylor",
+  "serenity-wheeler",
+  "duke-devlin",
+  "rebecca-hawkins",
+  "rare-hunter",
+  "noah-kaiba",
+  "valon",
+  "alister",
+  "rafael",
+  "dartz"
  ],
  "duelists": {
-  "akiza-izinski": {
-   "name": "Akiza Izinski",
-   "row": 0,
-   "faces": 8,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "akiza-izinski.webp",
-   "artSize": [
-    488,
-    455
-   ],
-   "artPose": {
-    "win": "akiza-izinski.win.webp",
-    "lose": "akiza-izinski.lose.webp"
-   }
-  },
-  "alexis-rhodes": {
-   "name": "Alexis Rhodes",
-   "row": 1,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "alexis-rhodes.webp",
-   "artSize": [
-    407,
-    421
-   ],
-   "artPose": {
-    "win": "alexis-rhodes.win.webp",
-    "lose": "alexis-rhodes.lose.webp"
-   }
-  },
-  "arkana": {
-   "name": "Arkana",
-   "row": 2,
-   "faces": 7,
-   "poses": {
-    "win": 0,
-    "lose": 0,
-    "win2": null
-   },
-   "art": "arkana.webp",
-   "artSize": [
-    262,
-    512
-   ],
-   "artPose": {
-    "win": "arkana.win.webp",
-    "lose": "arkana.lose.webp"
-   }
-  },
-  "aster-phoenix": {
-   "name": "Aster Phoenix",
-   "row": 3,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "aster-phoenix.webp",
-   "artSize": [
-    393,
-    435
-   ],
-   "artPose": {
-    "win": "aster-phoenix.win.webp",
-    "lose": "aster-phoenix.lose.webp"
-   }
-  },
-  "bakura": {
-   "name": "Bakura",
-   "row": 4,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "bakura.webp",
-   "artSize": [
-    464,
-    434
-   ],
-   "artPose": {
-    "win": "bakura.win.webp",
-    "lose": "bakura.lose.webp"
-   }
-  },
-  "bandit-keith": {
-   "name": "Bandit Keith",
-   "row": 5,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "bandit-keith.webp",
-   "artSize": [
-    498,
-    425
-   ],
-   "artPose": {
-    "win": "bandit-keith.win.webp",
-    "lose": "bandit-keith.lose.webp"
-   }
-  },
-  "bonz": {
-   "name": "Bonz",
-   "row": 6,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "bonz.webp",
-   "artSize": [
-    498,
-    455
-   ],
-   "artPose": {
-    "win": "bonz.win.webp",
-    "lose": "bonz.lose.webp"
-   }
-  },
-  "espa-roba": {
-   "name": "Espa Roba",
-   "row": 7,
-   "faces": 7,
-   "poses": {
-    "win": 0,
-    "lose": 0,
-    "win2": null
-   },
-   "art": "espa-roba.webp",
-   "artSize": [
-    299,
-    512
-   ],
-   "artPose": {
-    "win": "espa-roba.win.webp",
-    "lose": "espa-roba.lose.webp"
-   }
-  },
-  "ishizu-ishtar": {
-   "name": "Ishizu Ishtar",
-   "row": 8,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "ishizu-ishtar.webp",
-   "artSize": [
-    498,
-    455
-   ],
-   "artPose": {
-    "win": "ishizu-ishtar.win.webp",
-    "lose": "ishizu-ishtar.lose.webp"
-   }
-  },
-  "jaden-yuki": {
-   "name": "Jaden Yuki",
-   "row": 9,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": 2
-   },
-   "art": "jaden-yuki.webp",
-   "artSize": [
-    472,
-    455
-   ],
-   "artPose": {
-    "win": "jaden-yuki.win.webp",
-    "lose": "jaden-yuki.lose.webp"
-   }
-  },
-  "jessie-anderson": {
-   "name": "Jessie Anderson",
-   "row": 10,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 0,
-    "win2": null
-   },
-   "art": "jessie-anderson.webp",
-   "artSize": [
-    283,
-    512
-   ],
-   "artPose": {
-    "win": "jessie-anderson.win.webp",
-    "lose": "jessie-anderson.lose.webp"
-   }
-  },
-  "joey-wheeler": {
-   "name": "Joey Wheeler",
-   "row": 11,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "joey-wheeler.webp",
-   "artSize": [
-    478,
-    455
-   ],
-   "artPose": {
-    "win": "joey-wheeler.win.webp",
-    "lose": "joey-wheeler.lose.webp"
-   }
-  },
-  "mai-valentine": {
-   "name": "Mai Valentine",
-   "row": 12,
-   "faces": 7,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "mai-valentine.webp",
-   "artSize": [
-    498,
-    455
-   ],
-   "artPose": {
-    "win": "mai-valentine.win.webp",
-    "lose": "mai-valentine.lose.webp"
-   }
-  },
-  "marik-ishtar": {
-   "name": "Marik Ishtar",
-   "row": 13,
-   "faces": 6,
-   "poses": {
-    "win": 1,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "marik-ishtar.webp",
-   "artSize": [
-    469,
-    455
-   ],
-   "artPose": {
-    "win": "marik-ishtar.win.webp",
-    "lose": "marik-ishtar.lose.webp"
-   }
-  },
-  "maximillion-pegasus": {
-   "name": "Maximillion Pegasus",
-   "row": 14,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "maximillion-pegasus.webp",
-   "artSize": [
-    467,
-    455
-   ],
-   "artPose": {
-    "win": "maximillion-pegasus.win.webp",
-    "lose": "maximillion-pegasus.lose.webp"
-   }
-  },
   "mokuba-kaiba": {
    "name": "Mokuba Kaiba",
-   "row": 15,
-   "faces": 6,
+   "folder": "Mokuba Kaiba",
+   "row": 0,
+   "faces": 7,
    "poses": {
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
    },
    "art": "mokuba-kaiba.webp",
    "artSize": [
@@ -338,117 +62,19 @@
     "lose": "mokuba-kaiba.lose.webp"
    }
   },
-  "odion": {
-   "name": "Odion",
-   "row": 16,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "odion.webp",
-   "artSize": [
-    495,
-    455
-   ],
-   "artPose": {
-    "win": "odion.win.webp",
-    "lose": "odion.lose.webp"
-   }
-  },
-  "para": {
-   "name": "Para",
-   "row": 17,
-   "faces": 6,
-   "poses": {
-    "win": 1,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "para.webp",
-   "artSize": [
-    493,
-    448
-   ],
-   "artPose": {
-    "win": "para.win.webp",
-    "lose": "para.lose.webp"
-   }
-  },
-  "rex-raptor": {
-   "name": "Rex Raptor",
-   "row": 18,
-   "faces": 6,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "rex-raptor.webp",
-   "artSize": [
-    363,
-    455
-   ],
-   "artPose": {
-    "win": "rex-raptor.win.webp",
-    "lose": "rex-raptor.lose.webp"
-   }
-  },
-  "seto-kaiba": {
-   "name": "Seto Kaiba",
-   "row": 19,
-   "faces": 7,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": 2
-   },
-   "art": "seto-kaiba.webp",
-   "artSize": [
-    498,
-    455
-   ],
-   "artPose": {
-    "win": "seto-kaiba.win.webp",
-    "lose": "seto-kaiba.lose.webp"
-   }
-  },
-  "shay-obsidian": {
-   "name": "Shay Obsidian",
-   "row": 20,
-   "faces": 8,
-   "poses": null,
-   "art": null,
-   "artPose": null
-  },
-  "solomon-muto": {
-   "name": "Solomon Muto",
-   "row": 21,
-   "faces": 8,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "solomon-muto.webp",
-   "artSize": [
-    462,
-    455
-   ],
-   "artPose": {
-    "win": "solomon-muto.win.webp",
-    "lose": "solomon-muto.lose.webp"
-   }
-  },
   "tea-gardner": {
    "name": "Téa Gardner",
-   "row": 22,
-   "faces": 6,
+   "folder": "Tea Gardner",
+   "row": 1,
+   "faces": 8,
    "poses": {
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
    },
    "art": "tea-gardner.webp",
    "artSize": [
@@ -460,41 +86,43 @@
     "lose": "tea-gardner.lose.webp"
    }
   },
-  "umbra": {
-   "name": "Umbra",
-   "row": 23,
-   "faces": 6,
-   "poses": {
-    "win": 1,
-    "lose": 1,
-    "win2": null
-   },
-   "art": "umbra.webp",
-   "artSize": [
-    498,
-    455
-   ],
-   "artPose": {
-    "win": "umbra.win.webp",
-    "lose": "umbra.lose.webp"
-   }
-  },
-  "vagabond": {
-   "name": "Vagabond",
-   "row": 24,
-   "faces": 6,
-   "poses": null,
-   "art": null,
-   "artPose": null
-  },
-  "weevil-underwood": {
-   "name": "Weevil Underwood",
-   "row": 25,
-   "faces": 6,
+  "joey-wheeler": {
+   "name": "Joey Wheeler",
+   "folder": "Joey Wheeler",
+   "row": 2,
+   "faces": 8,
    "poses": {
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "joey-wheeler.webp",
+   "artSize": [
+    478,
+    455
+   ],
+   "artPose": {
+    "win": "joey-wheeler.win.webp",
+    "lose": "joey-wheeler.lose.webp"
+   }
+  },
+  "weevil-underwood": {
+   "name": "Weevil Underwood",
+   "folder": "Weevil Underwood",
+   "row": 3,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
    },
    "art": "weevil-underwood.webp",
    "artSize": [
@@ -506,14 +134,453 @@
     "lose": "weevil-underwood.lose.webp"
    }
   },
-  "yami-bakura": {
-   "name": "Yami Bakura",
-   "row": 26,
+  "rex-raptor": {
+   "name": "Rex Raptor",
+   "folder": "Rex Raptor",
+   "row": 4,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "rex-raptor.webp",
+   "artSize": [
+    363,
+    455
+   ],
+   "artPose": {
+    "win": "rex-raptor.win.webp",
+    "lose": "rex-raptor.lose.webp"
+   }
+  },
+  "mako-tsunami": {
+   "name": "Mako Tsunami",
+   "folder": "Mako Tsunami",
+   "row": 5,
    "faces": 6,
    "poses": {
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "mako-tsunami.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "mako-tsunami.win.webp",
+    "lose": "mako-tsunami.lose.webp"
+   }
+  },
+  "mai-valentine": {
+   "name": "Mai Valentine",
+   "folder": "Mai Valentine",
+   "row": 6,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "mai-valentine.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "mai-valentine.win.webp",
+    "lose": "mai-valentine.lose.webp"
+   }
+  },
+  "espa-roba": {
+   "name": "Espa Roba",
+   "folder": "Espa Roba",
+   "row": 7,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "composto"
+   },
+   "art": "espa-roba.webp",
+   "artSize": [
+    299,
+    512
+   ],
+   "artPose": {
+    "win": "espa-roba.win.webp",
+    "lose": "espa-roba.lose.webp"
+   }
+  },
+  "bandit-keith": {
+   "name": "Bandit Keith",
+   "folder": "Bandit Keith",
+   "row": 8,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "bandit-keith.webp",
+   "artSize": [
+    498,
+    425
+   ],
+   "artPose": {
+    "win": "bandit-keith.win.webp",
+    "lose": "bandit-keith.lose.webp"
+   }
+  },
+  "maximillion-pegasus": {
+   "name": "Maximillion Pegasus",
+   "folder": "Maximillion Pegasus",
+   "row": 9,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "maximillion-pegasus.webp",
+   "artSize": [
+    467,
+    455
+   ],
+   "artPose": {
+    "win": "maximillion-pegasus.win.webp",
+    "lose": "maximillion-pegasus.lose.webp"
+   }
+  },
+  "seto-kaiba": {
+   "name": "Seto Kaiba",
+   "folder": "Seto Kaiba",
+   "row": 10,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": 2
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo",
+    "win2": "arquivo"
+   },
+   "art": "seto-kaiba.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "seto-kaiba.win.webp",
+    "lose": "seto-kaiba.lose.webp"
+   }
+  },
+  "yami-yugi": {
+   "name": "Yami Yugi",
+   "folder": "Yami Yugi",
+   "row": 11,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": 2
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo",
+    "win2": "arquivo"
+   },
+   "art": "yami-yugi.webp",
+   "artSize": [
+    489,
+    455
+   ],
+   "artPose": {
+    "win": "yami-yugi.win.webp",
+    "lose": "yami-yugi.lose.webp"
+   }
+  },
+  "marik-ishtar": {
+   "name": "Marik Ishtar",
+   "folder": "Marik Ishtar",
+   "row": 12,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "alt",
+    "lose": "arquivo"
+   },
+   "art": "marik-ishtar.webp",
+   "artSize": [
+    469,
+    455
+   ],
+   "artPose": {
+    "win": "marik-ishtar.win.webp",
+    "lose": "marik-ishtar.lose.webp"
+   }
+  },
+  "bonz": {
+   "name": "Bonz",
+   "folder": "Bonz",
+   "row": 13,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "bonz.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "bonz.win.webp",
+    "lose": "bonz.lose.webp"
+   }
+  },
+  "yugi-muto": {
+   "name": "Yugi Muto",
+   "folder": "Yugi Muto",
+   "row": 14,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "yugi-muto.webp",
+   "artSize": [
+    434,
+    455
+   ],
+   "artPose": {
+    "win": "yugi-muto.win.webp",
+    "lose": "yugi-muto.lose.webp"
+   }
+  },
+  "para": {
+   "name": "Para",
+   "folder": "Para",
+   "row": 15,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "composto",
+    "lose": "arquivo"
+   },
+   "art": "para.webp",
+   "artSize": [
+    493,
+    448
+   ],
+   "artPose": {
+    "win": "para.win.webp",
+    "lose": "para.lose.webp"
+   }
+  },
+  "solomon-muto": {
+   "name": "Solomon Muto",
+   "folder": "Solomon Muto",
+   "row": 16,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "solomon-muto.webp",
+   "artSize": [
+    462,
+    455
+   ],
+   "artPose": {
+    "win": "solomon-muto.win.webp",
+    "lose": "solomon-muto.lose.webp"
+   }
+  },
+  "umbra": {
+   "name": "Umbra",
+   "folder": "Umbra",
+   "row": 17,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "composto",
+    "lose": "arquivo"
+   },
+   "art": "umbra.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "umbra.win.webp",
+    "lose": "umbra.lose.webp"
+   }
+  },
+  "bakura": {
+   "name": "Bakura",
+   "folder": "Ryo Bakura",
+   "row": 18,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "composto",
+    "lose": "composto"
+   },
+   "art": "bakura.webp",
+   "artSize": [
+    279,
+    450
+   ],
+   "artPose": {
+    "win": "bakura.win.webp",
+    "lose": "bakura.lose.webp"
+   }
+  },
+  "arkana": {
+   "name": "Arkana",
+   "folder": "Arkana",
+   "row": 19,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "composto"
+   },
+   "art": "arkana.webp",
+   "artSize": [
+    262,
+    512
+   ],
+   "artPose": {
+    "win": "arkana.win.webp",
+    "lose": "arkana.lose.webp"
+   }
+  },
+  "odion": {
+   "name": "Odion",
+   "folder": "Odion",
+   "row": 20,
+   "faces": 6,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "odion.webp",
+   "artSize": [
+    495,
+    455
+   ],
+   "artPose": {
+    "win": "odion.win.webp",
+    "lose": "odion.lose.webp"
+   }
+  },
+  "ishizu-ishtar": {
+   "name": "Ishizu Ishtar",
+   "folder": "Ishizu Ishtar",
+   "row": 21,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "ishizu-ishtar.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "ishizu-ishtar.win.webp",
+    "lose": "ishizu-ishtar.lose.webp"
+   }
+  },
+  "yami-bakura": {
+   "name": "Yami Bakura",
+   "folder": "Yami Bakura",
+   "row": 22,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
    },
    "art": "yami-bakura.webp",
    "artSize": [
@@ -527,12 +594,17 @@
   },
   "yami-marik": {
    "name": "Yami Marik",
-   "row": 27,
-   "faces": 7,
+   "folder": "Yami Marik",
+   "row": 23,
+   "faces": 8,
    "poses": {
     "win": 0,
     "lose": 1,
     "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
    },
    "art": "yami-marik.webp",
    "artSize": [
@@ -544,42 +616,244 @@
     "lose": "yami-marik.lose.webp"
    }
   },
-  "yami-yugi": {
-   "name": "Yami Yugi",
-   "row": 28,
+  "tristan-taylor": {
+   "name": "Tristan Taylor",
+   "folder": "Tristan Taylor",
+   "row": 24,
    "faces": 8,
-   "poses": {
-    "win": 0,
-    "lose": 1,
-    "win2": 2
-   },
-   "art": "yami-yugi.webp",
-   "artSize": [
-    489,
-    455
-   ],
-   "artPose": {
-    "win": "yami-yugi.win.webp",
-    "lose": "yami-yugi.lose.webp"
-   }
-  },
-  "yugi-muto": {
-   "name": "Yugi Muto",
-   "row": 29,
-   "faces": 6,
    "poses": {
     "win": 0,
     "lose": 1,
     "win2": null
    },
-   "art": "yugi-muto.webp",
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "tristan-taylor.webp",
    "artSize": [
-    434,
+    498,
     455
    ],
    "artPose": {
-    "win": "yugi-muto.win.webp",
-    "lose": "yugi-muto.lose.webp"
+    "win": "tristan-taylor.win.webp",
+    "lose": "tristan-taylor.lose.webp"
+   }
+  },
+  "serenity-wheeler": {
+   "name": "Serenity Wheeler",
+   "folder": "Serenity Wheeler",
+   "row": 25,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "serenity-wheeler.webp",
+   "artSize": [
+    464,
+    450
+   ],
+   "artPose": {
+    "win": "serenity-wheeler.win.webp",
+    "lose": "serenity-wheeler.lose.webp"
+   }
+  },
+  "duke-devlin": {
+   "name": "Duke Devlin",
+   "folder": "Duke Devlin",
+   "row": 26,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "duke-devlin.webp",
+   "artSize": [
+    469,
+    455
+   ],
+   "artPose": {
+    "win": "duke-devlin.win.webp",
+    "lose": "duke-devlin.lose.webp"
+   }
+  },
+  "rebecca-hawkins": {
+   "name": "Rebecca Hawkins",
+   "folder": "Rebecca Hawkins",
+   "row": 27,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "rebecca-hawkins.webp",
+   "artSize": [
+    484,
+    452
+   ],
+   "artPose": {
+    "win": "rebecca-hawkins.win.webp",
+    "lose": "rebecca-hawkins.lose.webp"
+   }
+  },
+  "rare-hunter": {
+   "name": "Rare Hunter",
+   "folder": "Rare Hunter",
+   "row": 28,
+   "faces": 7,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "composto",
+    "lose": "arquivo"
+   },
+   "art": "rare-hunter.webp",
+   "artSize": [
+    498,
+    455
+   ],
+   "artPose": {
+    "win": "rare-hunter.win.webp",
+    "lose": "rare-hunter.lose.webp"
+   }
+  },
+  "noah-kaiba": {
+   "name": "Noah Kaiba",
+   "folder": "Noah Kaiba",
+   "row": 29,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "noah-kaiba.webp",
+   "artSize": [
+    429,
+    455
+   ],
+   "artPose": {
+    "win": "noah-kaiba.win.webp",
+    "lose": "noah-kaiba.lose.webp"
+   }
+  },
+  "valon": {
+   "name": "Valon",
+   "folder": "Valon",
+   "row": 30,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "composto",
+    "lose": "composto"
+   },
+   "art": "valon.webp",
+   "artSize": [
+    364,
+    487
+   ],
+   "artPose": {
+    "win": "valon.win.webp",
+    "lose": "valon.lose.webp"
+   }
+  },
+  "alister": {
+   "name": "Alister",
+   "folder": "Alister",
+   "row": 31,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "arquivo",
+    "lose": "arquivo"
+   },
+   "art": "alister.webp",
+   "artSize": [
+    500,
+    455
+   ],
+   "artPose": {
+    "win": "alister.win.webp",
+    "lose": "alister.lose.webp"
+   }
+  },
+  "rafael": {
+   "name": "Rafael",
+   "folder": "Rafael",
+   "row": 32,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "composto",
+    "lose": "composto"
+   },
+   "art": "rafael.webp",
+   "artSize": [
+    512,
+    487
+   ],
+   "artPose": {
+    "win": "rafael.win.webp",
+    "lose": "rafael.lose.webp"
+   }
+  },
+  "dartz": {
+   "name": "Dartz",
+   "folder": "Dartz",
+   "row": 33,
+   "faces": 8,
+   "poses": {
+    "win": 0,
+    "lose": 1,
+    "win2": null
+   },
+   "poseSrc": {
+    "win": "composto",
+    "lose": "composto"
+   },
+   "art": "dartz.webp",
+   "artSize": [
+    495,
+    467
+   ],
+   "artPose": {
+    "win": "dartz.win.webp",
+    "lose": "dartz.lose.webp"
    }
   }
  },

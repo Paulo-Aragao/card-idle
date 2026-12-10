@@ -10,53 +10,19 @@
  *   save.gear    { monsterId: [equipId, ...] } — cada cópia de equipamento fica presa a 1 monstro
  */
 
+import { DATA } from "./dataStore.js";
+
 export const GEAR_RULES = {
   /** multiplicador do ATK/HP do perfil da carta (Megamorph 800 → 1.280) */
-  mult: 1.6,
+  mult: DATA.gear.rules.mult,
   /** bônus extra quando o Tipo/Atributo do monstro bate com a afinidade do equipamento */
-  affinityMult: 1.5,
-  /** slots de equipamento por monstro: 1 no ★1, 2 no ★3, 3 no ★5 */
-  slotsByStar: (star) => (star >= 5 ? 3 : star >= 3 ? 2 : 1),
+  affinityMult: DATA.gear.rules.affinityMult,
+  /** slots por monstro: 1 + um por limiar de nível (`slotStars`: 3 = 2★, 5 = 4★ → máx. 3 slots) */
+  slotsByStar: (star) => 1 + DATA.gear.rules.slotStars.filter((n) => star >= n).length,
 };
 
-const T = (type) => ({ type });
-const E = (element) => ({ element });
-
-/** Equip Spells do GBA (mesmos ids de classifySpellOrTrap) e com quem combinam (como no jogo original). */
-export const GEAR_DEFS = {
-  "301": T("Warrior"), // Legendary Sword
-  "302": E("Dark"), // Sword of Dark Destruction
-  "303": T("Fiend"), // Dark Energy
-  "304": null, // Axe of Despair
-  "305": T("Insect"), // Laser Cannon Armor
-  "306": T("Insect"), // Insect Armor with Laser Cannon
-  "307": E("Light"), // Elf's Light
-  "308": T("Beast"), // Beast Fangs
-  "309": E("Water"), // Steel Shell
-  "310": T("Plant"), // Vile Germs
-  "311": null, // Black Pendant
-  "312": T("Fairy"), // Silver Bow and Arrow
-  "313": null, // Horn of Light
-  "314": null, // Horn of the Unicorn
-  "315": T("Dragon"), // Dragon Treasure
-  "316": T("Thunder"), // Electro-Whip
-  "317": T("Winged Beast"), // Cyber Shield
-  "319": T("Beast-Warrior"), // Mystical Moon
-  "321": null, // Malevolent Nuzzler
-  "322": T("Zombie"), // Violet Crystal
-  "323": T("Spellcaster"), // Book of Secret Arts
-  "324": E("Earth"), // Invigoration
-  "325": T("Machine"), // Machine Conversion Factory
-  "326": T("Dinosaur"), // Raise Body Heat
-  "327": T("Winged Beast"), // Follow Wind
-  "328": T("Aqua"), // Power of Kaishin
-  "651": null, // Kunai with Chain
-  "654": E("Fire"), // Salamandra
-  "657": null, // Megamorph
-  "658": null, // Metalmorph
-  "668": E("Light"), // Shine Palace
-  "900": T("Machine"), // 7 Completed
-};
+/** Equip Spells do GBA (mesmos ids de classifySpellOrTrap) e com quem combinam: `data/gear.json` (`{type}`, `{element}` ou null). */
+export const GEAR_DEFS = DATA.gear.defs;
 
 export const GEAR_IDS = new Set(Object.keys(GEAR_DEFS));
 

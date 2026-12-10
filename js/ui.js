@@ -1,10 +1,11 @@
 /**
- * GameUI — casca do console: HUD (DP, Dex), velocidade/pausa/áudio, abas, campanha,
- * estatísticas, registro + ticker da arena, configurações/save e modal de ganhos offline.
- * Em tick de combate só toca no log/ticker; listas pesadas (Deck/Dex) ficam em collection.js.
+ * GameUI — casca do console: HUD (DP, Dex), velocidade/pausa/áudio, abas, aba Duelo (cabeçalho do rival,
+ * seletor de nível, roleta de retratos + lista rápida), Perfil (estatísticas globais, no modal da conta),
+ * ticker da arena, configurações/save e modal de ganhos offline.
+ * Em tick de combate só toca no ticker; listas pesadas (Deck/Dex) ficam em collection.js.
  */
 
-import { getDuelistInfo, powerMatchup, formatPower } from "./cardData.js";
+import { getDuelistInfo, getDropTable, powerMatchup, formatPower, RARITY, RARITY_ORDER } from "./cardData.js";
 import {
   ROSTER, MAX_LEVEL, BASE_DUELISTS, SECRET_DUELISTS, LEVEL_FIRST_CLEAR, challengeKey, infiniteKey, parseKey,
   isOpen, isBeaten, isRevealed, levelOf, infiniteUnlocked, infiniteBest, baseAtLevel, gateExample, conditionText, challengeInfo,
@@ -13,12 +14,11 @@ import { RELICS, RELIC_REWARDS, RELIC_SLOT_KEYS } from "./relicsData.js";
 import { portraitHTML, setPortrait, poseHTML, hasPose } from "./portraits.js";
 import { exportSaveToBase64 } from "./storage.js";
 import { sound } from "./sound.js";
+import { rarityIcon } from "./cardFrame.js";
 import { LOW_RATE, lossPenalty, offlineDpPerMin, challengeWinRate } from "./economy.js";
 import { countTo, formatNum, escapeHtml, toast, flyCoins, settle, popText } from "./fx.js";
 
 const gsap = () => window.gsap || null;
-const LOG_MAX = 80;
-const LOG_CLASS = { turn_start: "turn", spell_cast: "spell", keyword: "kw" };
 const QUIET_EVENTS = new Set(["combat_calc", "spell_draw"]);
 
 export class GameUI {
@@ -34,28 +34,28 @@ export class GameUI {
     document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => this.switchTab(tab.dataset.tab)));
     document.querySelectorAll(".speed-btn").forEach((b) => b.addEventListener("click", () => this.app.setSpeed(Number(b.dataset.speed))));
     this.$("btn-pause").addEventListener("click", () => this.app.togglePause());
+    this.$("drops-panel").addEventListener("click", (e) => {
+      if (e.target.closest("#bag-open")) this.openDropsModal();
+      else if (e.target.closest("#bag-clear")) this.clearBag();
+      else this.inspectTile(e);
+    });
+    this.$("drops-modal").addEventListener("click", (e) => this.inspectTile(e));
     this.$("btn-sfx").addEventListener("click", () => this.app.toggleSetting("sfxMuted"));
     this.$("btn-music").addEventListener("click", () => this.app.toggleSetting("musicMuted"));
     this.$("btn-settings").addEventListener("click", () => this.openSettings());
-    this.$("auto-advance").addEventListener("change", (e) => {
-      this.app.save.autoAdvance = e.target.checked;
-      this.app.persist();
-    });
+    // Clicar em nível/duelista só PRÉ-VISUALIZA (header e drops mudam); a luta só troca no botão "Desafiar" ([data-go]).
     const pick = (e) => {
+      const go = e.target.closest("[data-go]");
+      if (go && !go.disabled) return this.app.challenge(go.dataset.go);
       const btn = e.target.closest("[data-key]");
-      if (btn && !btn.disabled) this.app.challenge(btn.dataset.key);
+      if (btn && !btn.disabled && btn.getAttribute("aria-disabled") !== "true") this.previewKey(btn.dataset.key);
     };
-    this.$("campaign").addEventListener("click", pick);
-    this.$("campaign-focus").addEventListener("click", pick);
+    this.$("foe-card").addEventListener("click", pick);
+    this.bindPicker(pick);
 
     // configurações
-    const modal = this.$("settings-modal");
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal || e.target.closest("[data-close]")) this.closeModal(modal);
-    });
     this.$("set-sfx").addEventListener("change", (e) => this.app.setSetting("sfxMuted", !e.target.checked));
     this.$("set-music").addEventListener("change", (e) => this.app.setSetting("musicMuted", !e.target.checked));
-    this.$("set-lcd").addEventListener("change", (e) => this.app.setSetting("lcd", e.target.checked));
     this.$("set-motion").addEventListener("change", (e) => this.app.setSetting("motion", e.target.value));
     this.$("btn-export").addEventListener("click", () => {
       this.$("save-code").value = exportSaveToBase64(this.app.save);
@@ -82,13 +82,14 @@ export class GameUI {
         this.setSaveError(err.message);
       }
     });
-    this.$("btn-reset").addEventListener("click", () => {
-      if (window.confirm("Apagar todo o progresso deste navegador? Isso não pode ser desfeito.")) this.app.resetSave();
+    this.$("btn-reset").addEventListener("click", async () => {
+      const ok = await this.app.modals.confirm({ title: "Apagar progresso", message: "Apagar todo o progresso deste navegador?\nIsso não pode ser desfeito.", okLabel: "Apagar tudo", danger: true });
+      if (ok) this.app.resetSave();
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.target.closest?.("input, textarea, select")) return;
-      if (e.key === "Escape" && !modal.classList.contains("hidden")) this.closeModal(modal);
+      if (e.key === "Escape" && !this.$("all-panel").classList.contains("hidden")) return this.toggleAllPanel(false);
       if (document.querySelector(".modal:not(.hidden)") || !this.$("theater").classList.contains("hidden")) return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -158,7 +159,6 @@ export class GameUI {
     pause.setAttribute("aria-label", this.app.paused ? "Continuar duelo" : "Pausar duelo");
     this.$("btn-sfx").classList.toggle("is-off", s.settings.sfxMuted);
     this.$("btn-music").classList.toggle("is-off", s.settings.musicMuted);
-    this.$("auto-advance").checked = s.autoAdvance;
   }
 
   // ==================== ABAS ====================
@@ -177,7 +177,6 @@ export class GameUI {
     if (prev === "dex") this.app.collection.markShownAsSeen();
     if (tab === "deck") this.app.collection.renderDeck();
     if (tab === "dex") this.app.collection.renderDex();
-    if (tab === "shop") this.app.boosters.render();
     if (tab === "duel") this.renderCampaign();
     if (tab === "relics") this.app.relics.render();
     if (tab === "achievements") this.app.achievements.render();
@@ -259,7 +258,7 @@ export class GameUI {
   secretRevealed(slug) {
     const i = challengeInfo(challengeKey(slug, 1));
     sound.playSecretReveal?.();
-    // pose de vitória (100×100) saindo da silhueta; sem pose (Shay/Vagabond) cai no rosto neutro
+    // pose de vitória (100×100) saindo da silhueta; sem pose cai no rosto neutro
     const withPose = hasPose(i.portrait, "win");
     const el = this.portraitToast(i, `Duelista secreto revelado: <b>${escapeHtml(i.name)}</b>!<br><small>${escapeHtml(i.title)}</small>`, "secret", { silhouette: true, ms: 4600, pose: withPose });
     const pt = el?.querySelector(withPose ? ".pose-box" : ".portrait");
@@ -302,179 +301,608 @@ export class GameUI {
     return out.join(" · ");
   }
 
-  renderCampaign() {
+  // ==================== ABA DUELO: cabeçalho do rival + níveis + roleta + lista rápida ====================
+
+  /** Estado de um duelista para o seletor: revelado, nível, desafio-alvo (o que o clique abre), aberto/vencido. */
+  duelistState(d) {
     const s = this.app.save;
     const cur = s.challenge;
     const curP = parseKey(cur) || {};
-    const revealedN = BASE_DUELISTS.length + SECRET_DUELISTS.filter((d) => isRevealed(s, d.slug)).length;
-    const maxed = ROSTER.filter((d) => isRevealed(s, d.slug) && levelOf(s, d.slug) >= MAX_LEVEL).length;
-    this.$("campaign-count").textContent = `Duelistas ${revealedN}/${ROSTER.length} · Nv ${MAX_LEVEL}: ${maxed}`;
-    this.renderFocus(cur);
-
-    const mine = this.app.myPower();
-    const rows = [];
-    for (const d of ROSTER) {
-      if (!isRevealed(s, d.slug)) {
-        const i = challengeInfo(challengeKey(d.slug, 1));
-        rows.push(`
-          <li class="duel-row secret" aria-disabled="true" title="${escapeHtml(conditionText(d.unlock, s))}">
-            <div class="duel-main">${portraitHTML(i, { size: "sm", silhouette: true })}
-              <span class="duel-text"><span class="duel-name">???</span><span class="duel-meta">${escapeHtml(conditionText(d.unlock, s))}</span></span>
-            </div>
-          </li>`);
-        continue;
-      }
-      const lv = levelOf(s, d.slug);
-      const keys = Array.from({ length: MAX_LEVEL }, (_, n) => challengeKey(d.slug, n + 1));
-      const openKeys = keys.filter((k) => isOpen(s, k));
-      const target = curP.slug === d.slug ? cur : openKeys[openKeys.length - 1];
-      const i = getDuelistInfo(target || keys[0]);
-      const isCur = curP.slug === d.slug;
-      const nextOpen = keys.find((k) => !isBeaten(s, k) && isOpen(s, k));
-      const nextLv = nextOpen ? parseKey(nextOpen).level : 0;
-      const pips = keys
-        .map((k, n) => {
-          const beaten = isBeaten(s, k);
-          const open = isOpen(s, k);
-          const st = k === cur ? " current" : beaten ? " beaten" : open ? " open" : "";
-          const fp = this.app.foePower(k);
-          const pm = powerMatchup(fp.power, mine.power);
-          const tip = `${beaten ? `Nv ${n + 1}: vencido` : open ? `Nv ${n + 1}: liberado` : `Nv ${n + 1}: bloqueado`} · ⚡ ${formatPower(fp.power)}${pm ? ` (${pm.label})` : ""}`;
-          return `<button class="pip${st}" data-key="${k}" ${open ? "" : "disabled"} aria-label="${tip}" title="${tip}"></button>`;
-        })
-        .join("");
-      let meta;
-      let metaHtml = null;
-      if (!target) {
-        const g = gateExample(keys[0]);
-        meta = g ? `Libera ao vencer ${getDuelistInfo(g).name} (${getDuelistInfo(g).label})` : "Bloqueado";
-      } else {
-        const r = this.rateOf(target);
-        meta = `${i.label} · +${formatNum(i.reward)} DP${r.games ? ` · ${r.wins}/${r.games}` : ""}`;
-        metaHtml = `${this.powerChip(this.app.foePower(target), mine)} · ${escapeHtml(meta)}`;
-      }
-      const r = target ? this.rateOf(target) : null;
-      const up = nextLv > 1 && nextOpen !== cur ? `<button class="lvl-up" data-key="${nextOpen}" title="Desafiar o Nv ${nextLv}">▲ Nv ${nextLv}</button>` : "";
-      rows.push(`
-        <li class="duel-row${isCur ? " current" : ""}${target ? "" : " locked"}${d.secret ? " is-secret" : ""}" style="--foe-color:${d.color}">
-          <button class="duel-main" ${target ? `data-key="${target}"` : "disabled"} aria-current="${isCur ? "step" : "false"}"
-              title="${escapeHtml(target ? (isCur ? "Duelando agora" : `Desafiar ${i.name} (${i.label})`) + ` · Derrota: -${lossPenalty(i.reward)} DP` : meta)}">
-            ${portraitHTML(i, { size: "sm" })}
-            <span class="duel-text"><span class="duel-name">${escapeHtml(d.name)}${lv ? ` <span class="duel-lv">Nv ${lv}/${MAX_LEVEL}</span>` : ""}</span><span class="duel-meta">${metaHtml ?? escapeHtml(meta)}</span></span>
-            ${r?.risky ? `<span class="stop-rate risky" title="Taxa de vitória baixa: escolha um oponente que você vence antes de sair">⚠</span>` : ""}
-          </button>
-          <div class="duel-side"><div class="pips" role="group" aria-label="Níveis de ${escapeHtml(d.name)}">${pips}</div>${up}</div>
-        </li>`);
+    if (!isRevealed(s, d.slug)) return { d, revealed: false, open: false, lv: 0, target: null, cond: conditionText(d.unlock, s) };
+    const keys = Array.from({ length: MAX_LEVEL }, (_, n) => challengeKey(d.slug, n + 1));
+    const openKeys = keys.filter((k) => isOpen(s, k));
+    const isCur = curP.slug === d.slug;
+    const target = isCur ? cur : openKeys[openKeys.length - 1] || null;
+    const lv = levelOf(s, d.slug);
+    const fresh = keys.some((k) => isOpen(s, k) && !isBeaten(s, k));
+    let hint = "";
+    if (!target) {
+      const g = gateExample(keys[0]);
+      hint = g ? `Libera ao vencer ${getDuelistInfo(g).name} (${getDuelistInfo(g).label})` : "Bloqueado";
     }
-    // Torneio Infinito (pós-jogo)
-    if (infiniteUnlocked(s)) {
-      const k = curP.infinite ? cur : infiniteKey(infiniteBest(s) + 1);
-      const i = getDuelistInfo(k);
-      rows.push(`
-        <li class="duel-row infinite${curP.infinite ? " current" : ""}" style="--foe-color:#ffcf4a">
-          <button class="duel-main" data-key="${k}" title="Torneio Infinito: os duelistas base no limite, mais fortes a cada vitória">
-            ${portraitHTML({ portrait: null, monogram: "∞", color: "#ffcf4a", name: "Torneio Infinito" }, { size: "sm" })}
-            <span class="duel-text"><span class="duel-name">Torneio Infinito ${parseKey(k).infinite}</span><span class="duel-meta">${this.powerChip(this.app.foePower(k), mine)} · vs ${escapeHtml(i.name)} · +${formatNum(i.reward)} DP · recorde ${infiniteBest(s)}</span></span>
-          </button>
-        </li>`);
-    } else {
-      rows.push(`
-        <li class="duel-row infinite locked" aria-disabled="true">
-          <div class="duel-main">${portraitHTML({ portrait: null, monogram: "∞", color: "#8a7a50", name: "Torneio Infinito" }, { size: "sm" })}
-            <span class="duel-text"><span class="duel-name">Torneio Infinito</span><span class="duel-meta">Leve os ${BASE_DUELISTS.length} duelistas base ao Nv ${MAX_LEVEL} (${baseAtLevel(s, MAX_LEVEL)}/${BASE_DUELISTS.length})</span></span>
-          </div>
-        </li>`);
-    }
-    const list = this.$("campaign");
-    const scroll = list.scrollTop;
-    list.innerHTML = rows.join("");
-    list.scrollTop = scroll;
-    const curRow = list.querySelector(".duel-row.current");
-    if (curRow && (curRow.offsetTop < list.scrollTop || curRow.offsetTop + curRow.offsetHeight > list.scrollTop + list.clientHeight)) {
-      list.scrollTop = curRow.offsetTop - list.clientHeight / 2 + curRow.offsetHeight / 2;
-    }
-    this.renderStats();
+    return { d, revealed: true, open: Boolean(target), lv, target, isCur, fresh, hint };
   }
 
-  /** Cartão fixo do desafio atual: retrato grande, níveis, prêmio/penalidade, taxa e próximo passo. */
-  renderFocus(key) {
+  /** Itens da roleta: a escada (ordem de dificuldade) + o Torneio Infinito no fim. */
+  pickerItems() {
     const s = this.app.save;
-    const i = getDuelistInfo(key);
-    const p = parseKey(key) || {};
-    const r = this.rateOf(key);
-    const beaten = isBeaten(s, key);
-    const pen = lossPenalty(i.reward);
-    let pips = "";
-    let next = "";
-    if (!p.infinite) {
-      const lv = levelOf(s, i.slug);
-      pips = Array.from({ length: MAX_LEVEL }, (_, n) => {
-        const k = challengeKey(i.slug, n + 1);
-        const st = k === key ? " current" : isBeaten(s, k) ? " beaten" : isOpen(s, k) ? " open" : "";
-        return `<button class="pip${st}" data-key="${k}" ${isOpen(s, k) ? "" : "disabled"} aria-label="Nv ${n + 1}" title="Nv ${n + 1}"></button>`;
-      }).join("");
-      const nk = lv < MAX_LEVEL ? challengeKey(i.slug, lv + 1) : null;
-      if (nk && nk !== key) {
-        if (isOpen(s, nk)) next = `<button class="btn small primary lvl-up" data-key="${nk}">▲ Subir para Nv ${lv + 1}</button>`;
-        else {
-          const g = gateExample(nk);
-          next = `<span class="focus-hint">Nv ${lv + 1}: ${lv + 1 > 1 && !isBeaten(s, challengeKey(i.slug, lv)) ? `vença o Nv ${lv}` : g ? `vença ${escapeHtml(getDuelistInfo(g).name)} (${escapeHtml(getDuelistInfo(g).label)})` : "bloqueado"}</span>`;
-        }
-      } else if (!nk) next = `<span class="focus-hint">Nível máximo!</span>`;
+    const items = ROSTER.map((d) => ({ kind: "duelist", slug: d.slug, ...this.duelistState(d) }));
+    const curP = parseKey(s.challenge) || {};
+    const infOpen = infiniteUnlocked(s);
+    items.push({
+      kind: "infinite",
+      slug: "inf",
+      revealed: true,
+      open: infOpen,
+      isCur: Boolean(curP.infinite),
+      target: infOpen ? (curP.infinite ? s.challenge : infiniteKey(infiniteBest(s) + 1)) : null,
+      hint: `Leve os ${BASE_DUELISTS.length} duelistas base ao Nv ${MAX_LEVEL} (${baseAtLevel(s, MAX_LEVEL)}/${BASE_DUELISTS.length})`,
+    });
+    return items;
+  }
+
+  renderCampaign() {
+    const s = this.app.save;
+    const revealedN = BASE_DUELISTS.length + SECRET_DUELISTS.filter((d) => isRevealed(s, d.slug)).length;
+    const maxed = ROSTER.filter((d) => isRevealed(s, d.slug) && levelOf(s, d.slug) >= MAX_LEVEL).length;
+    this.$("campaign-count").textContent = `${revealedN}/${ROSTER.length} · Nv ${MAX_LEVEL}: ${maxed}`;
+    this.items = this.pickerItems();
+    // A pré-visualização (viewKey + foco da roleta) é do jogador: vitória/derrota/refresh NÃO a movem.
+    // Só começa no desafio atual (1ª vez) ou quando um duelo novo é escolhido (followDuel).
+    if (!this.viewKey || !parseKey(this.viewKey)) this.followDuel(true);
+    if (this.carIdx == null || this.carIdx >= this.items.length) this.carIdx = Math.max(0, this.items.findIndex((it) => it.isCur));
+    this.renderFocus(this.viewKey);
+    this.renderCarousel();
+    this.renderDrops(this.viewKey);
+    if (!this.$("all-panel").classList.contains("hidden")) this.renderAllGrid();
+  }
+
+  /** Leva a pré-visualização (header + roleta) para o duelo em curso. Chamado ao iniciar um duelo escolhido. */
+  followDuel(silent = false) {
+    this.viewKey = this.app.save.challenge;
+    this.items = this.pickerItems(); // isCur muda com o duelo novo
+    const i = this.items.findIndex((it) => it.isCur);
+    this.carIdx = Math.max(0, i);
+    if (!silent) this.renderCampaign();
+  }
+
+  /** Pré-visualiza um desafio (nível/duelista) no header e nos drops, sem trocar a luta. */
+  previewKey(key) {
+    if (!parseKey(key)) return;
+    this.viewKey = key;
+    sound.playUiClick();
+    this.renderFocus(key);
+    this.renderDrops(key);
+    this.renderCaption();
+  }
+
+  /** Foca um duelista na roleta (clique/setas/lista rápida) e mostra o desafio dele no header. */
+  viewItem(idx) {
+    const it = this.items?.[idx];
+    if (!it) return;
+    this.carIdx = idx;
+    this.positionCarousel();
+    let key;
+    if (it.kind === "infinite") key = it.target || infiniteKey(1);
+    else key = it.target || challengeKey(it.slug, 1);
+    this.viewKey = key;
+    this.renderFocus(key);
+    this.renderDrops(key);
+  }
+
+  // ---------- cabeçalho do oponente ----------
+
+  /** Vitórias/derrotas contra um duelista (soma dos 5 níveis) e no desafio. */
+  recordVs(slug, key) {
+    const rec = this.app.save.challengeRecord || {};
+    let w = 0;
+    let l = 0;
+    if (slug === "inf") {
+      for (const [k, v] of Object.entries(rec)) if (k.startsWith("inf:")) (w += v.w), (l += v.l);
+    } else for (let n = 1; n <= MAX_LEVEL; n++) {
+      const v = rec[challengeKey(slug, n)];
+      if (v) (w += v.w), (l += v.l);
     }
-    const uniq = beaten ? "" : this.firstClearText(key);
-    const rateTxt = r.games ? `${r.wins}/${r.games} recentes` : beaten ? "já vencido" : "primeiro duelo";
-    this.$("campaign-focus").style.setProperty("--foe-color", i.color);
-    // vencido e com pose: pose de vitória (100×100) + selo; senão o rosto neutro, como sempre
-    const posed = beaten && hasPose(i.portrait, "win");
-    const face = posed
-      ? `<div class="focus-pose">${poseHTML(i, "win", 100)}<span class="focus-seal" title="Desafio vencido">✔ Vencido</span></div>`
-      : portraitHTML(i, { size: "lg" });
-    this.$("campaign-focus").innerHTML = `
-      ${face}
-      <div class="focus-body">
-        <div class="focus-name">${escapeHtml(i.name)} <span class="focus-label">${escapeHtml(i.label)}</span></div>
-        <div class="focus-title-row"><div class="focus-title">${escapeHtml(i.title)}</div>${this.powerChip(this.app.foePower(key), this.app.myPower())}</div>
-        ${pips ? `<div class="pips big" role="group" aria-label="Níveis">${pips}</div>` : ""}
-        <div class="focus-stats">
-          <span>Vitória <b>+${formatNum(i.reward)} DP</b></span>
-          <span>Derrota <b class="neg">−${formatNum(pen)} DP</b></span>
-          <span class="${r.risky ? "risky" : ""}">${r.risky ? "⚠ " : ""}${rateTxt}</span>
-        </div>
-        <div class="focus-foot">${uniq ? `<span class="focus-uniq" title="Recompensa da 1ª vitória">1ª vitória: ${escapeHtml(uniq)}</span>` : ""}${next}</div>
+    const here = rec[key] || { w: 0, l: 0, recent: [] };
+    return { w, l, here };
+  }
+
+  /** Bloco grande de PODER do rival vs seu deck (número, rótulo, cor, ícone; tooltip com a fórmula). */
+  powerBlock(foe, me, stakes = "") {
+    const m = powerMatchup(foe.power, me?.power);
+    const tip = escapeHtml(this.powerTip(foe, me, m));
+    return `<div class="fc-power${m ? ` pw-${m.tier}` : ""}" title="${tip}" data-stakes="${escapeHtml(stakes).replace(/\n/g, "&#10;")}">
+        <span class="fc-power-label">Poder</span>
+        <b class="fc-power-n">⚡${formatPower(foe.power)}</b>
+        <span class="fc-power-tier">${m ? `${m.icon} ${m.label}` : "—"}</span>
+        <span class="fc-power-me">você ${formatPower(me?.power || 0)}${me?.incomplete ? "*" : ""}</span>
       </div>`;
   }
 
-  renderStats() {
+  /** Dica de como liberar um nível bloqueado. */
+  lockHint(key) {
     const s = this.app.save;
-    const games = s.totalWins + s.totalLosses;
-    const rate = games ? Math.round((s.totalWins / games) * 100) : 0;
-    const items = [
-      [`${s.totalWins}`, `Vitórias (${rate}%)`],
-      [`${s.winStreak}`, `Sequência · recorde ${s.bestStreak}`],
-      [`${formatNum(s.stats.kills)}`, "Monstros destruídos"],
-      [`${s.stats.packsOpened}`, "Pacotes abertos"],
-      [`${s.stats.legendsPulled}`, "UR/SEC tiradas"],
-      [`${s.stats.sold || 0}`, "Cartas vendidas"],
-    ];
-    this.$("duel-stats").innerHTML = items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+    const p = parseKey(key);
+    if (!p || p.infinite) return "Bloqueado";
+    if (!isRevealed(s, p.slug)) return "Duelista secreto";
+    if (p.level > 1 && !isBeaten(s, challengeKey(p.slug, p.level - 1))) return `Vença o Nv ${p.level - 1} primeiro`;
+    const g = gateExample(key);
+    return g ? `Vença ${getDuelistInfo(g).name} (${getDuelistInfo(g).label})` : "Bloqueado";
   }
 
-  // ==================== REGISTRO ====================
+  /** Seletor de nível: 5 fichas (bloqueado 🔒 / liberado / vencido ✓ / atual), tamanho fixo. */
+  levelChips(info, key) {
+    const s = this.app.save;
+    const mine = this.app.myPower();
+    if (info.infinite) {
+      const best = infiniteBest(s);
+      const n = info.infinite;
+      const prev = n > 1 ? infiniteKey(n - 1) : null;
+      const next = n <= best ? infiniteKey(n + 1) : null;
+      return `<div class="lv-chips inf" role="group" aria-label="Torneio Infinito">
+          <button class="lv-step" ${prev ? `data-key="${prev}"` : "disabled"} aria-label="Torneio anterior">◀</button>
+          <span class="lv-inf"><b>Torneio ${n}</b><small>recorde ${best}</small></span>
+          <button class="lv-step" ${next ? `data-key="${next}"` : "disabled"} aria-label="Próximo torneio" title="${next ? "" : "Vença este para liberar o próximo"}">▶</button>
+        </div>`;
+    }
+    const chips = Array.from({ length: MAX_LEVEL }, (_, i) => {
+      const n = i + 1;
+      const k = challengeKey(info.slug, n);
+      const open = isOpen(s, k);
+      const beaten = isBeaten(s, k);
+      const cur = k === key; // o que o header mostra (pré-visualização)
+      const dueling = k === s.challenge; // a luta em curso
+      const ci = getDuelistInfo(k);
+      const fp = this.app.foePower(k);
+      const pm = powerMatchup(fp.power, mine.power);
+      const st = `${beaten ? "beaten" : open ? "open" : "locked"}${cur ? " current" : ""}${dueling ? " dueling" : ""}`;
+      const status = dueling ? "duelando agora" : beaten ? "vencido" : open ? "liberado" : `bloqueado — ${this.lockHint(k)}`;
+      const tip = `Nv ${n}: ${status}\n⚡ Poder ${formatPower(fp.power)}${pm ? ` (${pm.label})` : ""}\nVitória +${formatNum(ci.reward)} DP · Derrota −${formatNum(lossPenalty(ci.reward))} DP`;
+      const mark = dueling ? "⚔" : beaten ? "✓" : open ? "★" : "🔒";
+      return `<button class="lv-chip ${st}${pm ? ` pw-${pm.tier}` : ""}" data-key="${k}" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip.replace(/\n/g, " · "))}"${cur ? ` aria-current="true"` : ""}>
+          <span class="lv-n">Nv ${n}</span><span class="lv-mark" aria-hidden="true">${mark}</span>
+        </button>`;
+    }).join("");
+    return `<div class="lv-chips" role="group" aria-label="Níveis de ${escapeHtml(info.name)}">${chips}</div>`;
+  }
+
+  /** Cabeçalho fixo do rival atual: ROSTO (nunca pose), nome/título/nível, PODER, prêmio/perda, histórico só dele, níveis. */
+  renderFocus(key) {
+    const s = this.app.save;
+    const pk = parseKey(key);
+    if (pk && !pk.infinite && !isRevealed(s, pk.slug)) return this.renderSecretFocus(pk.slug);
+    const i = getDuelistInfo(key);
+    const foe = this.app.foePower(key);
+    const me = this.app.myPower();
+    const pen = lossPenalty(i.reward);
+    const beaten = isBeaten(s, key);
+    const rate = this.rateOf(key);
+    const slug = i.infinite ? "inf" : i.slug;
+    const rv = this.recordVs(slug, key);
+    const tot = rv.w + rv.l;
+    const pct = tot ? Math.round((rv.w / tot) * 100) : null;
+    const recent = rv.here.recent || [];
+    const dots = Array.from({ length: 10 }, (_, n) => {
+      const x = recent[recent.length - 10 + n];
+      return `<i class="rd ${x === 1 ? "w" : x === 0 ? "l" : ""}"></i>`;
+    }).join("");
+    const open = isOpen(s, key);
+    const dueling = key === s.challenge;
+    const goBtn = dueling
+      ? `<button class="btn fc-go" disabled>⚔ Duelando agora</button>`
+      : open
+        ? `<button class="btn primary fc-go" data-go="${key}" title="Troca a luta para este desafio (a batalha atual é reiniciada)">⚔ Desafiar${i.infinite ? "" : ` Nv ${i.level}`}</button>`
+        : `<button class="btn fc-go" disabled title="${escapeHtml(this.lockHint(key))}">🔒 Bloqueado</button>`;
+    const who = i.infinite ? { portrait: null, monogram: "∞", color: "#ffcf4a", name: "Torneio Infinito" } : i;
+    const lvTxt = i.infinite ? `vs ${escapeHtml(i.name)}` : `Nv ${i.level}<small>/${MAX_LEVEL}</small>`;
+    const card = this.$("foe-card");
+    card.style.setProperty("--foe-color", i.color);
+    card.innerHTML = `
+      <div class="fc-face">${portraitHTML(who, { size: "lg" })}</div>
+      <div class="fc-main">
+        <div class="fc-name-row"><span class="fc-name">${escapeHtml(i.infinite ? "Torneio Infinito" : i.name)}</span><span class="fc-lv">${lvTxt}</span></div>
+        <div class="fc-title">${escapeHtml(i.title)}</div>
+        <div class="fc-stakes">
+          <span class="fc-win" title="DP por vitória">Vitória <b>+${formatNum(i.reward)}</b> DP</span>
+          <span class="fc-loss" title="Derrota custa 20% do prêmio (mín. 10, nunca abaixo de 0)">Derrota <b>−${formatNum(pen)}</b> DP</span>
+        </div>
+        <div class="fc-record" title="Seu histórico contra ${escapeHtml(i.name)} (todos os níveis) e neste desafio (últimos 10)">
+          <span class="fc-vs">Contra ${escapeHtml(i.infinite ? "o Torneio" : i.name.split(" ")[0])}: <b class="w">${rv.w}V</b> <b class="l">${rv.l}D</b>${pct != null ? ` <em>${pct}%</em>` : ""}</span>
+          <span class="fc-here${rate.risky ? " risky" : ""}"><span class="rdots" aria-hidden="true">${dots}</span>${rate.games ? `${rate.wins}/${rate.games}${rate.risky ? " ⚠" : ""}` : beaten ? "vencido" : "1º duelo"}</span>
+        </div>
+      </div>
+      ${this.powerBlock(foe, me, `Vitória +${formatNum(i.reward)} DP\nDerrota −${formatNum(pen)} DP`)}
+      <div class="fc-foot">
+        ${this.levelChips(i, key)}
+        <span class="fc-gobox">${goBtn}${open || dueling ? "" : `<small class="fc-lockhint">${escapeHtml(this.lockHint(key))}</small>`}</span>
+      </div>`;
+  }
+
+  /** Duelista secreto ainda não revelado: silhueta + condição (sem vazar nome/arte). */
+  renderSecretFocus(slug) {
+    const s = this.app.save;
+    const d = ROSTER.find((x) => x.slug === slug);
+    const card = this.$("foe-card");
+    card.style.setProperty("--foe-color", "#6b5a3a");
+    card.innerHTML = `
+      <div class="fc-face">${portraitHTML(challengeInfo(challengeKey(slug, 1)), { size: "lg", silhouette: true })}</div>
+      <div class="fc-main">
+        <div class="fc-name-row"><span class="fc-name">???</span><span class="fc-lv">secreto</span></div>
+        <div class="fc-title">Duelista secreto</div>
+        <div class="fc-stakes"><span class="cap-cond">🔒 ${escapeHtml(conditionText(d?.unlock, s))}</span></div>
+      </div>
+      <div class="fc-foot"><span class="fc-gobox"><button class="btn fc-go" disabled>🔒 Bloqueado</button></span></div>`;
+  }
+
+  async clearBag() {
+    const ok = await this.app.modals.confirm({ title: "Esvaziar a bolsa", message: "As cartas continuam na sua coleção; só o registro da bolsa de drops zera.", okLabel: "Esvaziar", danger: true });
+    if (!ok) return;
+    this.app.save.dropBag = { since: Date.now(), cards: {} };
+    this.app.persist();
+    this.renderBag();
+  }
+
+  /** Clique numa carta da bolsa / do popup: Inspetor só de leitura (sem pôr no deck, Estrela ou Oficina). */
+  inspectTile(e) {
+    const t = e.target.closest(".dt[data-id]");
+    if (t) this.app.collection.inspect(t.dataset.id, { reveal: true, mode: "view" });
+  }
+
+  /** Chance legível: 0,05% … 12% */
+  dropPct(p) {
+    return `${(p < 1 ? p.toFixed(2) : p < 10 ? p.toFixed(1) : Math.round(p)).toString().replace(".", ",")}%`;
+  }
+
+  /** Miniatura de carta com moldura de raridade, tag SR/UR… e (opcional) quantidade; a dica mostra nome e chance. */
+  dropTile(c, { tip, qty, owned = true, isNew = false } = {}) {
+    const r = RARITY[c.rarity];
+    return `<div class="dt r-${c.rarity}${owned ? "" : " unowned"}" tabindex="0" role="button" data-id="${c.id}" data-tip="${escapeHtml(tip || c.name)}" aria-label="${escapeHtml(tip || c.name)}">
+      <div class="dt-art rf rar-${c.rarity}"><img class="card-sprite" src="${this.app.cardImg(c)}" alt="" draggable="false" /></div>
+      <span class="dt-tag">${rarityIcon(c.rarity, r.label)}</span>${qty ? `<span class="dt-qty">×${qty}</span>` : ""}${isNew ? '<span class="dt-new">NOVA</span>' : ""}
+    </div>`;
+  }
+
+  /** Bolsa de drops (aba Duelo): o que caiu dos duelistas desde o último esvaziar, da mais rara para a mais comum. */
+  renderBag() {
+    const box = this.$("drops-panel");
+    if (!box) return;
+    const s = this.app.save;
+    const byId = this.app.cardDb.byId;
+    const items = Object.entries(s.dropBag?.cards || {})
+      .map(([id, n]) => ({ c: byId.get(id), n }))
+      .filter((x) => x.c)
+      .sort((a, b) => b.c.rarityInfo.order - a.c.rarityInfo.order || b.c.power - a.c.power || a.c.id.localeCompare(b.c.id));
+    const total = items.reduce((n, x) => n + x.n, 0);
+    const mins = Math.max(0, Math.round((Date.now() - (s.dropBag?.since || Date.now())) / 60000));
+    const since = mins >= 120 ? `${Math.floor(mins / 60)} h` : `${mins} min`;
+    const byRar = RARITY_ORDER.slice().reverse().map((r) => [r, items.filter((x) => x.c.rarity === r).reduce((n, x) => n + x.n, 0)]).filter(([, n]) => n);
+    box.innerHTML = `
+      <div class="drops-head"><b>🎒 Bolsa de drops</b>
+        <span class="bag-sum">${total ? `${total} carta${total > 1 ? "s" : ""} em ${since}` : "vazia"}${byRar.map(([r, n]) => ` <span class="bag-r" title="${RARITY[r].label}">${rarityIcon(r, RARITY[r].label)}<b>${n}</b></span>`).join("")}</span>
+        <span class="bag-actions"><button class="btn small" id="bag-open">📋 Drops do duelista</button><button class="btn small" id="bag-clear"${total ? "" : " disabled"}>Esvaziar</button></span></div>
+      ${total ? `<div class="bag-grid">${items.map((x) => this.dropTile(x.c, { qty: x.n, tip: `${x.c.name} — ${RARITY[x.c.rarity].label}${x.n > 1 ? ` ×${x.n}` : ""}` })).join("")}</div>` : `<p class="drops-empty">Vença duelos para encher a bolsa: tudo que os duelistas soltarem aparece aqui, ordenado por raridade.</p>`}`;
+  }
+
+  /** Popup com a lista de drops do desafio visualizado e a chance de cada carta (no passar do mouse). */
+  openDropsModal(key = this.viewKey) {
+    const s = this.app.save;
+    const pk = parseKey(key);
+    const body = this.$("drops-modal-body");
+    if (pk && !pk.infinite && !isRevealed(s, pk.slug)) {
+      body.innerHTML = `<h3 id="drops-modal-title">Drops</h3><p class="drops-empty">Revele este duelista para ver o que ele solta.</p>`;
+    } else {
+      const i = getDuelistInfo(key);
+      const first = isBeaten(s, key) ? "" : this.firstClearText(key);
+      const byId = this.app.cardDb.byId;
+      const table = getDropTable(key)
+        .map((d) => ({ ...d, c: byId.get(d.id) }))
+        .filter((d) => d.c)
+        .sort((a, b) => b.c.rarityInfo.order - a.c.rarityInfo.order || b.p - a.p);
+      const sum = table.reduce((n, d) => n + d.p, 0);
+      const groups = RARITY_ORDER.slice().reverse().map((r) => [r, table.filter((d) => d.c.rarity === r)]).filter(([, l]) => l.length);
+      body.innerHTML = `
+        <h3 id="drops-modal-title">Drops · ${escapeHtml(i.infinite ? "Torneio Infinito" : i.name)} <small>${escapeHtml(i.label)}</small></h3>
+        <ul class="drops-list">
+          <li><span class="dr-ico">🪙</span><span>Vitória: <b>+${formatNum(i.reward)} DP</b></span></li>
+          ${first ? `<li class="first"><span class="dr-ico">🏆</span><span>1ª vitória: ${escapeHtml(first)}</span></li>` : ""}
+          ${table.length ? `<li><span class="dr-ico">🃏</span><span>≈ <b>${(sum / 100).toFixed(2).replace(".", ",")}</b> carta(s) por vitória</span></li>` : ""}
+        </ul>
+        ${groups.length
+          ? groups.map(([r, l]) => `<div class="dg"><div class="dg-head">${rarityIcon(r, RARITY[r].label)} ${RARITY[r].label} <span class="muted">(${l.length})</span></div>
+              <div class="bag-grid">${l.map((d) => this.dropTile(d.c, { owned: (s.collection[d.id] || 0) > 0, tip: `${d.c.name} — ${this.dropPct(d.p)} por vitória${(s.collection[d.id] || 0) ? "" : " · você ainda não tem"}` })).join("")}</div></div>`).join("")
+          : `<p class="drops-empty">Este desafio não solta cartas.</p>`}
+        <p class="muted dg-note">Passe o mouse (ou toque) numa carta para ver a chance. Cada carta rola sozinha a cada vitória; cartas apagadas ainda não estão na sua coleção.</p>`;
+    }
+    this.openModal(this.$("drops-modal"));
+  }
+
+  /** Mantido por compatibilidade: a aba Duelo mostra a bolsa; a lista do duelista vem no popup. */
+  renderDrops() {
+    this.renderBag();
+  }
+
+  // ---------- roleta de retratos ----------
+
+  bindPicker(pick) {
+    const track = this.$("car-track");
+    const vp = this.$("car-viewport");
+    this.$("car-prev").addEventListener("click", () => this.moveCarousel(-1));
+    this.$("car-next").addEventListener("click", () => this.moveCarousel(1));
+    this.$("carousel").addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") (e.preventDefault(), this.moveCarousel(-1));
+      else if (e.key === "ArrowRight") (e.preventDefault(), this.moveCarousel(1));
+      else if (e.key === "Home") (e.preventDefault(), this.moveCarousel(-999));
+      else if (e.key === "End") (e.preventDefault(), this.moveCarousel(999));
+      else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const k = this.viewKey;
+        if (k && isOpen(this.app.save, k) && k !== this.app.save.challenge) this.app.challenge(k);
+      }
+    });
+    track.addEventListener("click", (e) => {
+      if (this.dragged) return;
+      const btn = e.target.closest(".car-item");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      if (idx !== this.carIdx) this.focusCarousel(idx);
+    });
+    this.$("car-caption").addEventListener("click", pick);
+    // arrastar / swipe (mouse e toque)
+    let x0 = null;
+    let moved = 0;
+    vp.addEventListener("pointerdown", (e) => {
+      x0 = e.clientX;
+      moved = 0;
+      this.dragged = false;
+    });
+    vp.addEventListener("pointermove", (e) => {
+      if (x0 == null) return;
+      moved = e.clientX - x0;
+      if (Math.abs(moved) > 6) {
+        this.dragged = true;
+        track.style.transition = "none";
+        track.style.transform = `translateX(${this.carOffset() + moved}px)`;
+      }
+    });
+    const end = () => {
+      if (x0 == null) return;
+      x0 = null;
+      track.style.transition = "";
+      if (this.dragged) {
+        const step = Math.round(-moved / this.carSlot());
+        if (step) this.moveCarousel(step);
+        else this.positionCarousel();
+        setTimeout(() => (this.dragged = false), 0);
+      }
+    };
+    vp.addEventListener("pointerup", end);
+    vp.addEventListener("pointercancel", end);
+    vp.addEventListener("pointerleave", end);
+    window.addEventListener("resize", () => this.positionCarousel());
+    if (window.ResizeObserver) new ResizeObserver(() => this.positionCarousel()).observe(vp);
+    // lista rápida
+    this.$("btn-all-duelists").addEventListener("click", () => this.toggleAllPanel());
+    this.$("all-panel").addEventListener("click", (e) => {
+      if (e.target.closest("[data-close]")) return this.toggleAllPanel(false);
+      const f = e.target.closest("[data-filter]");
+      if (f) {
+        this.allFilter = f.dataset.filter;
+        sound.playUiClick();
+        return this.renderAllGrid();
+      }
+      const t = e.target.closest(".all-tile[data-slug]");
+      if (t) {
+        this.toggleAllPanel(false);
+        const idx = this.items.findIndex((it) => it.slug === t.dataset.slug);
+        if (idx >= 0) this.viewItem(idx);
+      }
+    });
+    this.$("all-search").addEventListener("input", () => this.renderAllGrid());
+    this.$("all-search").addEventListener("keydown", (e) => {
+      if (e.key === "Escape") this.toggleAllPanel(false);
+    });
+  }
+
+  /** Largura real de um item da roleta (CSS decide: 60 px desktop, 52 px celular). */
+  carSlot() {
+    return this.$("car-track").firstElementChild?.offsetWidth || 60;
+  }
+
+  carOffset() {
+    const vp = this.$("car-viewport");
+    return Math.round(vp.clientWidth / 2 - (this.carIdx + 0.5) * this.carSlot());
+  }
+
+  positionCarousel() {
+    const track = this.$("car-track");
+    if (!track || !this.items) return;
+    track.style.transform = `translateX(${this.carOffset()}px)`;
+    track.querySelectorAll(".car-item").forEach((el) => {
+      const dist = Math.abs(Number(el.dataset.idx) - this.carIdx);
+      el.classList.toggle("is-focus", dist === 0);
+      el.classList.toggle("near", dist === 1);
+      el.setAttribute("aria-selected", String(dist === 0));
+      el.tabIndex = -1;
+    });
+    this.renderCaption();
+  }
+
+  moveCarousel(delta) {
+    if (!this.items) return;
+    this.focusCarousel(Math.max(0, Math.min(this.items.length - 1, this.carIdx + delta)));
+  }
+
+  focusCarousel(idx) {
+    if (idx === this.carIdx) return;
+    sound.playUiClick();
+    this.viewItem(idx);
+  }
+
+  renderCarousel() {
+    const track = this.$("car-track");
+    track.innerHTML = this.items
+      .map((it, idx) => {
+        let face;
+        let badge = "";
+        let label;
+        if (it.kind === "infinite") {
+          face = portraitHTML({ portrait: null, monogram: "∞", color: it.open ? "#ffcf4a" : "#8a7a50", name: "Torneio Infinito" }, { size: "md" });
+          label = "Torneio Infinito";
+          if (!it.open) badge = `<span class="car-lock" aria-hidden="true">🔒</span>`;
+        } else if (!it.revealed) {
+          face = portraitHTML(challengeInfo(challengeKey(it.slug, 1)), { size: "md", silhouette: true });
+          label = "Duelista secreto";
+          badge = `<span class="car-q" aria-hidden="true">???</span>`;
+        } else {
+          face = portraitHTML(challengeInfo(challengeKey(it.slug, 1)), { size: "md" });
+          label = it.d.name;
+          badge = it.open ? `<span class="car-lv${it.lv >= MAX_LEVEL ? " max" : ""}">${it.lv}/${MAX_LEVEL}</span>` : `<span class="car-lock" aria-hidden="true">🔒</span>`;
+          if (it.fresh && !it.isCur) badge += `<span class="car-new" aria-hidden="true"></span>`;
+        }
+        const cls = ["car-item", it.isCur ? "is-cur" : "", it.open ? "" : "locked", !it.revealed ? "secret" : "", it.kind === "infinite" ? "inf" : ""].filter(Boolean).join(" ");
+        const color = it.kind === "infinite" ? "#ffcf4a" : it.d?.color || "#e6b84c";
+        return `<button class="${cls}" data-idx="${idx}" role="option" style="--foe-color:${color}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${face}${badge}</button>`;
+      })
+      .join("");
+    this.positionCarousel();
+  }
+
+  /** Legenda fixa sob a roleta: quem está em foco e o que o clique faz. */
+  renderCaption() {
+    const it = this.items?.[this.carIdx];
+    const cap = this.$("car-caption");
+    if (!it || !cap) return;
+    const mine = this.app.myPower();
+    let name;
+    let meta;
+    let action = "";
+    if (it.kind === "infinite") {
+      name = "Torneio Infinito";
+      if (it.open) {
+        const i = getDuelistInfo(it.target);
+        meta = `${this.powerChip(this.app.foePower(it.target), mine)} · ${escapeHtml(i.title)} · recorde ${infiniteBest(this.app.save)}`;
+      } else meta = escapeHtml(it.hint);
+    } else if (!it.revealed) {
+      name = "???";
+      meta = `<span class="cap-cond">🔒 ${escapeHtml(it.cond)}</span>`;
+    } else {
+      name = escapeHtml(it.d.name);
+      if (it.target) {
+        const i = getDuelistInfo(it.target);
+        const rv = this.recordVs(it.slug, it.target);
+        meta = `${this.powerChip(this.app.foePower(it.target), mine)} · Nv ${it.lv}/${MAX_LEVEL} · ${rv.w}V ${rv.l}D · +${formatNum(i.reward)} DP`;
+      } else meta = `<span class="cap-cond">🔒 ${escapeHtml(it.hint)}</span>`;
+    }
+    if (it.isCur) action = `<span class="cap-now">Duelando</span>`;
+    cap.innerHTML = `<div class="cap-text"><b class="cap-name">${name}</b><span class="cap-meta">${meta}</span></div>${action}`;
+  }
+
+  // ---------- lista rápida (dropdown em grade) ----------
+
+  toggleAllPanel(force) {
+    const panel = this.$("all-panel");
+    const open = force ?? panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !open);
+    this.$("btn-all-duelists").setAttribute("aria-expanded", String(open));
+    if (open) {
+      sound.playUiClick();
+      this.renderAllGrid();
+      this.$("all-search").focus({ preventScroll: true });
+    } else {
+      sound.playUiBack();
+      this.$("btn-all-duelists").focus({ preventScroll: true });
+    }
+  }
+
+  renderAllGrid() {
+    const q = this.$("all-search").value.trim().toLowerCase();
+    const f = this.allFilter || "all";
+    this.$("all-panel").querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("on", b.dataset.filter === f));
+    const items = (this.items || this.pickerItems()).filter((it) => {
+      if (f === "open" && !it.target) return false;
+      if (f === "fresh" && !it.fresh) return false;
+      if (f === "beaten" && !(it.lv > 0)) return false;
+      if (f === "secret" && !(it.d?.secret)) return false;
+      if (q) {
+        const nm = it.kind === "infinite" ? "torneio infinito" : it.revealed ? it.d.name.toLowerCase() : "???";
+        if (!nm.includes(q)) return false;
+      }
+      return true;
+    });
+    const mine = this.app.myPower();
+    this.$("all-grid").innerHTML = items.length
+      ? items
+          .map((it) => {
+            const key = it.target;
+            let face;
+            let name;
+            let meta;
+            if (it.kind === "infinite") {
+              face = portraitHTML({ portrait: null, monogram: "∞", color: "#ffcf4a", name: "Torneio Infinito" }, { size: "sm" });
+              name = "Torneio Infinito";
+              meta = it.open ? `recorde ${infiniteBest(this.app.save)}` : escapeHtml(it.hint);
+            } else if (!it.revealed) {
+              face = portraitHTML(challengeInfo(challengeKey(it.slug, 1)), { size: "sm", silhouette: true });
+              name = "???";
+              meta = escapeHtml(it.cond);
+            } else {
+              face = portraitHTML(challengeInfo(challengeKey(it.slug, 1)), { size: "sm" });
+              name = escapeHtml(it.d.name);
+              meta = key ? `${this.powerChip(this.app.foePower(key), mine, { word: false })} · Nv ${it.lv}/${MAX_LEVEL}` : escapeHtml(it.hint);
+            }
+            const st = it.isCur ? " is-cur" : key ? "" : " locked";
+            const color = it.kind === "infinite" ? "#ffcf4a" : it.d?.color || "#e6b84c";
+            return `<button class="all-tile${st}${it.fresh ? " fresh" : ""}" data-slug="${it.slug}" style="--foe-color:${color}" title="${escapeHtml(it.revealed ? "" : it.cond || "")}">
+                ${face}<span class="all-text"><span class="all-name">${name}</span><span class="all-meta">${meta}</span></span>
+              </button>`;
+          })
+          .join("")
+      : `<p class="all-empty">Nenhum duelista com esse filtro.</p>`;
+  }
+
+  // ==================== PERFIL (estatísticas globais; modal da conta) ====================
+
+  renderProfile() {
+    const s = this.app.save;
+    const box = this.$("profile-body");
+    if (!box) return;
+    const games = s.totalWins + s.totalLosses;
+    const rate = games ? Math.round((s.totalWins / games) * 100) : 0;
+    const revealed = BASE_DUELISTS.length + SECRET_DUELISTS.filter((d) => isRevealed(s, d.slug)).length;
+    const beatenN = Object.keys(s.beaten || {}).filter((k) => !k.startsWith("inf:")).length;
+    const maxed = ROSTER.filter((d) => levelOf(s, d.slug) >= MAX_LEVEL).length;
+    const title = this.app.achievements?.activeTitle?.();
+    const me = this.app.myPower();
+    const relics = Object.keys(s.relics?.owned || {}).length;
+    const items = [
+      [`${formatNum(s.totalWins)}`, `Vitórias · ${formatNum(s.totalLosses)} derrotas (${rate}%)`],
+      [`${s.winStreak}`, `Sequência · recorde ${s.bestStreak}`],
+      [`${formatNum(s.dp)}`, "DP agora"],
+      [`⚡${formatPower(me.power)}`, `Poder do deck${me.incomplete ? " (incompleto)" : ""}`],
+      [`${revealed}/${ROSTER.length}`, `Duelistas desbloqueados · Nv ${MAX_LEVEL}: ${maxed}`],
+      [`${beatenN}/${ROSTER.length * MAX_LEVEL}`, `Desafios vencidos · Infinito ${infiniteBest(s)}`],
+      [`${formatNum(s.stats.kills)}`, "Monstros destruídos"],
+      [`${formatNum(s.stats.packsOpened)}`, "Pacotes abertos"],
+      [`${formatNum(s.stats.legendsPulled)}`, "UR/SEC tiradas"],
+      [`${formatNum(s.stats.sold || 0)} / ${formatNum(s.stats.bought || 0)}`, "Cartas vendidas / compradas"],
+      [`${Object.keys(s.collection).length}/${this.app.cardDb.list.length}`, "Cartas no Fichário"],
+      [`${relics}/7`, `Relíquias · ${s.relics?.fragments || 0} Fragmentos`],
+    ];
+    box.innerHTML = `
+      <div class="prof-head">
+        <span class="prof-title">${title ? `🎖️ ${escapeHtml(title)}` : `<span class="muted">Sem título — resgate na aba Troféus</span>`}</span>
+      </div>
+      <div class="stat-row prof-stats">${items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
+  }
+
+  // ==================== TICKER (o registro longo do duelo saiu da aba Duelo) ====================
 
   log(ev) {
     if (!ev.text || QUIET_EVENTS.has(ev.type)) return;
-    const cls = ev.type === "match_end" ? (ev.won ? "win" : "lose") : LOG_CLASS[ev.type] || "";
-    const li = document.createElement("li");
-    if (cls) li.className = cls;
-    li.textContent = ev.text;
-    const log = this.$("log");
-    log.prepend(li);
-    while (log.children.length > LOG_MAX) log.lastChild.remove();
-
     if (ev.type === "turn_start" || ev.type === "strike") return; // ticker só com o que importa
-    if (ev.type === "relic_proc" && ["ring", "rod", "key", "puzzle", "scale"].includes(ev.relic)) return; // frequentes: só no registro
+    if (ev.type === "relic_proc" && ["ring", "rod", "key", "puzzle", "scale"].includes(ev.relic)) return; // frequentes demais
     const tick = document.createElement("li");
+    if (ev.type === "match_end") tick.className = ev.won ? "win" : "lose";
     tick.textContent = ev.text;
     const ticker = this.$("ticker");
     ticker.prepend(tick);
@@ -491,7 +919,6 @@ export class GameUI {
     const s = this.app.save.settings;
     this.$("set-sfx").checked = !s.sfxMuted;
     this.$("set-music").checked = !s.musicMuted;
-    this.$("set-lcd").checked = s.lcd;
     this.$("set-motion").value = s.motion;
     this.$("save-code").value = "";
     this.setSaveError("");
@@ -504,18 +931,13 @@ export class GameUI {
     el.classList.toggle("hidden", !msg);
   }
 
-  openModal(modal) {
-    modal.classList.remove("hidden");
-    sound.playUiClick();
-    const box = modal.querySelector(".modal-box");
-    const g = gsap();
-    if (g && !this.app.reducedMotion()) g.fromTo(box, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22, ease: "power2.out", onComplete: () => settle(box, "transform,opacity") });
-    (modal.querySelector(".modal-close") || modal.querySelector("button"))?.focus({ preventScroll: true });
+  /** Atalhos para o ModalManager (app.modals), mantidos para os módulos que já chamam ui.openModal/closeModal. */
+  openModal(modal, opts) {
+    this.app.modals.open(modal, opts);
   }
 
   closeModal(modal) {
-    modal.classList.add("hidden");
-    sound.playUiBack();
+    this.app.modals.close(modal);
   }
 
   showOffline({ minutes, dp, key, rate, wins, games, estimated }, onCollect) {

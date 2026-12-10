@@ -25,7 +25,8 @@ ATLAS_COLS = 30
 def build_art():
     ART.mkdir(exist_ok=True)
     sheets = sorted(CARDS.glob("[0-9][0-9][0-9].png"))
-    rows = (len(sheets) + ATLAS_COLS - 1) // ATLAS_COLS
+    top = max(int(p.stem) for p in sheets)  # ids não são contíguos (900 + #901 + campos 935+)
+    rows = (top + ATLAS_COLS - 1) // ATLAS_COLS
     atlas = Image.new("RGBA", (ATLAS_COLS * ART_SIZE, rows * ART_SIZE), (0, 0, 0, 0))
     for i, path in enumerate(sheets):
         num = int(path.stem)

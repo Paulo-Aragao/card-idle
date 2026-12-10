@@ -1,0 +1,174 @@
+{
+ "elements": {
+  "Fire": {
+   "key": "Fire",
+   "label": "Fogo",
+   "icon": "🔥",
+   "img": "ui/icons/attr-fire.png",
+   "css": "el-fire"
+  },
+  "Wind": {
+   "key": "Wind",
+   "label": "Vento",
+   "icon": "🌪️",
+   "img": "ui/icons/attr-wind.png",
+   "css": "el-wind"
+  },
+  "Earth": {
+   "key": "Earth",
+   "label": "Terra",
+   "icon": "🪨",
+   "img": "ui/icons/attr-earth.png",
+   "css": "el-earth"
+  },
+  "Thunder": {
+   "key": "Thunder",
+   "label": "Trovão",
+   "icon": "⚡",
+   "img": "ui/icons/attr-thunder.png",
+   "css": "el-thunder"
+  },
+  "Water": {
+   "key": "Water",
+   "label": "Água",
+   "icon": "💧",
+   "img": "ui/icons/attr-water.png",
+   "css": "el-water"
+  },
+  "Light": {
+   "key": "Light",
+   "label": "Luz",
+   "icon": "☀️",
+   "img": "ui/icons/attr-light.png",
+   "css": "el-light"
+  },
+  "Dark": {
+   "key": "Dark",
+   "label": "Trevas",
+   "icon": "🌑",
+   "img": "ui/icons/attr-dark.png",
+   "css": "el-dark"
+  },
+  "Neutral": {
+   "key": "Neutral",
+   "label": "Neutro",
+   "icon": "✨",
+   "img": "ui/icons/attr-spell.png",
+   "css": "el-neutral"
+  }
+ },
+ "elementOpposed": {
+  "Light": "Dark",
+  "Dark": "Light"
+ },
+ "elementBeats": {
+  "Fire": "Wind",
+  "Wind": "Earth",
+  "Earth": "Thunder",
+  "Thunder": "Water",
+  "Water": "Fire"
+ },
+ "typesPt": {
+  "Dragon": "Dragão",
+  "Spellcaster": "Mago",
+  "Warrior": "Guerreiro",
+  "Fiend": "Demônio",
+  "Zombie": "Zumbi",
+  "Machine": "Máquina",
+  "Aqua": "Aqua",
+  "Pyro": "Piro",
+  "Rock": "Rocha",
+  "Winged Beast": "Besta Alada",
+  "Plant": "Planta",
+  "Insect": "Inseto",
+  "Thunder": "Trovão",
+  "Dinosaur": "Dinossauro",
+  "Beast": "Besta",
+  "Beast-Warrior": "Besta-Guerreira",
+  "Fairy": "Fada",
+  "Fish": "Peixe",
+  "Sea Serpent": "Serpente Marinha",
+  "Reptile": "Réptil",
+  "Divine-Beast": "Divino"
+ },
+ "rarity": {
+  "common": {
+   "key": "common",
+   "label": "Comum",
+   "short": "N",
+   "order": 0,
+   "value": 15,
+   "color": "#a8a8b0"
+  },
+  "rare": {
+   "key": "rare",
+   "label": "Rara",
+   "short": "R",
+   "order": 1,
+   "value": 40,
+   "color": "#2f8cff"
+  },
+  "super": {
+   "key": "super",
+   "label": "Super Rara",
+   "short": "SR",
+   "order": 2,
+   "value": 120,
+   "color": "#ffa21a"
+  },
+  "legend": {
+   "key": "legend",
+   "label": "Ultra Rara",
+   "short": "UR",
+   "order": 3,
+   "value": 400,
+   "color": "#b452f0"
+  },
+  "secret": {
+   "key": "secret",
+   "label": "Secreta",
+   "short": "SEC",
+   "order": 4,
+   "value": 1500,
+   "color": "#ff5ab4"
+  }
+ },
+ "rarityOrder": [
+  "common",
+  "rare",
+  "super",
+  "legend",
+  "secret"
+ ],
+ "secretAtk": 4000,
+ "rarityOverride": {
+  "901": "super",
+  "935": "super",
+  "936": "super",
+  "937": "super",
+  "938": "super",
+  "939": "super",
+  "940": "super",
+  "941": "super",
+  "942": "super",
+  "943": "super",
+  "944": "super",
+  "945": "super",
+  "946": "super",
+  "947": "super",
+  "948": "super",
+  "949": "super",
+  "950": "super",
+  "951": "super",
+  "952": "super",
+  "953": "super",
+  "954": "super",
+  "955": "super",
+  "956": "super",
+  "957": "super",
+  "958": "super",
+  "959": "super",
+  "960": "super",
+  "961": "super"
+ }
+}

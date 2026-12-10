@@ -328,6 +328,13 @@ class RetroSoundEngine {
       t += dur[i] * 0.95;
     });
   }
+  /** Carta caiu de um duelista: arpejo que cresce com a raridade. */
+  playDrop(rarity = "common") {
+    if (!this.canPlay("drop")) return;
+    const n = { common: 1, rare: 2, super: 3, legend: 4, secret: 5 }[rarity] || 1;
+    for (let i = 0; i < n + 1; i++) this.tone({ type: "square", freq: NOTE(79 + i * 3), duration: 0.09, delay: i * 0.07, gain: 0.22 });
+    if (n >= 3) this.tone({ type: "triangle", freq: NOTE(91), duration: 0.35, delay: (n + 1) * 0.07, gain: 0.25 });
+  }
   playLose() {
     if (!this.canPlay("lose")) return;
     [67, 66, 65, 64].forEach((n, i) => this.tone({ type: "triangle", freq: NOTE(n), duration: 0.3, delay: i * 0.26, gain: 0.32 }));

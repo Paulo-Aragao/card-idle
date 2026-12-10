@@ -5,7 +5,7 @@
  *   spell (verde-água) · trap (magenta)
  * Fusão/Ritual do TCG não têm moldura própria por enquanto (viram Normal ou Efeito) para não
  * sugerir uma mecânica que o jogo ainda não tem.
- * Faixa inferior: gema do elemento (esq.) e gema da raridade (dir.).
+ * Faixa inferior: Estrelas 1..5 (só monstros fundidos; carta padrão não tem); a 1ª fica no meio e as próximas abrem para os lados.
  * O resultado continua sendo um PNG 28×32, então todo o pipeline Perfect Pixel segue igual.
  */
 
@@ -23,27 +23,6 @@ export const FRAME_PALETTE = {
   trap: { base: "#b23c88", light: "#ea7ac2", dark: "#6e1c56", label: "Armadilha" },
 };
 
-const ELEMENT_GEM = {
-  Fire: ["#f8b060", "#e84c1c", "#8c2008"],
-  Wind: ["#b8f8b0", "#40c860", "#186830"],
-  Earth: ["#e8c890", "#a87838", "#5c3c14"],
-  Thunder: ["#fff8a0", "#f0c820", "#8c6c00"],
-  Light: ["#fffbe0", "#f2d24a", "#9c7a10"],
-  Dark: ["#e6b8ff", "#8a3cc8", "#3a0f5c"],
-  Water: ["#a8e0ff", "#3890e8", "#14408c"],
-  Neutral: ["#ffffff", "#c8c8e0", "#6c6c8c"],
-  spell: ["#d8fff0", "#40d0a8", "#0c5c48"],
-  trap: ["#ffd8f0", "#e050a8", "#701c50"],
-};
-
-// mesma família de cores dos ícones N / R / SR / UR
-const RARITY_GEM = {
-  common: ["#e0e0e0", "#9a9a9a", "#4c4c4c"],
-  rare: ["#9ad0ff", "#1a74ee", "#0a2a90"],
-  super: ["#ffe08a", "#ff8a10", "#a03a00"],
-  legend: ["#ffb8ff", "#b452f0", "#3a9ae8"],
-  secret: ["#ffffff", "#ff5ab4", "#46c8ff"],
-};
 // cantos de foil por raridade (SEC: um tom do prisma em cada canto)
 const RARITY_CORNERS = {
   super: ["#ffd25a", "#ffd25a", "#ffd25a", "#ffd25a"],
@@ -109,17 +88,30 @@ function drawFrame(ctx, type) {
   }
 }
 
-function drawGem(ctx, x, y, [hi, mid, lo]) {
+const STAR_COLORS = ["#fff3a8", "#ffd23a", "#b8780c"]; // brilho · corpo · sombra
+
+/** Estrela 3×3 em losango (centro mais claro) na faixa inferior; `n` estrelas centradas, abrindo para os lados. */
+function drawStars(ctx, n) {
+  const step = 4;
+  const x0 = Math.floor((W - (n * step - 1)) / 2);
+  const y = 26;
+  // placa escura atrás das estrelas: a faixa de texto é xadrez e engolia o amarelo (ruim de ler nas molduras amarela e laranja)
   ctx.fillStyle = OUTLINE;
-  ctx.fillRect(x - 1, y - 1, 5, 5);
-  ctx.fillStyle = mid;
-  ctx.fillRect(x, y, 3, 3);
-  ctx.fillStyle = hi;
-  ctx.fillRect(x, y, 1, 1);
-  ctx.fillRect(x + 1, y, 1, 1);
-  ctx.fillStyle = lo;
-  ctx.fillRect(x + 2, y + 2, 1, 1);
-  ctx.fillRect(x + 1, y + 2, 1, 1);
+  ctx.fillRect(x0 - 1, y, n * step + 1, 4);
+  ctx.fillStyle = INNER;
+  ctx.fillRect(x0, y + 3, n * step - 1, 1);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * step;
+    const px = (dx, dy, c) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(x + dx, y + dy, 1, 1);
+    };
+    px(1, 0, STAR_COLORS[1]);
+    px(0, 1, STAR_COLORS[1]);
+    px(1, 1, STAR_COLORS[0]);
+    px(2, 1, STAR_COLORS[1]);
+    px(1, 2, STAR_COLORS[2]);
+  }
 }
 
 function loadImage(src) {
@@ -135,6 +127,31 @@ function loadImage(src) {
  * Gera `card.image` (carta montada 28×32) e `card.artImage` (só a ilustração 22×22) para todas as cartas.
  * Se o atlas não carregar, mantém os PNGs originais com moldura do GBA.
  */
+let R = null; // estado do renderizador (atlas, canvas, molduras) para gerar a carta em qualquer Estrela
+
+export const STAR_MAX = 5;
+
+/** Carta montada 28×32 com `star` estrelas (0..5); gerada sob demanda e guardada em cache na própria carta. */
+export function cardImage(card, star = 0) {
+  if (!R) return card.image;
+  const lv = Math.max(0, Math.min(STAR_MAX, Math.floor(star) || 0));
+  const cache = (card._imgs ||= {});
+  if (cache[lv]) return cache[lv];
+  const { ctx, atlas, templates } = R;
+  const idx = Number(card.id) - 1;
+  ctx.putImageData(templates[card.frame || frameTypeOf(card)], 0, 0);
+  ctx.drawImage(atlas, (idx % ATLAS_COLS) * ART, Math.floor(idx / ATLAS_COLS) * ART, ART, ART, ART_X, ART_Y, ART, ART);
+  if (lv > 0) drawStars(ctx, lv);
+  const corners = RARITY_CORNERS[card.rarity];
+  if (corners) {
+    [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].forEach(([x, y], i) => {
+      ctx.fillStyle = corners[i];
+      ctx.fillRect(x, y, 1, 1);
+    });
+  }
+  return (cache[lv] = ctx.canvas.toDataURL("image/png"));
+}
+
 export async function buildCardImages(cards, atlasSrc = "art/atlas.png") {
   let atlas;
   try {
@@ -161,6 +178,7 @@ export async function buildCardImages(cards, atlasSrc = "art/atlas.png") {
     drawFrame(ctx, type);
     templates[type] = ctx.getImageData(0, 0, W, H);
   }
+  R = { ctx, atlas, templates };
 
   for (const card of cards) {
     const idx = Number(card.id) - 1;
@@ -169,19 +187,9 @@ export async function buildCardImages(cards, atlasSrc = "art/atlas.png") {
     const type = frameTypeOf(card);
     card.frame = type;
     card.frameInfo = FRAME_PALETTE[type];
-    ctx.putImageData(templates[type], 0, 0);
-    ctx.drawImage(atlas, sx, sy, ART, ART, ART_X, ART_Y, ART, ART);
-    drawGem(ctx, 3, 27, card.isMonster ? ELEMENT_GEM[card.element] || ELEMENT_GEM.Neutral : ELEMENT_GEM[type]);
-    drawGem(ctx, W - 6, 27, RARITY_GEM[card.rarity] || RARITY_GEM.common);
-    const corners = RARITY_CORNERS[card.rarity];
-    if (corners) {
-      [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].forEach(([x, y], i) => {
-        ctx.fillStyle = corners[i];
-        ctx.fillRect(x, y, 1, 1);
-      });
-    }
     card.rawImage = card.image;
-    card.image = canvas.toDataURL("image/png");
+    card._imgs = {};
+    card.image = cardImage(card, 0);
 
     actx.clearRect(0, 0, ART, ART);
     actx.drawImage(atlas, sx, sy, ART, ART, 0, 0, ART, ART);

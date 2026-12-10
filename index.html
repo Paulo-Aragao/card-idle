@@ -11,7 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="lcd">
   <!-- CARREGAMENTO -->
   <div id="loading-overlay" class="loading-overlay" role="status">
     <div class="loading-box">
@@ -51,7 +51,7 @@
         <button class="icon-btn" id="btn-pause" aria-label="Pausar duelo" title="Pausar (espaço)">❚❚</button>
         <button class="icon-btn" id="btn-sfx" aria-label="Som dos efeitos" title="Efeitos sonoros">🔊</button>
         <button class="icon-btn" id="btn-music" aria-label="Música" title="Música">♪</button>
-        <button class="icon-btn" id="btn-account" aria-label="Conta" title="Conta">👤<span class="cloud-dot off" id="cloud-dot" aria-hidden="true"></span></button>
+        <button class="icon-btn" id="btn-account" aria-label="Perfil e conta" title="Perfil e conta">👤<span class="cloud-dot off" id="cloud-dot" aria-hidden="true"></span></button>
         <button class="icon-btn" id="btn-settings" aria-label="Configurações" title="Configurações e save">⚙</button>
       </div>
     </header>
@@ -162,7 +162,6 @@
       <section class="console" id="console" aria-label="Menu">
         <nav class="tabs" role="tablist">
           <button class="tab is-active" role="tab" aria-selected="true" aria-controls="panel-duel" data-tab="duel">Duelo</button>
-          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-shop" data-tab="shop">Boosters <span class="tab-dot hidden" id="shop-dot"></span></button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-deck" data-tab="deck">Deck</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-dex" data-tab="dex">Fichário <span class="tab-count hidden" id="dex-new-count"></span></button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-relics" data-tab="relics">Relíquias <span class="tab-dot hidden" id="relic-dot"></span></button>
@@ -170,33 +169,37 @@
           <button class="tab" role="tab" aria-selected="false" aria-controls="panel-market" data-tab="market">Mercado</button>
         </nav>
 
-        <!-- DUELO / CAMPANHA -->
-        <div class="panel is-active" id="panel-duel" role="tabpanel">
-          <div class="panel-head">
-            <h2>Campanha <span class="camp-count" id="campaign-count"></span></h2>
-            <label class="toggle">
-              <input type="checkbox" id="auto-advance" checked />
-              <span class="toggle-ui" aria-hidden="true"></span>
-              Avançar sozinho após vencer
-            </label>
+        <!-- DUELO: cabeçalho do rival (rosto, poder, prêmio/perda, histórico só dele, níveis) + seletor de oponentes -->
+        <div class="panel is-active" id="panel-duel" role="tabpanel" aria-label="Duelo">
+          <div class="foe-card" id="foe-card" aria-live="polite"></div>
+          <div class="picker" id="duel-picker">
+            <div class="picker-head">
+              <span class="picker-title">Oponentes <span class="camp-count" id="campaign-count"></span></span>
+              <button class="btn small" id="btn-all-duelists" aria-haspopup="dialog" aria-expanded="false" aria-controls="all-panel">Todos<span class="hide-sm"> os duelistas</span> ▾</button>
+            </div>
+            <div class="carousel" id="carousel" role="listbox" tabindex="0" aria-label="Escolher oponente (setas ← →, Enter desafia)">
+              <button class="car-arrow" id="car-prev" aria-label="Duelista anterior" tabindex="-1">◀</button>
+              <div class="car-viewport" id="car-viewport"><div class="car-track" id="car-track"></div></div>
+              <button class="car-arrow" id="car-next" aria-label="Próximo duelista" tabindex="-1">▶</button>
+            </div>
+            <div class="car-caption" id="car-caption" aria-live="polite"></div>
           </div>
-          <div class="campaign-focus" id="campaign-focus" aria-live="polite"></div>
-          <ol class="campaign" id="campaign"></ol>
-
-          <div class="stat-row" id="duel-stats"></div>
-
-          <h3 class="sub-head">Registro do duelo</h3>
-          <ol class="log" id="log"></ol>
-        </div>
-
-        <!-- BOOSTERS -->
-        <div class="panel" id="panel-shop" role="tabpanel">
-          <div class="panel-head">
-            <h2>Loja de boosters</h2>
-            <p class="panel-note">A arena continua duelando enquanto você abre pacotes.</p>
+          <!-- BOLSA DE DROPS: tudo que os duelistas soltaram desde o último esvaziar (a lista do duelista abre num popup) -->
+          <div class="drops bag" id="drops-panel" aria-live="polite"></div>
+          <div class="all-panel hidden" id="all-panel" role="dialog" aria-label="Todos os duelistas">
+            <div class="all-head">
+              <input type="search" id="all-search" placeholder="Buscar duelista…" aria-label="Buscar duelista" autocomplete="off" spellcheck="false" />
+              <div class="seg" role="group" aria-label="Filtrar">
+                <button class="seg-btn on" data-filter="all">Todos</button>
+                <button class="seg-btn" data-filter="open">Disponíveis</button>
+                <button class="seg-btn" data-filter="fresh">Novos níveis</button>
+                <button class="seg-btn" data-filter="beaten">Vencidos</button>
+                <button class="seg-btn" data-filter="secret">Secretos</button>
+              </div>
+              <button class="modal-close all-close" data-close aria-label="Fechar lista">✕</button>
+            </div>
+            <div class="all-grid" id="all-grid"></div>
           </div>
-          <div class="pity" id="pity"></div>
-          <div class="packs" id="packs"></div>
         </div>
 
         <!-- DECK -->
@@ -208,6 +211,7 @@
               <button class="btn" id="btn-autogear" title="Distribui seus Equipamentos pelos monstros do deck salvo">🗡 Equipar automático</button>
             </div>
           </div>
+          <div class="deck-bar" id="deck-bar" role="tablist" aria-label="Seus decks"></div>
           <p class="deck-status" id="deck-status"></p>
           <div class="deck-analytics" id="deck-analytics"></div>
           <div class="deck-workspace">
@@ -246,6 +250,7 @@
                   <option value="Light">Luz</option>
                   <option value="Dark">Trevas</option>
                 </select>
+                <select id="pool-type" aria-label="Tipo do monstro"><option value="all">Tipo</option></select>
                 <select id="pool-sort" aria-label="Ordenar">
                   <option value="power">Mais fortes</option>
                   <option value="atk">ATK</option>
@@ -299,10 +304,12 @@
         <div class="panel" id="panel-dex" role="tabpanel">
           <div class="panel-head">
             <h2>Fichário</h2>
+            <div class="head-actions"><button class="btn" id="btn-fusion" title="Junte 2 cartas iguais com as mesmas estrelas">⚗ Fusões</button></div>
             <div class="dex-progress" id="dex-progress"></div>
           </div>
           <div class="filters">
             <input type="search" id="dex-search" placeholder="Nome ou número…" aria-label="Buscar no Fichário" autocomplete="off" spellcheck="false" />
+            <select id="dex-type" aria-label="Tipo do monstro"><option value="all">Tipo</option></select>
           </div>
           <div class="dex-controls">
             <div class="seg" id="dex-filter" role="group" aria-label="Mostrar">
@@ -320,6 +327,7 @@
               <button class="seg-btn" data-v="power">Poder</button>
               <button class="seg-btn" data-v="type">Tipo</button>
               <button class="seg-btn" data-v="rarity">Raridade</button>
+              <button class="seg-btn" data-v="qty">Qtd</button>
               <button class="seg-btn" data-v="new">Novas</button>
               <button class="seg-btn dir" id="dex-dir" aria-label="Inverter ordem" title="Inverter ordem">↓</button>
             </div>
@@ -395,7 +403,6 @@
       <div class="setting-list">
         <label class="toggle"><input type="checkbox" id="set-sfx" /><span class="toggle-ui" aria-hidden="true"></span>Efeitos sonoros</label>
         <label class="toggle"><input type="checkbox" id="set-music" /><span class="toggle-ui" aria-hidden="true"></span>Música</label>
-        <label class="toggle"><input type="checkbox" id="set-lcd" /><span class="toggle-ui" aria-hidden="true"></span>Filtro de tela LCD (GBA SP)</label>
         <label class="field">Movimento
           <select id="set-motion">
             <option value="auto">Seguir o sistema</option>
@@ -417,16 +424,55 @@
     </div>
   </div>
 
-  <!-- CONTA (nome de usuário) -->
+  <!-- PERFIL: estatísticas globais + conta (nome de usuário, nuvem) -->
   <div class="modal hidden" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
     <div class="modal-box account">
       <button class="modal-close" data-close aria-label="Fechar">✕</button>
-      <h3 id="account-title">Conta</h3>
+      <h3 id="account-title">Perfil</h3>
+      <div class="profile" id="profile-body"></div>
+      <h4 class="acc-sub">Conta e nuvem</h4>
       <div id="account-body"></div>
+      <div class="settings-actions prof-actions">
+        <button class="btn small" id="btn-profile-settings" type="button">⚙ Configurações e save (Exportar/Importar)</button>
+      </div>
     </div>
   </div>
 
   <!-- ANUNCIAR NO MERCADO -->
+  <!-- diálogo genérico do jogo (ModalManager.confirm / alert) -->
+  <div class="modal hidden" id="dialog-modal" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="modal-box dialog">
+      <button class="modal-close" data-close aria-label="Fechar">✕</button>
+      <h3 id="dialog-title">Confirmar</h3>
+      <div class="dialog-text" id="dialog-text"></div>
+      <input class="dialog-input hidden" id="dialog-input" type="text" autocomplete="off" spellcheck="false" />
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+  </div>
+
+  <!-- janela de fusões -->
+  <div class="modal hidden" id="fusion-modal" role="dialog" aria-modal="true" aria-labelledby="fusion-title">
+    <div class="modal-box fusionbox">
+      <button class="modal-close" data-close aria-label="Fechar">✕</button>
+      <div id="fusion-body"></div>
+    </div>
+  </div>
+
+  <!-- escolher o equipamento de um slot -->
+  <div class="modal hidden" id="gear-modal" role="dialog" aria-modal="true" aria-labelledby="gear-modal-title">
+    <div class="modal-box gearpick">
+      <button class="modal-close" data-close aria-label="Fechar">✕</button>
+      <div id="gear-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="drops-modal" role="dialog" aria-modal="true" aria-labelledby="drops-modal-title">
+    <div class="modal-box dropsbox">
+      <button class="modal-close" data-close aria-label="Fechar">✕</button>
+      <div id="drops-modal-body"></div>
+    </div>
+  </div>
+
   <div class="modal hidden" id="sell-modal" role="dialog" aria-modal="true" aria-labelledby="sell-title">
     <div class="modal-box sell">
       <button class="modal-close" data-close aria-label="Fechar">✕</button>

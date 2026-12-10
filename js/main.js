@@ -3,11 +3,13 @@
  * e cuida da economia (DP, desbloqueio de desafios/duelistas secretos, ganhos offline).
  */
 
-import { loadCardDatabase, buildStarterDeck, getDuelistInfo, RARITY, autoPickField, challengePower, playerPower } from "./cardData.js";
+import { ModalManager } from "./modal.js";
+import { cardImage } from "./cardFrame.js";
+import { loadCardDatabase, buildStarterDeck, getDuelistInfo, rollDrops, RARITY, autoPickField, challengePower, playerPower } from "./cardData.js";
 import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
 import { LEVEL_FIRST_CLEAR, MAX_LEVEL, isOpen, nextChallenge, frontier, pendingReveals, parseKey, difficultyOf, challengeKey, BASE_DUELISTS } from "./duelistsData.js";
 import { loadPortraits } from "./portraits.js";
-import { maxCopies, STARS, starCost } from "./rulesData.js";
+import { deckBlock, STARS, starCost, starCount, starLevelsOf, levelCounts, assignDeckStars } from "./rulesData.js";
 import { GEAR_RULES, autoGear, gearUsed, gearTotal } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, rollAffix, affixScore, affixLabel, tierInfo, levelMult } from "./fieldsData.js";
 import { BattleEngine, BattleClock } from "./battleEngine.js";
@@ -68,9 +70,10 @@ class SacredCardsIdleApp {
     this.arena = new ArenaView({
       engine: this.engine,
       vfx: this.vfx,
-      onInspect: (id) => this.collection.inspect(id, { reveal: true }),
+      onInspect: (id) => this.collection.inspect(id, { reveal: true, mode: "view" }),
       holdClock: (ms) => this.clock.requestHold(ms),
     });
+    this.modals = new ModalManager({ reducedMotion: () => this.reducedMotion() });
     this.ui = new GameUI(this);
     this.collection = new CollectionView(this);
     this.boosters = new BoosterShop(this);
@@ -107,7 +110,7 @@ class SacredCardsIdleApp {
     this.hideLoading();
     this.startMatch();
     if (offline) setTimeout(() => this.ui.showOffline(offline, (btn) => this.collectOffline(offline, btn)), 700);
-    else if (isNew) setTimeout(() => this.ui.toast("Seu deck duela sozinho. Ganhe DP, abra boosters e monte um deck mais forte!"), 1600);
+    else if (isNew) setTimeout(() => this.ui.toast("Seu deck duela sozinho. Vença duelistas para dropar cartas e monte um deck mais forte!"), 1600);
   }
 
   /**
@@ -121,8 +124,8 @@ class SacredCardsIdleApp {
     const gearInDeck = save.deck.some((id) => byId.get(id)?.isGear); // Equip Spells saíram do deck
     if (save.field && !byId.get(save.field)?.isField) save.field = null;
     // deck com cartas acima do limite (ex.: 3 Raigeki de antes das Limitadas): tira o excesso e completa
-    const lim = {};
-    const trimmed = save.deck.filter((id) => (lim[id] = (lim[id] || 0) + 1) <= maxCopies(id));
+    const kept = [];
+    const trimmed = save.deck.filter((id) => !deckBlock(kept, id) && kept.push(id));
     const needsFill = trimmed.length !== save.deck.length || save.deck.length < 30 || gearInDeck;
     if (needsFill) save.deck = trimmed;
     if (!fieldsInDeck.length && !needsFill) return;
@@ -135,7 +138,7 @@ class SacredCardsIdleApp {
       .filter((c) => c && !c.offDeck)
       .sort((a, b) => b.power - a.power);
     for (const c of pool) {
-      while (deck.length < 30 && (counts[c.id] || 0) < Math.min(maxCopies(c.id), save.collection[c.id])) {
+      while (deck.length < 30 && (counts[c.id] || 0) < save.collection[c.id] && !deckBlock(deck, c.id)) {
         deck.push(c.id);
         counts[c.id] = (counts[c.id] || 0) + 1;
       }
@@ -143,6 +146,7 @@ class SacredCardsIdleApp {
     if (deck.length === 30) save.deck = deck;
     else save.deck = [...this.starter];
     if (!save.field) save.field = autoPickField(save.deck, save.collection, byId, (id) => this.fieldInfo(id).level);
+    this.syncActiveDeck();
   }
 
   /**
@@ -205,7 +209,7 @@ class SacredCardsIdleApp {
 
   /** Estrelas da coleção, no formato do motor. */
   playerMods() {
-    return { stars: { ...(this.save.stars || {}) }, gear: structuredClone(this.save.gear || {}) };
+    return { stars: assignDeckStars(this.save.deck, this.save.stars), gear: structuredClone(this.save.gear || {}) };
   }
 
   // ==================== EQUIPAMENTOS DE INVENTÁRIO ====================
@@ -233,7 +237,7 @@ class SacredCardsIdleApp {
     if (!mon?.isMonster || !eq?.isGear) return { ok: false, reason: "Só Equipamentos em monstros." };
     if (!(this.save.collection[monId] > 0)) return { ok: false, reason: "Você não tem este monstro." };
     const list = this.gearOf(monId);
-    if (list.length >= this.gearSlots(monId)) return { ok: false, reason: `Sem slot livre (${list.length}/${this.gearSlots(monId)}). ★3 dá 2 slots, ★5 dá 3.` };
+    if (list.length >= this.gearSlots(monId)) return { ok: false, reason: `Sem slot livre (${list.length}/${this.gearSlots(monId)}). 2 estrelas dão 2 slots, 4 dão 3.` };
     if (this.gearFree(eqId) <= 0) return { ok: false, reason: "Todas as cópias deste Equipamento já estão equipadas." };
     (this.save.gear ||= {})[monId] = [...list, eqId];
     this.persist();
@@ -283,35 +287,81 @@ class SacredCardsIdleApp {
     if (!s.gearInit) this.autoEquip();
   }
 
+  /** Cópias que a fusão (Estrela/Campo) pode gastar: as livres fora do deck, mas a última cópia nunca é consumida. */
+  fusibleCopies(id) {
+    return Math.max(0, Math.min(this.spareCopies(id), (this.save.collection[id] || 0) - 1));
+  }
+
+  /** Imagem da carta com as estrelas (nível interno `level`; padrão = a melhor cópia). Só monstros têm estrelas. */
+  cardImg(c, level = null) {
+    return cardImage(c, c.isMonster ? starCount(level ?? this.starLevel(c.id)) : 0);
+  }
+
+  /** Níveis internos das cópias com estrela de `id` (maior primeiro). */
+  starLevels(id) {
+    return starLevelsOf(this.save.stars, id);
+  }
+
+  /** Nível da MELHOR cópia (slots de equipamento, miniaturas, tags). */
   starLevel(id) {
-    return this.save.stars?.[id] || 1;
+    return this.starLevels(id)[0] || 1;
   }
 
-  /** O que falta para subir a Estrela: { ok, reason, copies, dp, next } */
-  starCheck(id) {
-    const card = this.cardDb.byId.get(id);
-    const cur = this.starLevel(id);
-    if (!card?.isMonster) return { ok: false, reason: "Só monstros sobem de Estrela." };
-    if (cur >= STARS.max) return { ok: false, reason: `Estrela máxima (★${STARS.max}).`, next: null };
-    const next = cur + 1;
-    const cost = starCost(card, next);
-    const spare = this.spareCopies(id);
-    if (spare < cost.copies) return { ok: false, reason: `Precisa de ${cost.copies} cópia(s) livre(s) (fora do deck): você tem ${spare}.`, ...cost, next };
-    if (this.save.dp < cost.dp) return { ok: false, reason: `Precisa de ${formatNum(cost.dp)} DP.`, ...cost, next };
-    return { ok: true, ...cost, next };
+  /** { nível: quantidade } de todas as cópias de `id`. */
+  levelCounts(id) {
+    return levelCounts(this.save.collection, this.save.stars, id);
   }
 
-  upgradeStar(id) {
-    const chk = this.starCheck(id);
-    if (!chk.ok) return chk;
+  /** Estrelas por cópia nunca passam das cópias que existem (venda, import): corta as de menor nível. */
+  trimStars() {
     const s = this.save;
-    s.collection[id] -= chk.copies;
-    s.dp -= chk.dp;
-    s.stars[id] = chk.next;
+    for (const id of Object.keys(s.stars || {})) {
+      const n = s.collection[id] || 0;
+      if (s.stars[id].length > n) s.stars[id] = s.stars[id].slice(0, n);
+      if (!s.stars[id].length) delete s.stars[id];
+    }
+  }
+
+  /** Fusões possíveis agora: 2 cópias do mesmo id e nível que o deck salvo não usa → 1 do nível seguinte. */
+  fuseOptions() {
+    const s = this.save;
+    const used = assignDeckStars(s.deck, s.stars);
+    const out = [];
+    for (const id of Object.keys(s.collection)) {
+      const c = this.cardDb.byId.get(id);
+      if (!c?.isMonster || (s.collection[id] || 0) < 2) continue;
+      const have = this.levelCounts(id);
+      const reserved = {};
+      for (const l of used[id] || []) reserved[l] = (reserved[l] || 0) + 1;
+      for (let l = 1; l < STARS.max; l++) {
+        const spare = (have[l] || 0) - (reserved[l] || 0);
+        if (spare >= 2) {
+          const cost = starCost(c, l + 1);
+          out.push({ id, level: l, next: l + 1, spare, total: have[l], dp: cost.dp, ok: s.dp >= cost.dp });
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Funde `times` pares de `id` no nível `level`: cada par (2 cópias) vira 1 do nível seguinte. */
+  fuse(id, level, times = 1) {
+    const opt = this.fuseOptions().find((o) => o.id === id && o.level === level);
+    if (!opt) return { ok: false, reason: "Precisa de 2 cópias iguais, com as mesmas estrelas, fora do deck." };
+    times = Math.max(1, Math.min(times, Math.floor(opt.spare / 2)));
+    const s = this.save;
+    if (s.dp < opt.dp * times) return { ok: false, reason: `Faltam ${formatNum(opt.dp * times - s.dp)} DP.`, ...opt };
+    const arr = [...this.starLevels(id)];
+    if (level > 1) for (let k = 0; k < 2 * times; k++) arr.splice(arr.indexOf(level), 1);
+    for (let k = 0; k < times; k++) arr.push(opt.next);
+    arr.sort((a, b) => b - a);
+    s.stars[id] = arr;
+    s.collection[id] -= times; // cada par vira 1 (as estreladas já estavam na contagem)
+    s.dp -= opt.dp * times;
     this.persist();
     this.ui.renderHud();
     this.refreshPower();
-    return chk;
+    return { ok: true, ...opt, times, spent: opt.dp * times };
   }
 
   // ==================== RELÍQUIAS ====================
@@ -358,16 +408,31 @@ class SacredCardsIdleApp {
     this.persist();
     this.arena.clearBoard();
     this.startMatch();
-    this.ui.renderCampaign();
+    this.ui.followDuel();
   }
 
   onEngineEvent(ev, state) {
     // aba oculta: o duelo segue, mas sem enfileirar animações que tocariam todas ao voltar
     if (ev.type === "match_end" && !ev.won) this.applyLossPenalty(ev);
-    if (document.hidden) this.staleArena = true;
+    if (ev.type === "match_end" && ev.won) this.grantDrops(ev); // antes da arena ler: o banner mostra as cartas
+    // match_start passa sempre: é ele que põe nome/retrato/fundo do rival (senão, aberto em 2º plano, o cabeçalho ficava no padrão)
+    if (document.hidden && ev.type !== "match_start") this.staleArena = true;
     else this.arena.handle(ev, state);
     this.ui.log(ev);
     if (ev.type === "match_end") this.onMatchResult(ev);
+  }
+
+  /** Sorteia a tabela de drop do desafio vencido (data/duelists.json) e põe as cartas na coleção. */
+  grantDrops(ev) {
+    const cards = rollDrops(ev.wave).map((id) => this.cardDb.byId.get(id)).filter(Boolean);
+    ev.drops = cards.length ? this.addCards(cards).map((r) => ({ ...r.card, isNew: r.isNew })) : [];
+    if (!ev.drops.length) return;
+    const bag = (this.save.dropBag ||= { since: Date.now(), cards: {} });
+    for (const c of ev.drops) bag.cards[c.id] = (bag.cards[c.id] || 0) + 1;
+    this.ui.renderBag?.();
+    const best = ev.drops.reduce((a, b) => (b.rarityInfo.order > a.rarityInfo.order ? b : a));
+    setTimeout(() => sound.playDrop?.(best.rarity), t(1700));
+    for (const c of ev.drops.filter((x) => x.rarityInfo.order >= RARITY.legend.order)) setTimeout(() => this.ui.toast(`Drop raro: ${c.name}!`, "good"), t(2400));
   }
 
   /** Derrota custa DP (20% do prêmio da fase, mín. 10, nunca abaixo de 0). Sobrescreve o valor do motor antes da arena ler. */
@@ -416,8 +481,7 @@ class SacredCardsIdleApp {
         opened.slice(0, 3).forEach((k, i) => setTimeout(() => this.ui.challengeUnlocked(k), t(1600 + i * 1500)));
         if (lv === MAX_LEVEL && !parseKey(key)?.infinite) sound.playLevelUnlock?.();
       }
-      // avançar sozinho só na 1ª vitória: farmar um desafio já vencido não te tira dele
-      if (s.autoAdvance && firstClear && key === s.challenge) s.challenge = nextChallenge(s) || key;
+      // sem auto-avançar (decisão do criador): o jogador escolhe o próximo rival na aba Duelo
       const slotsNow = this.relicSlots();
       for (const m of reward.msgs) setTimeout(() => this.ui.relicUnlocked(RELICS[m.relic]), t(2200));
       if (slotsNow > slotsBefore && !reward.msgs.length) setTimeout(() => this.ui.toast(`Novo slot de Relíquia liberado (${slotsNow}/3)!`, "good"), t(2200));
@@ -529,10 +593,11 @@ class SacredCardsIdleApp {
     const next = cur + 1;
     const copies = FIELD_RULES.upgradeCopies(next);
     const dp = FIELD_RULES.upgradeDp(next);
-    const spare = this.spareCopies(id);
-    if (spare < copies) return { ok: false, reason: `Precisa de ${copies} cópia(s) livre(s): você tem ${spare}.`, copies, dp, next };
-    if (this.save.dp < dp) return { ok: false, reason: `Precisa de ${formatNum(dp)} DP.`, copies, dp, next };
-    return { ok: true, copies, dp, next, mult: levelMult(next) };
+    const spare = this.fusibleCopies(id);
+    const have = { spare, dp: this.save.dp };
+    if (spare < copies) return { ok: false, reason: `Faltam ${copies - spare} cópia(s) extra(s).`, copies, dp, next, have, mult: levelMult(next) };
+    if (this.save.dp < dp) return { ok: false, reason: `Faltam ${formatNum(dp - this.save.dp)} DP.`, copies, dp, next, have, mult: levelMult(next) };
+    return { ok: true, copies, dp, next, have, mult: levelMult(next) };
   }
 
   upgradeField(id) {
@@ -584,6 +649,16 @@ class SacredCardsIdleApp {
     this.achievements.refresh();
   }
 
+  /** Os vários decks: o ativo (`save.activeDeck`) espelha `save.deck`/`save.field`, que são o que o motor usa. */
+  syncActiveDeck() {
+    const s = this.save;
+    if (!Array.isArray(s.decks) || !s.decks.length) s.decks = [{ name: "Deck 1", ids: [...s.deck], field: s.field || null }];
+    s.activeDeck = Math.min(Math.max(0, s.activeDeck | 0), s.decks.length - 1);
+    const a = s.decks[s.activeDeck];
+    if (a.ids.length === 30 || !a.ids.length) a.ids = [...s.deck];
+    a.field = s.field || null;
+  }
+
   onDeckCommitted() {
     this.refreshPower();
     this.ui.toast("Deck salvo. Ele entra no próximo duelo.", "good");
@@ -594,6 +669,7 @@ class SacredCardsIdleApp {
   }
 
   persist() {
+    this.trimStars();
     persistSave(this.save);
     this.cloud?.markDirty();
   }
@@ -661,7 +737,7 @@ class SacredCardsIdleApp {
     sound.configure({ sfxMuted: st.sfxMuted, musicMuted: st.musicMuted });
     if (st.musicMuted) sound.stopMusic();
     else if (this.audioUnlocked) sound.startMusic();
-    document.body.classList.toggle("lcd", st.lcd);
+    document.body.classList.add("lcd"); // filtro LCD (GBA SP) é obrigatório
     const systemReduced = Boolean(this.motionQuery?.matches);
     juice.reduced = st.motion === "reduced" || (st.motion === "auto" && systemReduced);
     document.body.classList.toggle("motion-reduced", st.motion === "reduced");
@@ -702,4 +778,6 @@ class SacredCardsIdleApp {
 }
 
 const app = new SacredCardsIdleApp();
-window.addEventListener("DOMContentLoaded", () => app.init());
+// os módulos têm top-level await (js/dataStore.js): quando chegamos aqui o DOMContentLoaded pode já ter passado
+if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", () => app.init());
+else app.init();

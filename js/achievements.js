@@ -40,7 +40,7 @@ export class AchievementView {
       const claim = e.target.closest("[data-ach-claim]");
       if (claim) return this.claim(claim.dataset.achClaim, claim);
       const thumb = e.target.closest("[data-card]");
-      if (thumb) return this.app.collection.inspect(thumb.dataset.card);
+      if (thumb) return this.app.collection.inspect(thumb.dataset.card, { mode: "view" });
       const seg = e.target.closest("#ach-filter [data-v]");
       if (seg) {
         if (seg.dataset.v === "ready") this.onlyReady = !this.onlyReady;

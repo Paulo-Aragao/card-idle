@@ -7,7 +7,7 @@
  * `setPortrait(el, slug, mood)` (atualiza um nó existente sem trocar o tamanho).
  * O tamanho vem do CSS de cada contexto (`--pt`, sempre inteiro); o atlas usa
  * background-size/position proporcionais a `--pt`, então qualquer tamanho fica alinhado.
- * Sem retrato (Mako, Torneio Infinito) → monograma na cor do duelista. Secreto bloqueado → silhueta.
+ * Sem retrato (só o Torneio Infinito) → monograma na cor do duelista. Secreto bloqueado → silhueta.
  */
 import { MOODS } from "./duelistsData.js";
 
@@ -117,7 +117,7 @@ export function setMood(el, slug, mood) {
 // ==================== POSES (corpo inteiro, estilo Duel Links) ====================
 // `ui/duelists/poses.webp`: linhas = `atlas.order`, 3 colunas de 200×200 (0 vitória, 1 derrota, 2 vitória-2),
 // pés na base, fundo transparente. `atlas.duelists[slug].poses = { win, lose, win2 }` = coluna a usar ou null;
-// `poses: null` (Shay Obsidian, Vagabond) → fallback: o rosto grande. Tamanhos inteiros (200 / 100), desenho suave.
+// `poses: null` (atlas antigo ou falha de build) → fallback: o rosto grande. Tamanhos inteiros (200 / 100), desenho suave.
 
 export const POSE_SIZES = [200, 100];
 

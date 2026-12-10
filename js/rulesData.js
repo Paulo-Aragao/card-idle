@@ -7,24 +7,10 @@
  *   STARS           Estrelas: fundir cópias da mesma carta para subir os status base (custo exponencial)
  */
 
-export const RULES = {
-  /** Bônus de ATK/HP da sinergia de Tipo pela quantidade de monstros do mesmo Tipo em campo. */
-  synergy: { 2: 200, 3: 400 },
-  /** Bônus extra da sinergia em % do ATK/HP BASE do monstro (escala com o poder; 0 = desligado). */
-  synergyPct: { 2: 0, 3: 0 },
-  /** Máximo de magias + armadilhas no deck de 30 (null = sem limite). */
-  maxNonMonsters: null,
-  /** 🛡️ Sobrevida dispara só 1 vez por monstro (corrige o empate infinito Sobrevida + Dreno do Revival Jam). */
-  sturdyOnce: true,
-  /** Turnos ímpares: o jogador compra/conjura primeiro; turnos pares: o rival (justiça de mesa no PvP). */
-  alternatePriority: true,
-  /** Cartas de LIMITED só podem ter 1 cópia no deck. */
-  limited: true,
-  /** Regra do jogo: cada Magia (category "Magic") entra com no máximo esta quantidade de cópias. */
-  spellCopies: 1,
-  /** Equipamentos (perfil `equip`): multiplicador do bônus e se o próximo monstro do deck é invocado na hora. */
-  equipMult: 1.6,
-};
+/** Valores em `data/rules.json` (`rules`): cada chave tem o comentário no README de data/. */
+import { DATA } from "./dataStore.js";
+
+export const RULES = DATA.rules.rules;
 
 /** Bônus da sinergia para N monstros do mesmo Tipo. */
 export function synergyPct(count) {
@@ -41,9 +27,7 @@ export function synergyBonus(count) {
 
 // ------------------------------------------------------------------ cartas limitadas
 /** id → cópias máximas. Raigeki, Dark Hole, Final Destiny, Monster Reborn, Change of Heart, Brain Control, Pot of Greed, Mirror Force, Torrential Tribute. */
-export const LIMITED = {
-  "337": 1, "336": 1, "893": 1, "895": 1, "784": 1, "781": 1, "789": 1, "902": 1, "897": 1,
-};
+export const LIMITED = DATA.rules.limited;
 
 /** ids das Magias (preenchido por loadCardDatabase via registerSpellIds) */
 const SPELL_IDS = new Set();
@@ -54,6 +38,27 @@ export function registerSpellIds(ids) {
 
 export function isSpellId(id) {
   return SPELL_IDS.has(id);
+}
+
+// ------------------------------------------------------------------ artes alternativas
+/** id → nome da carta: reimpressões (ex.: Blue-Eyes #001 e #887) formam UM grupo e dividem o limite do deck. */
+const GROUPS = new Map();
+export function registerCardGroups(list) {
+  GROUPS.clear();
+  for (const c of list) GROUPS.set(c.id, String(c.name).trim().toLowerCase());
+}
+export const groupOf = (id) => GROUPS.get(id) || id;
+
+/**
+ * Por que `id` NÃO pode entrar em `deck` (lista de ids), ou null se pode:
+ * o limite (3; Magias/Limitadas 1) vale para o grupo inteiro de artes alternativas.
+ */
+export function deckBlock(deck, id) {
+  const cap = maxCopies(id);
+  const g = groupOf(id);
+  const inGroup = deck.reduce((n, x) => n + (groupOf(x) === g ? 1 : 0), 0);
+  if (inGroup >= cap) return cap === 1 ? "Carta Limitada ou Magia: só 1 cópia por deck." : "Máximo de 3 cópias por carta (artes alternativas contam juntas).";
+  return null;
 }
 
 export function maxCopies(id) {
@@ -67,29 +72,54 @@ export function maxCopies(id) {
 /**
  * Estrelas ★1..★MAX por carta (vale para todas as cópias do mesmo id).
  * Subir para ★n consome `copies[n]` cópias EXTRAS da carta (fora as que ficam na coleção) + DP.
- * O total de cópias cresce como 2^(n-1): ★2 = 2 cartas, ★3 = 4, ★4 = 8, ★5 = 16, ★6 = 32, ★7 = 64.
+ * Nível interno 1 = carta sem estrelas (padrão); cada fusão acrescenta 1 estrela visível (até 5 = nível 6).
+ * O total de cópias cresce como 2^(n-1): 1ª estrela = 2 cartas, 2ª = 4, 3ª = 8, 4ª = 16, 5ª = 32. Só monstros têm estrelas.
  */
-export const STARS = {
-  max: 7,
-  /** % do ATK e do HP BASE ganho por estrela acima de ★1. */
-  pctPerStar: 5, // testado: 10% fazia ★2 valer +19 pts de win% (ver sim/forge.mjs)
-  /** cópias consumidas para subir PARA o nível n (soma até n = 2^(n-1) − 1). */
-  copies: { 2: 1, 3: 2, 4: 4, 5: 8, 6: 16, 7: 32 },
-  /** DP por subida, pela raridade da carta. */
-  dp: { common: 20, rare: 50, super: 150, legend: 500, secret: 2000 },
-  /** multiplicador do DP por nível alvo. */
-  dpLevelMult: { 2: 1, 3: 2, 4: 4, 5: 8, 6: 16, 7: 32 },
+export const STARS = DATA.rules.stars;
+
+/**
+ * Estrelas são POR CÓPIA. `save.stars[id]` = níveis internos (2..6) das cópias com estrela, do maior para o menor;
+ * as demais cópias (coleção − estreladas) são ★0. Fusão: 2 cópias do mesmo id e mesmo nível → 1 cópia do nível seguinte.
+ */
+export const starLevelsOf = (stars, id) => {
+  const v = stars?.[id];
+  return Array.isArray(v) ? v : v > 1 ? [v] : [];
 };
+
+/** { nível interno: quantidade } de TODAS as cópias de `id` (nível 1 = sem estrela). */
+export function levelCounts(collection, stars, id) {
+  const arr = starLevelsOf(stars, id);
+  const out = { 1: Math.max(0, (collection[id] || 0) - arr.length) };
+  for (const l of arr) out[l] = (out[l] || 0) + 1;
+  return out;
+}
+
+/** Fila de níveis para `need` cópias de `id` no deck: as melhores primeiro, completando com ★0. (Aceita o formato antigo: número.) */
+export function starQueue(stars, id, need) {
+  const v = stars?.[id];
+  const base = Array.isArray(v) ? v : v > 1 ? Array(need).fill(v) : [];
+  return Array.from({ length: need }, (_, i) => base[i] || 1);
+}
+
+/** id → fila de níveis das cópias que o deck usa (as melhores que você tem). */
+export function assignDeckStars(deckIds, stars) {
+  const need = {};
+  for (const id of deckIds || []) need[id] = (need[id] || 0) + 1;
+  return Object.fromEntries(Object.entries(need).map(([id, n]) => [id, starQueue(stars, id, n)]));
+}
+
+/** Estrelas visíveis (0..5) de um nível interno. */
+export const starCount = (level) => Math.max(0, Math.min(STARS.max, Math.floor(level || 1)) - 1);
 
 export function starMultiplier(level) {
   const lv = Math.max(1, Math.min(STARS.max, Math.floor(level || 1)));
   return 1 + ((lv - 1) * STARS.pctPerStar) / 100;
 }
 
-/** Custo para subir a carta para `toLevel`. */
+/** Custo da fusão que gera uma carta de `toLevel`: 2 cópias do nível anterior (`copies`) + DP. */
 export function starCost(card, toLevel) {
   return {
-    copies: STARS.copies[toLevel] ?? Infinity,
+    copies: 2,
     dp: (STARS.dp[card.rarity] ?? 100) * (STARS.dpLevelMult[toLevel] ?? 1),
   };
 }

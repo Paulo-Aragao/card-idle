@@ -56,7 +56,7 @@ function createSide(deckIds, rng, field = null, relics = [], { stars = null, gea
     synergyType: null,
     synergyTypePt: null,
     synergyCount: 0,
-    stars: stars || {}, // { id: nível } — Estrelas (fusão de cópias)
+    stars: stars || {}, // { id: [nível por cópia no deck] } — Estrelas por cópia (número = todas as cópias)
     gear: gear || {}, // { monsterId: [equipIds] } — Equipamentos de inventário (gearData.js)
   };
 }
@@ -111,7 +111,7 @@ export class BattleEngine {
       if (!field) continue;
       const p = field.spellProfile;
       const eq = this.state[side].fieldEq;
-      const boostPt = [...p.boost.map((t) => TYPE_PT[t] || t), ...(p.elements || [])].join(", ");
+      const boostPt = [...p.boost.map((t) => TYPE_PT[t] || t), ...(p.elements || []), ...(FIELD_DEFS[field.id]?.label ? [FIELD_DEFS[field.id].label] : [])].join(", ");
       const pure = eq && eq.def.kind !== "classic" ? purityMult(eq.purity) : 1;
       const mult = levelMult(eq?.level || 1) * pure;
       const atk = Math.round(p.atkBonus * mult);
@@ -217,7 +217,8 @@ export class BattleEngine {
 
   createMonster(sideKey, card, bonusAtk = 0, bonusHp = 0, equips = []) {
     const side = this.state?.[sideKey];
-    const star = side?.stars?.[card.id] || 1;
+    const sq = side?.stars?.[card.id];
+    const star = Array.isArray(sq) ? sq.shift() || 1 : sq || 1; // fila por cópia (as melhores do deck saem primeiro)
     const mult = starMultiplier(star);
     const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card)];
     // Equipamentos de inventário: já entram equipados (bônus plano, ×2 com Mestre de Armas)
@@ -863,6 +864,58 @@ export class BattleEngine {
     this.emitRelic(sideKey, "necklace", { lane, card: c, pop: "📿 previsto", text: `📿 Colar do Milênio previu ${c.name}, com vantagem sobre ${foe.card.name}.` });
   }
 
+  /** Entra o monstro pendente (Recrutar/Resgate) da zona `lane`. */
+  spawnPending(sideKey, lane) {
+    const side = this.state[sideKey];
+    const extraInf = sideKey === "enemy" ? this.state.infiniteBonus : 0;
+    const card = side.pendingRecruit[lane];
+    side.pendingRecruit[lane] = null;
+    const q = { buff: side.laneBuffs[lane], equips: side.laneEquips[lane] };
+    side.laneBuffs[lane] = 0;
+    side.laneEquips[lane] = [];
+    const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf + this.scaleBonus(sideKey), q.equips);
+    mon.scaleHp = this.lastScale;
+    const rescued = side.pendingRescue[lane];
+    side.pendingRescue[lane] = false;
+    side.zones[lane] = mon;
+    if (rescued) mon.damageTaken = Math.max(0, this.getStats(mon).maxHp - 1);
+    this.emit({
+      type: "summon",
+      side: sideKey,
+      lane,
+      uid: mon.uid,
+      card,
+      source: rescued ? "rescue" : "recruit",
+      text: rescued ? `🚑 ${card.name} voltou do Cemitério na zona ${lane + 1} com 1 HP.` : `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
+    });
+    this.recalcSynergy(sideKey);
+    return mon;
+  }
+
+  /**
+   * 📣 Recrutar: o recrutado entra NA HORA (ainda neste turno) e já golpeia, sem revide, quem abateu o recrutador.
+   * Resgate segue entrando no próximo turno. Repete se esse golpe abater alguém que também recruta (máx. 4 rodadas).
+   */
+  resolveRecruits(lane) {
+    const s = this.state;
+    for (let round = 0; round < 4; round++) {
+      let acted = false;
+      for (const sk of ["player", "enemy"]) {
+        const side = s[sk];
+        if (side.zones[lane] || !side.pendingRecruit[lane] || side.pendingRescue[lane]) continue;
+        acted = true;
+        this.spawnPending(sk, lane);
+        const foe = s[OTHER[sk]].zones[lane];
+        if (!foe || foe.dead) continue;
+        this.executeStrike(sk, lane, { recruit: true });
+        this.resolvePierce(sk, lane);
+        this.resolvePierce(OTHER[sk], lane);
+        for (const k of ["player", "enemy"]) if (s[k].zones[lane]?.dead) this.destroyMonster(k, lane, "combat");
+      }
+      if (!acted) break;
+    }
+  }
+
   /** Uma ação de compra por batida (legibilidade). Jogador primeiro, depois oponente. */
   stepDraw() {
     const s = this.state;
@@ -881,25 +934,7 @@ export class BattleEngine {
         };
 
         if (side.pendingRecruit[lane]) {
-          const card = side.pendingRecruit[lane];
-          side.pendingRecruit[lane] = null;
-          const q = takeQueue();
-          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf + this.scaleBonus(sideKey), q.equips);
-          mon.scaleHp = this.lastScale;
-          const rescued = side.pendingRescue[lane];
-          side.pendingRescue[lane] = false;
-          side.zones[lane] = mon;
-          if (rescued) mon.damageTaken = Math.max(0, this.getStats(mon).maxHp - 1);
-          this.emit({
-            type: "summon",
-            side: sideKey,
-            lane,
-            uid: mon.uid,
-            card,
-            source: rescued ? "rescue" : "recruit",
-            text: rescued ? `🚑 ${card.name} voltou do Cemitério na zona ${lane + 1} com 1 HP.` : `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
-          });
-          this.recalcSynergy(sideKey);
+          this.spawnPending(sideKey, lane);
           return 460;
         }
 
@@ -1052,14 +1087,14 @@ export class BattleEngine {
    * Golpe individual (com Ataque Direto, Toque Mortífero, Sobrevida, Dreno, Reflexo, Perfurante, Fúria).
    * Emite `strike` e os `keyword` correspondentes.
    */
-  executeStrike(attackerSide, lane, { firstStrike = false, counter = false, clash = false } = {}) {
+  executeStrike(attackerSide, lane, { firstStrike = false, counter = false, clash = false, recruit = false } = {}) {
     const s = this.state;
     const defenderSide = OTHER[attackerSide];
     const attacker = s[attackerSide].zones[lane];
     const defender = s[defenderSide].zones[lane];
     if (!attacker || !defender) return;
 
-    const base = { attackerSide, defenderSide, lane, attackerUid: attacker.uid, defenderUid: defender.uid, firstStrike, counter, clash };
+    const base = { attackerSide, defenderSide, lane, attackerUid: attacker.uid, defenderUid: defender.uid, firstStrike, counter, clash, recruit };
 
     if (this.hasEffect(attacker, "direct_strike") && s[defenderSide].deck.length > 0) {
       const milled = this.millDeck(defenderSide, 1);
@@ -1206,6 +1241,7 @@ export class BattleEngine {
     this.resolvePierce("enemy", lane);
     if (e?.dead) this.destroyMonster("enemy", lane, "combat");
     if (p?.dead) this.destroyMonster("player", lane, "combat");
+    this.resolveRecruits(lane);
     this.recalcAllSynergy();
     if (this.checkMatchOver()) return 2400;
     s.lane++;

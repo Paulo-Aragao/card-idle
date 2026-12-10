@@ -1,4 +1,4 @@
-import { maxCopies, STARS } from "./rulesData.js";
+import { deckBlock, STARS } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, AFFIXES, AFFIX_TIERS } from "./fieldsData.js";
 import { isGearId } from "./gearData.js";
 /**
@@ -7,15 +7,19 @@ import { isGearId } from "./gearData.js";
  */
 
 import { sanitizeAchievements } from "./achievementsData.js";
-import { BASE_DUELISTS, DUELIST_BY_SLUG, challengeKey, isValidKey, migrateLegacyProgress } from "./duelistsData.js";
+import { BASE_DUELISTS, DUELIST_BY_SLUG, challengeKey, isValidKey, migrateLegacyProgress, removedKeyDifficulty, nearestOpenChallenge } from "./duelistsData.js";
 
 const SAVE_KEY = "sacred_cards_idle_save_v1";
-export const SAVE_VERSION = 4; // v4: fases lineares → desafios `slug:nível` (duelistsData.js)
+// v4: fases lineares → desafios `slug:nível` (duelistsData.js)
+// v5: elenco só Duel Monsters — chaves/revelações de duelistas removidos somem na sanitização (isValidKey/DUELIST_BY_SLUG);
+//     `autoAdvance` saiu da UI e da lógica (mantido no save só por compatibilidade, sempre false)
+export const SAVE_VERSION = 8;
+// v7: vários decks (decks/activeDeck) · v8: Estrelas por cópia (stars[id] vira lista)
+// v6: cartas personalizadas #901–#934/#962–#971 arquivadas (archive/); o id #901 agora é o Mundo Toon
 
 const DEFAULT_SETTINGS = {
   sfxMuted: false,
   musicMuted: false,
-  lcd: false,
   motion: "auto", // auto | full | reduced
   skipPacks: false,
 };
@@ -35,19 +39,22 @@ export function createDefaultSave(starterDeckIds) {
     winStreak: 0,
     bestStreak: 0,
     speed: 1,
-    autoAdvance: true,
+    autoAdvance: false, // v5: sem auto-avançar (campo mantido só por compatibilidade)
     challengeRecord: {}, // histórico por desafio: { [chave]: { w, l, recent } }
     collection,
     seen: Object.fromEntries(Object.keys(collection).map((id) => [id, true])),
     deck: [...starterDeckIds],
     field: null, // slot de Magia de Campo (fora dos 30)
     relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
-    stars: {}, // Estrelas: { id: 2..7 } (só guardado acima de ★1)
+    decks: [], // vários decks: [{ name, ids, field }] (o ativo espelha deck/field)
+    activeDeck: 0,
+    stars: {}, // Estrelas POR CÓPIA: { id: [níveis internos 2..6 desc] }; cópias sem estrela = coleção − estreladas
     fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
     gear: {}, // Equipamentos de inventário: { monsterId: [equipIds] }
     gearInit: false, // já equipou sozinho uma vez (saves de antes dos Equipamentos)
     achievements: { claimed: {}, title: null }, // Conquistas/Coleções resgatadas (id → timestamp) + título ativo
     pity: { super: 0, legend: 0 },
+    dropBag: { since: Date.now(), cards: {} }, // bolsa de drops dos duelistas (Duelo): { id: qtd } desde o último esvaziar
     stats: { packsOpened: 0, kills: 0, legendsPulled: 0, sold: 0, bought: 0 },
     settings: { ...DEFAULT_SETTINGS },
     lastSeen: Date.now(),
@@ -59,12 +66,29 @@ const int = (v, min = 0, fallback = 0) => {
   return Number.isFinite(n) ? Math.max(min, n) : fallback;
 };
 
+export const MAX_DECKS = 8;
+
+/** Vários decks: [{ name, ids (até 30), field }]; cartas desconhecidas saem, o resto é conferido na hora de ativar. */
+function sanitizeDecks(raw, validCardIds, collection) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, MAX_DECKS).map((d, i) => ({
+    name: String(d?.name || `Deck ${i + 1}`).slice(0, 20),
+    ids: (Array.isArray(d?.ids) ? d.ids : []).filter((id) => validCardIds.has(id)).slice(0, 30),
+    field: typeof d?.field === "string" && validCardIds.has(d.field) && (collection[d.field] || 0) > 0 ? d.field : null,
+  }));
+}
+
+/** Estrelas por cópia: { id: [níveis internos 2..6, do maior ao menor] }. v≤7 guardava um número só (todas as cópias): vira 1 cópia estrelada. */
 function sanitizeStars(raw, validCardIds) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
   for (const [id, v] of Object.entries(raw)) {
-    const lv = Math.floor(Number(v));
-    if (validCardIds.has(id) && lv >= 2) out[id] = Math.min(STARS.max, lv);
+    if (!validCardIds.has(id)) continue;
+    const arr = (Array.isArray(v) ? v : [v])
+      .map((x) => Math.min(STARS.max, Math.floor(Number(x))))
+      .filter((x) => x >= 2)
+      .sort((a, b) => b - a);
+    if (arr.length) out[id] = arr;
   }
   return out;
 }
@@ -146,7 +170,10 @@ function sanitizeProgress(parsed) {
   const revealed = sanitizeKeyMap(parsed.revealed, (slug) => DUELIST_BY_SLUG.get(slug)?.secret === true);
   const record = sanitizeChallengeRecord(m ? m.record : parsed.challengeRecord);
   const cur = m ? m.current : parsed.challenge;
-  const challenge = typeof cur === "string" && isValidKey(cur) ? cur : challengeKey(BASE_DUELISTS[0].slug, 1);
+  let challenge = typeof cur === "string" && isValidKey(cur) ? cur : challengeKey(BASE_DUELISTS[0].slug, 1);
+  // v5: desafio de um duelista que saiu do elenco (só Duel Monsters) → desafio aberto de dificuldade mais próxima
+  const removedD = removedKeyDifficulty(cur);
+  if (removedD != null) challenge = nearestOpenChallenge({ beaten, revealed }, removedD);
   return { challenge, beaten, revealed, challengeRecord: record };
 }
 
@@ -157,6 +184,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const collection = {};
   if (parsed.collection && typeof parsed.collection === "object") {
     for (const [id, qty] of Object.entries(parsed.collection)) {
+      if (Number(parsed.version) < 6 && Number(id) === 901) continue;
       if (validCardIds.has(id) && Number.isFinite(qty) && qty > 0) collection[id] = Math.floor(qty);
     }
   }
@@ -166,7 +194,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const counts = {};
   if (Array.isArray(parsed.deck)) {
     for (const id of parsed.deck) {
-      if (validCardIds.has(id) && (collection[id] || 0) > (counts[id] || 0) && (counts[id] || 0) < maxCopies(id) && deck.length < 30) {
+      if (validCardIds.has(id) && (collection[id] || 0) > (counts[id] || 0) && !deckBlock(deck, id) && deck.length < 30) {
         deck.push(id);
         counts[id] = (counts[id] || 0) + 1;
       }
@@ -190,6 +218,17 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   const statsIn = parsed.stats && typeof parsed.stats === "object" ? parsed.stats : {};
   const pityIn = parsed.pity && typeof parsed.pity === "object" ? parsed.pity : {};
 
+  const fieldOut = typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null;
+  const decks = sanitizeDecks(parsed.decks, validCardIds, collection);
+  const activeDeck = Math.min(Math.max(0, int(parsed.activeDeck)), Math.max(0, decks.length - 1));
+  if (!decks.length) decks.push({ name: "Deck 1", ids: [...finalDeck], field: fieldOut });
+  else if (decks[activeDeck].ids.length === 30 || !decks[activeDeck].ids.length) decks[activeDeck] = { ...decks[activeDeck], ids: [...finalDeck], field: fieldOut };
+  const stars = sanitizeStars(parsed.stars, validCardIds);
+  const fields = sanitizeFields(parsed.fields, validCardIds);
+  // conserto: uma fusão antiga podia gastar a última cópia e deixar a carta com ★/nível sem existir na coleção
+  for (const id of Object.keys(stars)) collection[id] = Math.max(collection[id] || 0, stars[id].length);
+  for (const id of Object.keys(fields).filter((k) => fields[k].level > 1)) if (!collection[id]) collection[id] = 1;
+
   return {
     version: SAVE_VERSION,
     // v3: o Pó estelar acabou; o que sobrou vira DP 1:1
@@ -200,18 +239,24 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     winStreak: int(parsed.winStreak),
     bestStreak: int(parsed.bestStreak),
     speed: [1, 2, 4].includes(Number(parsed.speed)) ? Number(parsed.speed) : 1,
-    autoAdvance: parsed.autoAdvance !== false,
+    autoAdvance: false, // v5: removido (ninguém deixa avançar sozinho até cair numa parede); só compatibilidade
     collection,
     seen,
     deck: finalDeck,
     relics: sanitizeRelics(parsed.relics),
-    stars: sanitizeStars(parsed.stars, validCardIds),
-    fields: sanitizeFields(parsed.fields, validCardIds),
+    stars,
+    fields,
     gear: sanitizeGear(parsed.gear, validCardIds),
     gearInit: parsed.gearInit === true,
     achievements: sanitizeAchievements(parsed.achievements),
-    field: typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null,
+    field: fieldOut,
+    decks,
+    activeDeck,
     pity: { super: int(pityIn.super), legend: int(pityIn.legend) },
+    dropBag: {
+      since: int(parsed.dropBag?.since, 0, Date.now()) || Date.now(),
+      cards: Object.fromEntries(Object.entries(parsed.dropBag?.cards || {}).filter(([id, n]) => validCardIds.has(id) && Number(n) > 0).map(([id, n]) => [id, Math.floor(Number(n))])),
+    },
     stats: {
       packsOpened: int(statsIn.packsOpened),
       kills: int(statsIn.kills),
@@ -222,7 +267,6 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     settings: {
       sfxMuted: Boolean(settingsIn.sfxMuted),
       musicMuted: Boolean(settingsIn.musicMuted),
-      lcd: Boolean(settingsIn.lcd),
       motion: ["auto", "full", "reduced"].includes(settingsIn.motion) ? settingsIn.motion : "auto",
       skipPacks: Boolean(settingsIn.skipPacks),
     },

@@ -50,7 +50,7 @@ export class MarketView {
       const t = e.target.closest("[data-mk]");
       if (!t) {
         const row = e.target.closest(".mk-row[data-card]");
-        if (row) this.app.collection.inspect(row.dataset.card, { reveal: true });
+        if (row) this.app.collection.inspect(row.dataset.card, { reveal: true, mode: "view" });
         return;
       }
       const act = t.dataset.mk;
@@ -234,7 +234,6 @@ export class MarketView {
   bindSell() {
     this.sellModal = document.getElementById("sell-modal");
     this.sellModal.addEventListener("click", (e) => {
-      if (e.target === this.sellModal || e.target.closest("[data-close]")) this.app.ui.closeModal(this.sellModal);
       const step = e.target.closest("[data-step]");
       if (step) {
         const input = document.getElementById("sell-price");
@@ -300,7 +299,6 @@ export class AccountView {
     this.body = document.getElementById("account-body");
     this.modal.addEventListener("click", (e) => {
       if (this.choosing) return;
-      if (e.target === this.modal || e.target.closest("[data-close]")) this.app.ui.closeModal(this.modal);
       const act = e.target.closest("[data-acc]")?.dataset.acc;
       if (act === "logout") this.logout();
       if (act === "sync") this.cloud.tick();
@@ -310,6 +308,10 @@ export class AccountView {
       this.submit(e.submitter?.value || "login");
     });
     document.getElementById("btn-account").addEventListener("click", () => this.open());
+    document.getElementById("btn-profile-settings").addEventListener("click", () => {
+      this.app.ui.closeModal(this.modal);
+      this.app.ui.openSettings();
+    });
     this.cloud.onChange(() => {
       this.renderDot();
       if (!this.modal.classList.contains("hidden") && !this.choosing && this.cloud.loggedIn) this.render();
@@ -321,11 +323,13 @@ export class AccountView {
     const dot = document.getElementById("cloud-dot");
     if (!dot) return;
     dot.className = `cloud-dot ${this.cloud.loggedIn ? this.cloud.status : "off"}`;
-    document.getElementById("btn-account").title = this.cloud.loggedIn ? `Conta: ${this.cloud.username}` : "Entrar (save na nuvem e mercado)";
+    document.getElementById("btn-account").title = this.cloud.loggedIn ? `Perfil · conta: ${this.cloud.username}` : "Perfil e conta (entrar: save na nuvem e mercado)";
   }
 
+  /** Modal Perfil: estatísticas globais (GameUI.renderProfile) + a conta/nuvem logo abaixo. */
   open(note = "") {
     this.note = note;
+    this.app.ui.renderProfile();
     this.render();
     this.app.ui.openModal(this.modal);
   }
@@ -407,6 +411,7 @@ export class AccountView {
       return `${prog} · ${formatNum(s?.dp || 0)} DP · ${cards} cartas · ${s?.totalWins || 0} vitórias`;
     };
     this.choosing = true;
+    this.modal.dataset.locked = "1";
     this.body.innerHTML = `
       <p class="settings-note">Esta conta já tem um save na nuvem, e este aparelho também tem progresso. Qual você quer manter?</p>
       <div class="acc-choice">
@@ -421,6 +426,7 @@ export class AccountView {
         if (!pick) return;
         this.body.removeEventListener("click", onPick);
         this.choosing = false;
+        delete this.modal.dataset.locked;
         sound.playUiClick();
         resolve(pick);
       };

@@ -1,52 +1,52 @@
-"""Empacota os retratos dos duelistas (ui/duelists-src/<Nome>/*.png, gitignored) em atlas leves.
+"""Empacota os rostos dos duelistas (elenco so Duel Monsters) num atlas leve.
 
-Entrada por duelista: expressões 240x240
-("Chara007_N #id.png", N = 1..8). Variantes duplicadas (mesmo N) e *_Alt_* / Cutin* são ignoradas.
-Saída (ui/duelists/):
-  faces.webp   linhas = duelistas, colunas = expressões (FACE px quadrado)
-  atlas.json   { face, faceCols, order:[slug], duelists:{slug:{name,row,faces,body}} }
-Expressões (convenção do Duel Links): 1 neutra, 2 feliz, 3 brava, 4 surpresa, 5 preocupada, 6 envergonhada, 7/8 extras.
-Uso: python build_duelists.py [pasta_fonte]
+Uso:
+  python build_duelists.py --import "E:/.../DuelLinks characters/DM"   # copia as fontes para ui/duelists-src/DM (gitignored)
+  python build_duelists.py                                            # gera ui/duelists/faces.webp + atlas.json
+Depois: python build_poses.py && python build_backdrops.py
+
+Fonte por duelista (ver duelists_src.py): DM/<Pasta>/faces/Chara007_N.png (240x240, Joey 360x360; N crescente =
+1 neutra, 2 feliz, 3 brava, 4 surpresa, 5 preocupada, 6 envergonhada, 7/8 extras). Chara003_N (400x240) e ignorado.
+Saida (ui/duelists/):
+  faces.webp   linhas = duelistas (ordem de duelists_src.ROSTER), colunas = expressoes (FACE px), WebP q90
+  atlas.json   { face, faceCols, order:[slug], duelists:{slug:{name,folder,row,faces}} }
+Duelista com menos expressoes: `faces` = quantas existem (portraits.js cai para a neutra).
 """
-import json, os, re, sys, unicodedata
+import json, os, sys
 from PIL import Image
+from duelists_src import ROSTER, face_files, import_from
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else "ui/duelists-src"
 OUT = "ui/duelists"
 FACE = 96
 FACE_COLS = 8
-
-
-def slug(name):
-    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+NAMES = {"tea-gardner": "Téa Gardner", "bakura": "Bakura"}
 
 
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--import":
+        import_from(sys.argv[2])
     os.makedirs(OUT, exist_ok=True)
-    names = sorted(d for d in os.listdir(SRC) if os.path.isdir(os.path.join(SRC, d)))
-    faces_img = Image.new("RGBA", (FACE_COLS * FACE, len(names) * FACE), (0, 0, 0, 0))
+    order = list(ROSTER)
+    img = Image.new("RGBA", (FACE_COLS * FACE, len(order) * FACE), (0, 0, 0, 0))
     meta = {}
-    for row, name in enumerate(names):
-        folder = os.path.join(SRC, name)
-        faces = {}
-        for f in sorted(os.listdir(folder)):
-            if not f.lower().endswith(".png") or f.lower().startswith("cutin") or "_alt_" in f.lower():
-                continue
-            m = re.match(r"Chara007(?:_(\d+))?", f)
-            if not m:
-                continue
-            if m.group(1) not in (None, "0"):  # _0 / sem número = corpo inteiro SEM rosto: não usado
-                faces.setdefault(int(m.group(1)), f)
-        for i, n in enumerate(sorted(faces)[:FACE_COLS]):
-            im = Image.open(os.path.join(folder, faces[n])).convert("RGBA").resize((FACE, FACE), Image.LANCZOS)
-            faces_img.alpha_composite(im, (i * FACE, row * FACE))
-        meta[slug(name)] = {"name": name, "row": row, "faces": min(len(faces), FACE_COLS)}
-    faces_img.save(f"{OUT}/faces.webp", lossless=True, quality=100, method=6)
-    atlas = {"face": FACE, "faceCols": FACE_COLS, "order": [slug(n) for n in names], "duelists": meta}
+    missing = []
+    for row, slug in enumerate(order):
+        faces = face_files(slug)
+        if not faces:
+            missing.append(slug)
+        for col, n in enumerate(sorted(faces)[:FACE_COLS]):
+            im = Image.open(faces[n]).convert("RGBA")
+            if im.width != im.height:  # garante quadrado
+                side = min(im.size)
+                im = im.crop((0, 0, side, side))
+            img.alpha_composite(im.resize((FACE, FACE), Image.LANCZOS), (col * FACE, row * FACE))
+        meta[slug] = {"name": NAMES.get(slug, ROSTER[slug][0]), "folder": ROSTER[slug][0], "row": row, "faces": min(len(faces), FACE_COLS)}
+    img.save(f"{OUT}/faces.webp", quality=90, method=6)
+    atlas = {"face": FACE, "faceCols": FACE_COLS, "order": order, "duelists": meta}
     with open(f"{OUT}/atlas.json", "w", encoding="utf-8") as fh:
         json.dump(atlas, fh, ensure_ascii=False, indent=1)
-    print(len(names), "duelistas;", {k: os.path.getsize(f"{OUT}/{k}") // 1024 for k in ("faces.webp",)}, "KB")
+    print(len(order), "duelistas; faces.webp", os.path.getsize(f"{OUT}/faces.webp") // 1024, "KB; sem rosto:", missing)
 
 
-main()
+if __name__ == "__main__":
+    main()

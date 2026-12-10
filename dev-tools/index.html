@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dev Tools · Duelistas, decks e drops</title>
+<link rel="stylesheet" href="editor.css" />
+</head>
+<body>
+<header class="top">
+  <h1>⚔️ Duelistas · decks e drops (34 × 5 níveis)</h1>
+  <span id="status" class="status">carregando…</span>
+  <span class="grow"></span>
+  <button id="btn-revert" class="btn" title="Descarta as edições e recarrega o arquivo">↺ Recarregar</button>
+  <button id="btn-download" class="btn" title="Baixa o JSON (caso não esteja usando dev-tools/server.py)">⬇ JSON</button>
+  <button id="btn-save" class="btn primary">💾 Salvar em data/duelists.json</button>
+</header>
+<main class="layout">
+  <aside id="side" class="side"></aside>
+  <section id="editor" class="editor"></section>
+  <aside id="picker" class="picker"></aside>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="editor.js"></script>
+</body>
+</html>
