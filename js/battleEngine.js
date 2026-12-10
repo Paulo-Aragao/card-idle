@@ -35,7 +35,7 @@ function shuffle(array, rng) {
   return arr;
 }
 
-function createSide(deckIds, rng, field = null, relics = [], { stars = null, gear = null } = {}, fieldEq = null) {
+function createSide(deckIds, rng, field = null, relics = [], { stars = null, gear = null, foil = null } = {}, fieldEq = null) {
   const rel = {};
   for (const r of relics || []) if (RELICS[r?.id] && r.level > 0) rel[r.id] = Math.min(3, r.level);
   return {
@@ -57,6 +57,7 @@ function createSide(deckIds, rng, field = null, relics = [], { stars = null, gea
     synergyTypePt: null,
     synergyCount: 0,
     stars: stars || {}, // { id: [nível por cópia no deck] } — Estrelas por cópia (número = todas as cópias)
+    foil: foil ? { ...foil } : {}, // { id: cópias FOIL do deck } — cosmético: só marca o monstro (mon.foil)
     gear: gear || {}, // { monsterId: [equipIds] } — Equipamentos de inventário (gearData.js)
   };
 }
@@ -219,6 +220,8 @@ export class BattleEngine {
     const side = this.state?.[sideKey];
     const sq = side?.stars?.[card.id];
     const star = Array.isArray(sq) ? sq.shift() || 1 : sq || 1; // fila por cópia (as melhores do deck saem primeiro)
+    const fq = side?.foil;
+    const foil = star === 1 && fq?.[card.id] > 0 ? (fq[card.id]--, true) : false; // as ★0 do deck que são foil
     const mult = starMultiplier(star);
     const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card)];
     // Equipamentos de inventário: já entram equipados (bônus plano, ×2 com Mestre de Armas)
@@ -229,6 +232,7 @@ export class BattleEngine {
       sideKey,
       card,
       star,
+      foil,
       baseAtk: Math.round(card.atk * mult),
       bonusAtk: bonusAtk + g.atk,
       baseMaxHp: Math.round(card.hp * mult) + bonusHp + g.hp,

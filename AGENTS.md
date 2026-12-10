@@ -168,7 +168,7 @@ O sistema de Campos (`js/fieldsData.js`) é a frente de design que o dono do pro
 
 ## TODO — Foil e Fragmentos (decisões fechadas, não implementado)
 
-Ver **GDD §11**: foil cosmético por cópia (1/2.000 por drop), fragmentos (1 por cópia desmanchada; degraus 2/4/8/16/32) substituem a fusão, Mercado por variante com taxa de 5%, save v9. Não implementar sem pedido; no protótipo o save segue editável.
+Ver **GDD §11**. Foil MVP (Holo, 1/2.000 por carta que cai, `save.foil`) já está no jogo; falta: fragmentos (1 por cópia desmanchada; degraus 2/4/8/16/32) substituem a fusão, Mercado por variante com taxa de 5%, save v9. Não implementar sem pedido; no protótipo o save segue editável.
 
 ## 6. Como criar uma carta (pipeline completo: pixel art + dados)
 

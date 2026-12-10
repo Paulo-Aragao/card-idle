@@ -416,6 +416,13 @@ class RetroSoundEngine {
     this.noise({ duration: 0.06, gain: 0.25, filterFreq: 2400 });
     this.arp([60, 64, 67, 72], { type: "square", step: 0.045, duration: 0.1, gain: 0.22, delay: 0.04 });
   }
+  /** Achou uma carta FOIL: varredura brilhante + arpejo cintilante que sobe e um sino no fim. */
+  playFoil() {
+    if (!this.canPlay("foil")) return;
+    this.noise({ duration: 0.7, gain: 0.14, filterFreq: 1500, sweepTo: 9000 });
+    this.arp([76, 81, 84, 88, 93, 100], { type: "triangle", step: 0.07, duration: 0.3, gain: 0.22, delay: 0.1 });
+    this.tone({ type: "sine", freq: NOTE(112), duration: 0.8, delay: 0.55, gain: 0.1 });
+  }
   /** Estrela subiu: fusão (varredura) + arpejo que sobe com o nível. */
   playStarUp(level = 2) {
     if (!this.canPlay("star-up")) return;

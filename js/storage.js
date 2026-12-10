@@ -48,6 +48,7 @@ export function createDefaultSave(starterDeckIds) {
     relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
     decks: [], // vários decks: [{ name, ids, field }] (o ativo espelha deck/field)
     activeDeck: 0,
+    foil: {}, // cópias FOIL (cosmético): { id: quantidade }; contam na coleção
     stars: {}, // Estrelas POR CÓPIA: { id: [níveis internos 2..6 desc] }; cópias sem estrela = coleção − estreladas
     fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
     gear: {}, // Equipamentos de inventário: { monsterId: [equipIds] }
@@ -89,6 +90,18 @@ function sanitizeStars(raw, validCardIds) {
       .filter((x) => x >= 2)
       .sort((a, b) => b - a);
     if (arr.length) out[id] = arr;
+  }
+  return out;
+}
+
+/** Foil: { id: quantidade } (só ids conhecidos; nunca mais que as cópias que existem sem estrela). */
+function sanitizeFoil(raw, validCardIds, collection, stars) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [id, v] of Object.entries(raw)) {
+    if (!validCardIds.has(id)) continue;
+    const n = Math.min(Math.floor(Number(v)) || 0, Math.max(0, (collection[id] || 0) - (stars[id]?.length || 0)));
+    if (n > 0) out[id] = n;
   }
   return out;
 }
@@ -225,6 +238,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   else if (decks[activeDeck].ids.length === 30 || !decks[activeDeck].ids.length) decks[activeDeck] = { ...decks[activeDeck], ids: [...finalDeck], field: fieldOut };
   const stars = sanitizeStars(parsed.stars, validCardIds);
   const fields = sanitizeFields(parsed.fields, validCardIds);
+  const foil = sanitizeFoil(parsed.foil, validCardIds, collection, stars);
   // conserto: uma fusão antiga podia gastar a última cópia e deixar a carta com ★/nível sem existir na coleção
   for (const id of Object.keys(stars)) collection[id] = Math.max(collection[id] || 0, stars[id].length);
   for (const id of Object.keys(fields).filter((k) => fields[k].level > 1)) if (!collection[id]) collection[id] = 1;
@@ -245,6 +259,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     deck: finalDeck,
     relics: sanitizeRelics(parsed.relics),
     stars,
+    foil,
     fields,
     gear: sanitizeGear(parsed.gear, validCardIds),
     gearInit: parsed.gearInit === true,

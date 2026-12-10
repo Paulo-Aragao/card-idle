@@ -86,10 +86,26 @@ export const starLevelsOf = (stars, id) => {
   return Array.isArray(v) ? v : v > 1 ? [v] : [];
 };
 
-/** { nível interno: quantidade } de TODAS as cópias de `id` (nível 1 = sem estrela). */
-export function levelCounts(collection, stars, id) {
+/** Foil (cosmético): `save.foil[id]` = cópias foil (★0). Chance por carta que cai em `FOIL.dropRate`; o visual é o tipo `FOIL.type` (js/foil.js). */
+export const FOIL = DATA.rules.foil;
+export const foilCount = (foil, id) => Math.max(0, Math.floor(foil?.[id] || 0));
+
+/** id → quantas cópias FOIL o deck usa: as estreladas vêm primeiro, depois as foil entre as ★0. */
+export function deckFoil(deckIds, stars, foil) {
+  const need = {};
+  for (const id of deckIds || []) need[id] = (need[id] || 0) + 1;
+  const out = {};
+  for (const [id, n] of Object.entries(need)) {
+    const f = Math.min(Math.max(0, n - starLevelsOf(stars, id).length), foilCount(foil, id));
+    if (f) out[id] = f;
+  }
+  return out;
+}
+
+/** { nível interno: quantidade } de TODAS as cópias de `id` (nível 1 = sem estrela; as foil ficam fora: não entram na fusão). */
+export function levelCounts(collection, stars, id, foil = null) {
   const arr = starLevelsOf(stars, id);
-  const out = { 1: Math.max(0, (collection[id] || 0) - arr.length) };
+  const out = { 1: Math.max(0, (collection[id] || 0) - arr.length - foilCount(foil, id)) };
   for (const l of arr) out[l] = (out[l] || 0) + 1;
   return out;
 }

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Laboratório de Foil — Sacred Cards Idle (dev)</title>
+<style>
+  :root { --bg:#17100a; --panel:#241811; --line:#5a4023; --gold:#e8b84a; --ink:#f1e4c8; --dim:#a8946c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 system-ui, sans-serif; }
+  header { padding:12px 18px; border-bottom:2px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; color:var(--gold); }
+  header a { color:var(--dim); }
+  .wrap { display:grid; grid-template-columns:270px 1fr; gap:14px; padding:14px; align-items:start; }
+  .panel { background:var(--panel); border:2px solid var(--line); padding:12px; }
+  .panel h2 { margin:0 0 8px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--gold); }
+  .side { position:sticky; top:8px; max-height:calc(100vh - 16px); display:flex; flex-direction:column; gap:8px; }
+  input[type=search], select { width:100%; background:#120c07; color:var(--ink); border:1px solid var(--line); padding:6px 8px; font:inherit; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  button { background:#3a2a16; color:var(--ink); border:1px solid var(--line); padding:5px 9px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--gold); }
+  button.on { background:#6a4a1a; border-color:var(--gold); }
+  #list { overflow:auto; flex:1; min-height:120px; border:1px solid var(--line); background:#120c07; }
+  #list button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid #2c2014; background:transparent; padding:4px 8px; font-size:13px; }
+  #list button.on { background:#4a3416; }
+  .rar { font-size:11px; color:var(--dim); }
+  .main { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .stage { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+  .big { display:flex; gap:18px; }
+  .big figure { margin:0; text-align:center; }
+  figcaption { font-size:12px; color:var(--dim); margin-top:4px; max-width:220px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; display:block; background:#0b0704; }
+  .controls { display:grid; grid-template-columns:auto 1fr; gap:8px 10px; align-items:center; min-width:260px; flex:1; }
+  .controls label { color:var(--dim); font-size:13px; }
+  .controls input[type=range] { width:100%; }
+  .desc { grid-column:1/-1; background:#120c07; border:1px solid var(--line); padding:8px; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; }
+  .grid figure { margin:0; text-align:center; padding:8px 4px; border:2px solid transparent; cursor:pointer; background:#1b120b; }
+  .grid figure:hover { border-color:var(--line); }
+  .grid figure.on { border-color:var(--gold); background:#2a1d10; }
+  .grid canvas { margin:0 auto; }
+  .grid .nm { font-size:12px; margin-top:6px; }
+  .sizes { display:flex; gap:24px; align-items:flex-end; flex-wrap:wrap; }
+  .sizes figure { margin:0; text-align:center; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .row figure { margin:0; text-align:center; }
+  @media (max-width: 800px) { .wrap { grid-template-columns:1fr; } .side { position:static; max-height:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Laboratório de Foil</h1>
+  <span style="color:var(--dim)">ferramenta de desenvolvimento · nada aqui altera o jogo ou o save</span>
+  <a href="./index.html">← voltar ao jogo</a>
+</header>
+<div class="wrap">
+  <aside class="panel side">
+    <h2>Carta</h2>
+    <input id="q" type="search" placeholder="Buscar por nome ou número…" />
+    <div class="chips" id="rars"></div>
+    <button id="rand">🎲 Carta aleatória</button>
+    <div id="list"></div>
+  </aside>
+  <main class="main">
+    <section class="panel">
+      <h2 id="cur">Carregando…</h2>
+      <div class="stage">
+        <div class="big">
+          <figure><canvas id="big0"></canvas><figcaption>sem foil</figcaption></figure>
+          <figure><canvas id="big1"></canvas><figcaption id="bigcap">com foil</figcaption><figcaption>🖱 passe o mouse na carta para inclinar (shaders reagem)</figcaption></figure>
+        </div>
+        <div class="controls">
+          <label for="int">Intensidade</label><input id="int" type="range" min="0.2" max="1.6" step="0.05" value="1" />
+          <label for="spd">Velocidade</label><input id="spd" type="range" min="0.25" max="3" step="0.05" value="1" />
+          <label for="scope">Onde aplica</label>
+          <select id="scope"><option value="art">Só a arte (recomendado)</option><option value="all">Carta toda (moldura inclusa)</option></select>
+          <label for="stars">Estrelas</label>
+          <select id="stars"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+          <label for="fs">Moldura</label>
+          <label><input id="fs" type="checkbox" checked /> centelhas na moldura (cor própria de cada foil)</label>
+          <label for="post">Posterizar</label>
+          <label><input id="post" type="checkbox" checked /> degraus de cor estilo pixel art (shaders)</label>
+          <label for="anim">Animação</label>
+          <label><input id="anim" type="checkbox" checked /> animar (desligado = quadro parado, como nas listas do jogo)</label>
+          <div class="desc" id="desc"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Todos os foils nesta carta <span style="color:var(--dim);text-transform:none;letter-spacing:0">(clique para escolher)</span></h2>
+      <div class="grid" id="types"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Tamanhos reais do jogo (1×, 2×, 3×, 4×)</h2>
+      <div class="sizes" id="sizes"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Este foil em outras cartas <button id="reroll" style="margin-left:8px">sortear de novo</button></h2>
+      <div class="row" id="others"></div>
+    </section>
+  </main>
+</div>
+<script type="module" src="./dev-tools/foil-lab.js"></script>
+</body>
+</html>

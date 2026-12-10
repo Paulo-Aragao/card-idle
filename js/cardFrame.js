@@ -9,6 +9,9 @@
  * O resultado continua sendo um PNG 28×32, então todo o pipeline Perfect Pixel segue igual.
  */
 
+import { FOIL } from "./rulesData.js";
+import { FOIL_BY_ID, makeBase, renderFoil, frameSparks } from "./foil.js";
+
 const W = 28;
 const H = 32;
 const ART = 22;
@@ -132,11 +135,23 @@ let R = null; // estado do renderizador (atlas, canvas, molduras) para gerar a c
 export const STAR_MAX = 5;
 
 /** Carta montada 28×32 com `star` estrelas (0..5); gerada sob demanda e guardada em cache na própria carta. */
-export function cardImage(card, star = 0) {
+/** Foil ESTÁTICO (listas, deck, arena): o tipo escolhido num quadro fixo + centelhas na moldura. O Inspetor anima por cima (js/foil.js). */
+function applyFoil(ctx, stars) {
+  const type = FOIL_BY_ID[FOIL.type];
+  if (!type) return;
+  const base = makeBase(ctx.getImageData(0, 0, W, H), stars);
+  const out = ctx.createImageData(W, H);
+  renderFoil(base, type, 0.9, { intensity: 1, scope: "art" }, out);
+  ctx.putImageData(out, 0, 0);
+  frameSparks(ctx, base, 0.9, 1, type);
+}
+
+export function cardImage(card, star = 0, foil = false) {
   if (!R) return card.image;
   const lv = Math.max(0, Math.min(STAR_MAX, Math.floor(star) || 0));
   const cache = (card._imgs ||= {});
-  if (cache[lv]) return cache[lv];
+  const key = foil ? `${lv}f` : lv;
+  if (cache[key]) return cache[key];
   const { ctx, atlas, templates } = R;
   const idx = Number(card.id) - 1;
   ctx.putImageData(templates[card.frame || frameTypeOf(card)], 0, 0);
@@ -149,7 +164,8 @@ export function cardImage(card, star = 0) {
       ctx.fillRect(x, y, 1, 1);
     });
   }
-  return (cache[lv] = ctx.canvas.toDataURL("image/png"));
+  if (foil) applyFoil(ctx, lv);
+  return (cache[key] = ctx.canvas.toDataURL("image/png"));
 }
 
 export async function buildCardImages(cards, atlasSrc = "art/atlas.png") {

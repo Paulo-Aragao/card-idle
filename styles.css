@@ -2481,3 +2481,20 @@ body.motion-reduced .car-track { transition: none; }
 .fuse-shortcut { width: 100%; }
 .fz-iline { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fz-star { flex: none; padding: 0 5px; background: #0d0704; border: 1px solid var(--gold); color: #ffe35a; font-size: 12px; }
+
+/* Foil de teste no Inspetor (admin) */
+.inspect-foil-cv { position: absolute; left: 3px; top: 3px; width: var(--pp-w4); height: var(--pp-h4); image-rendering: pixelated; pointer-events: none; }
+.inspect-foil-cv[hidden] { display: none; }
+.inspect-foil { margin-top: 12px; padding: 8px; border: 1px dashed var(--wood-500, #5a4023); }
+.inspect-foil h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink-2, #c8b48a); }
+.foil-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* Foil de verdade (cosmético) */
+.tile-foil, .foil-tag { position: absolute; font-size: 9px; letter-spacing: .04em; color: #1a0f05; background: linear-gradient(90deg, #8cf0c0, #9ab8ff, #f0a0ff, #ffe9a0); padding: 0 4px; }
+.tile-foil { top: 2px; left: 2px; z-index: 3; }
+.tile.is-foil { box-shadow: 0 0 0 2px #c8a8ff inset; }
+.d-slot.is-foil { box-shadow: 0 0 0 1px #c8a8ff; }
+.foil-chip { background: linear-gradient(90deg, #7fe0b8, #8fb0ff, #e098ff); color: #140a1c; border-color: #e8d8ff; font-weight: 700; }
+.drop-chip.foil { animation: foil-chip 1.4s steps(6) infinite; }
+@keyframes foil-chip { 0% { border-color: #8cf0c0; } 33% { border-color: #9ab8ff; } 66% { border-color: #f0a0ff; } 100% { border-color: #ffe9a0; } }
+body.motion-reduced .drop-chip.foil { animation: none; border-color: #c8a8ff; }

@@ -9,7 +9,7 @@ import { loadCardDatabase, buildStarterDeck, getDuelistInfo, rollDrops, RARITY, 
 import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
 import { LEVEL_FIRST_CLEAR, MAX_LEVEL, isOpen, nextChallenge, frontier, pendingReveals, parseKey, difficultyOf, challengeKey, BASE_DUELISTS } from "./duelistsData.js";
 import { loadPortraits } from "./portraits.js";
-import { deckBlock, STARS, starCost, starCount, starLevelsOf, levelCounts, assignDeckStars } from "./rulesData.js";
+import { deckBlock, STARS, starCost, starCount, starLevelsOf, levelCounts, assignDeckStars, FOIL, foilCount, deckFoil } from "./rulesData.js";
 import { GEAR_RULES, autoGear, gearUsed, gearTotal } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, rollAffix, affixScore, affixLabel, tierInfo, levelMult } from "./fieldsData.js";
 import { BattleEngine, BattleClock } from "./battleEngine.js";
@@ -189,7 +189,7 @@ class SacredCardsIdleApp {
   /** Poder do seu deck salvo (Estrelas e Equipamentos incluídos); recalcula só se deck/estrelas/equip mudaram. */
   myPower() {
     const s = this.save;
-    const sig = `${s.deck.join()}|${JSON.stringify(s.stars || {})}|${JSON.stringify(s.gear || {})}`;
+    const sig = `${s.deck.join()}|${JSON.stringify(s.stars || {})}|${JSON.stringify(s.foil || {})}|${JSON.stringify(s.gear || {})}`;
     if (this.powerSig !== sig) {
       this.powerSig = sig;
       this.powerMine = playerPower(s, this.cardDb);
@@ -209,7 +209,7 @@ class SacredCardsIdleApp {
 
   /** Estrelas da coleção, no formato do motor. */
   playerMods() {
-    return { stars: assignDeckStars(this.save.deck, this.save.stars), gear: structuredClone(this.save.gear || {}) };
+    return { stars: assignDeckStars(this.save.deck, this.save.stars), foil: deckFoil(this.save.deck, this.save.stars, this.save.foil), gear: structuredClone(this.save.gear || {}) };
   }
 
   // ==================== EQUIPAMENTOS DE INVENTÁRIO ====================
@@ -293,8 +293,8 @@ class SacredCardsIdleApp {
   }
 
   /** Imagem da carta com as estrelas (nível interno `level`; padrão = a melhor cópia). Só monstros têm estrelas. */
-  cardImg(c, level = null) {
-    return cardImage(c, c.isMonster ? starCount(level ?? this.starLevel(c.id)) : 0);
+  cardImg(c, level = null, foil = false) {
+    return cardImage(c, c.isMonster ? starCount(level ?? this.starLevel(c.id)) : 0, foil && c.isMonster);
   }
 
   /** Níveis internos das cópias com estrela de `id` (maior primeiro). */
@@ -309,12 +309,17 @@ class SacredCardsIdleApp {
 
   /** { nível: quantidade } de todas as cópias de `id`. */
   levelCounts(id) {
-    return levelCounts(this.save.collection, this.save.stars, id);
+    return levelCounts(this.save.collection, this.save.stars, id, this.save.foil);
   }
 
   /** Estrelas por cópia nunca passam das cópias que existem (venda, import): corta as de menor nível. */
   trimStars() {
     const s = this.save;
+    for (const id of Object.keys(s.foil || {})) {
+      const room = Math.max(0, (s.collection[id] || 0) - (s.stars?.[id]?.length || 0));
+      if (s.foil[id] > room) s.foil[id] = room;
+      if (s.foil[id] <= 0) delete s.foil[id];
+    }
     for (const id of Object.keys(s.stars || {})) {
       const n = s.collection[id] || 0;
       if (s.stars[id].length > n) s.stars[id] = s.stars[id].slice(0, n);
@@ -425,7 +430,7 @@ class SacredCardsIdleApp {
   /** Sorteia a tabela de drop do desafio vencido (data/duelists.json) e põe as cartas na coleção. */
   grantDrops(ev) {
     const cards = rollDrops(ev.wave).map((id) => this.cardDb.byId.get(id)).filter(Boolean);
-    ev.drops = cards.length ? this.addCards(cards).map((r) => ({ ...r.card, isNew: r.isNew })) : [];
+    ev.drops = cards.length ? this.addCards(cards).map((r) => ({ ...r.card, isNew: r.isNew, foil: r.foil })) : [];
     if (!ev.drops.length) return;
     const bag = (this.save.dropBag ||= { since: Date.now(), cards: {} });
     for (const c of ev.drops) bag.cards[c.id] = (bag.cards[c.id] || 0) + 1;
@@ -551,10 +556,18 @@ class SacredCardsIdleApp {
     const out = cards.map((card) => {
       const owned = col[card.id] || 0;
       col[card.id] = owned + 1;
+      const foil = card.isMonster && Math.random() < FOIL.dropRate; // 1 em 2.000: a cópia que caiu é foil
+      if (foil) (this.save.foil ||= {})[card.id] = foilCount(this.save.foil, card.id) + 1;
       if (owned === 0) this.save.seen[card.id] = false;
       const roll = card.isField ? this.rollFieldAffix(card) : null;
       if (roll) rolls.push(roll);
-      return { card, isNew: owned === 0, fieldRoll: roll };
+      return { card, isNew: owned === 0, fieldRoll: roll, foil };
+    });
+    out.filter((r) => r.foil).forEach((r, i) => {
+      setTimeout(() => {
+        this.ui.toast(`✨ FOIL! ${r.card.name} veio brilhando`, "good");
+        sound.playFoil?.();
+      }, 1400 + i * 1200);
     });
     // efeitos sorteados: avisa depois da revelação do booster
     rolls.forEach((r, i) => setTimeout(() => this.ui.toast(r.text, r.kept ? "good" : undefined), 2600 + i * 1400));
@@ -683,7 +696,9 @@ class SacredCardsIdleApp {
   spareCopies(id) {
     const s = this.save;
     const inDeck = s.deck.filter((d) => d === id).length + (s.field === id ? 1 : 0) + (gearUsed(s.gear)[id] || 0);
-    return Math.max(0, (s.collection[id] || 0) - inDeck);
+    // cópias foil não vão ao mercado (ele ainda não conhece variantes): ficam guardadas, as do deck já contam em inDeck
+    const foilKept = Math.max(0, foilCount(s.foil, id) - (deckFoil(s.deck, s.stars, s.foil)[id] || 0));
+    return Math.max(0, (s.collection[id] || 0) - inDeck - foilKept);
   }
 
   /** Save que veio da nuvem substitui o local; recarrega para todo módulo partir do mesmo estado. */
@@ -778,6 +793,7 @@ class SacredCardsIdleApp {
 }
 
 const app = new SacredCardsIdleApp();
+window.sacredApp = app; // alça para depuração/testes no console (ex.: sacredApp.addCards([...]))
 // os módulos têm top-level await (js/dataStore.js): quando chegamos aqui o DOMContentLoaded pode já ter passado
 if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", () => app.init());
 else app.init();

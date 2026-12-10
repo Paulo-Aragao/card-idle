@@ -8,10 +8,11 @@ import { RARITY, RARITY_ORDER, ELEMENT_INFO, ELEMENT_BEATS, ELEMENT_OPPOSED, aut
 import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } from "./effectsData.js";
 import { sound } from "./sound.js";
 import { MAX_DECKS } from "./storage.js";
-import { maxCopies, deckBlock, assignDeckStars, isSpellId, starMultiplier, starCount, STARS } from "./rulesData.js";
+import { maxCopies, deckBlock, assignDeckStars, isSpellId, starMultiplier, starCount, STARS, FOIL, foilCount, deckFoil } from "./rulesData.js";
 import { GEAR_RULES, gearBonus, affinityLabel } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, fieldBonus, fieldPurity, purityMult, levelMult, affixLabel, tierInfo } from "./fieldsData.js";
 import { rarityIcon } from "./cardFrame.js";
+import { FOIL_TYPES, FOIL_BY_ID, makeBase, FoilLoop, FoilView, W as FOIL_W, H as FOIL_H } from "./foil.js";
 import { escapeHtml, formatNum, settle, enableLongPress } from "./fx.js";
 
 const gsap = () => window.gsap || null;
@@ -184,18 +185,86 @@ export class CollectionView {
     this.$("dex-next").addEventListener("click", () => this.pageDex(1));
     this.$("dex-grid").addEventListener("click", (e) => {
       const tile = e.target.closest(".tile");
-      if (tile) this.inspect(tile.dataset.id, { star: Number(tile.dataset.star) || null });
+      if (tile) this.inspect(tile.dataset.id, { star: Number(tile.dataset.star) || null, foil: tile.dataset.foil === "1" });
     });
 
     this.modal.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]");
       if (act) this.inspectAction(act.dataset.act, act);
     });
+    const fr = this.$("inspect-frame");
+    fr.addEventListener("mousemove", (e) => {
+      if (!this.foilOpts) return;
+      const r = fr.getBoundingClientRect();
+      this.foilOpts.tilt = [((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2];
+    });
+    fr.addEventListener("mouseleave", () => this.foilOpts && (this.foilOpts.tilt = null));
+    this.$("inspect-foil").addEventListener("click", (e) => {
+      const fb = e.target.closest("[data-foil-frame]");
+      if (fb) {
+        this.foilFrame = this.foilFrame === false;
+        if (this.foilOpts) this.foilOpts.frameSparks = this.foilFrame;
+        this.renderFoilAdmin();
+        return;
+      }
+      const b = e.target.closest("[data-foil]");
+      if (b) this.setInspectFoil(b.dataset.foil || null);
+    });
+  }
+
+  // ---- ADMIN/TESTE: foil no Inspetor (só visual; não altera save nem coleção) ----
+  renderFoilAdmin() {
+    const cur = this.foilTestId || "";
+    const btn = (id, label, title = "") => `<button class="btn small${id === cur ? " primary" : ""}" data-foil="${id}" title="${escapeHtml(title)}">${label}</button>`;
+    this.$("inspect-foil").innerHTML = `<h4>🧪 Foil (teste admin)</h4><div class="foil-btns"><button class="btn small${this.foilFrame !== false ? " primary" : ""}" data-foil-frame="1" title="Centelhas na moldura (ligado por padrão)">✨ Moldura</button>${btn("", "Nenhum")}${FOIL_TYPES.map((f) => btn(f.id, f.nome.split(" · ")[0].split(" (")[0], f.desc)).join("")}</div>`;
+  }
+
+  setInspectFoil(id) {
+    this.foilTestId = id && FOIL_BY_ID[id] ? id : null;
+    this.renderFoilAdmin();
+    this.applyInspectFoil();
+  }
+
+  applyInspectFoil() {
+    const cv = this.$("inspect-foil-cv");
+    const c = this.inspecting;
+    const effId = () => this.foilTestId || (this.inspectFoil ? FOIL.type : null);
+    const type = effId() ? FOIL_BY_ID[effId()] : null;
+    if (!c || !type || this.$("inspect-img").classList.contains("silhouette")) {
+      cv.hidden = true;
+      this.$("inspect-img").style.visibility = "";
+      return;
+    }
+    this.foilLoop ||= new FoilLoop();
+    this.foilView ||= new FoilView(cv, this.foilLoop);
+    this.foilBases ||= new Map();
+    const src = this.cimg(c, this.inspectStar, false); // base SEM foil: o shader/efeito é aplicado ao vivo por cima
+    const show = (base) => {
+      if (this.inspecting !== c || effId() !== type.id) return;
+      const reduced = document.body.classList.contains("motion-reduced");
+      this.foilOpts = { intensity: 1, speed: 1, scope: "art", animate: !reduced, levels: 12, tilt: null, frameSparks: this.foilFrame !== false };
+      this.foilView.set(base, type, this.foilOpts);
+      cv.hidden = false;
+      this.$("inspect-img").style.visibility = "hidden";
+    };
+    if (this.foilBases.has(src)) return show(this.foilBases.get(src));
+    const img = new Image();
+    img.onload = () => {
+      const k = document.createElement("canvas");
+      k.width = FOIL_W;
+      k.height = FOIL_H;
+      const x = k.getContext("2d");
+      x.drawImage(img, 0, 0);
+      const base = makeBase(x.getImageData(0, 0, FOIL_W, FOIL_H), this.inspectStar > 1 ? this.inspectStar - 1 : 0);
+      this.foilBases.set(src, base);
+      show(base);
+    };
+    img.src = src;
   }
 
   /** Imagem da carta com as estrelas que o jogador fundiu (só monstros). */
-  cimg(c, level = null) {
-    return this.app.cardImg(c, level);
+  cimg(c, level = null, foil = false) {
+    return this.app.cardImg(c, level, foil);
   }
 
   cardById(id) {
@@ -443,6 +512,7 @@ export class CollectionView {
     const sorted = this.sortedDraft();
     let html = "";
     const slotStars = assignDeckStars(this.draft, this.app.save.stars);
+    const slotFoil = deckFoil(this.draft, this.app.save.stars, this.app.save.foil);
     const pulse = this.lastAdded;
     let pulsed = false;
     for (let i = 0; i < DECK_SIZE; i++) {
@@ -453,8 +523,10 @@ export class CollectionView {
       }
       const isPulse = !pulsed && c.id === pulse;
       if (isPulse) pulsed = true;
-      html += `<button class="d-slot rf rar-${c.rarity}${isPulse ? " just-added" : ""}" data-id="${c.id}" data-from="deck" draggable="true" title="${escapeHtml(c.name)}">
-        <img class="card-sprite" src="${this.cimg(c, slotStars[c.id]?.shift() || 1)}" alt="${escapeHtml(c.name)}" draggable="false" />
+      const lv = slotStars[c.id]?.shift() || 1;
+      const isFoil = lv === 1 && slotFoil[c.id] > 0 && (slotFoil[c.id]--, true);
+      html += `<button class="d-slot rf rar-${c.rarity}${isPulse ? " just-added" : ""}${isFoil ? " is-foil" : ""}" data-id="${c.id}" data-from="deck" draggable="true" title="${escapeHtml(c.name)}${isFoil ? " (FOIL)" : ""}">
+        <img class="card-sprite" src="${this.cimg(c, lv, isFoil)}" alt="${escapeHtml(c.name)}" draggable="false" />
       </button>`;
     }
     this.$("deck-grid").innerHTML = html;
@@ -666,6 +738,8 @@ export class CollectionView {
       }
       const counts = this.app.levelCounts(c.id);
       for (const lv of Object.keys(counts).map(Number).sort((a, b) => a - b)) if (counts[lv] > 0) out.push({ c, level: lv, qty: counts[lv] });
+      const nf = c.isMonster ? foilCount(this.app.save.foil, c.id) : 0;
+      if (nf > 0) out.push({ c, level: 1, qty: nf, foil: true });
     }
     return out;
   }
@@ -695,14 +769,14 @@ export class CollectionView {
     this.dexPage = Math.min(this.dexPage, pages - 1);
     const slice = list.slice(this.dexPage * DEX_PAGE, (this.dexPage + 1) * DEX_PAGE);
     this.$("dex-grid").innerHTML = slice.length
-      ? slice.map(({ c, level, qty }, i) => {
+      ? slice.map(({ c, level, qty, foil }, i) => {
           const isNew = qty > 0 && seen[c.id] === false && slice.findIndex((e) => e.c.id === c.id) === i;
           if (isNew) this.shownNew.add(c.id);
           return `
-            <button class="tile rar-${c.rarity}${qty ? "" : " locked"}${isNew ? " is-new" : ""}" data-id="${c.id}" data-star="${level}" title="${qty ? `${escapeHtml(c.name)}${level > 1 ? ` · ${starCount(level)}★` : ""}` : "Ainda não obtida"}">
+            <button class="tile rar-${c.rarity}${qty ? "" : " locked"}${isNew ? " is-new" : ""}${foil ? " is-foil" : ""}" data-id="${c.id}" data-star="${level}"${foil ? ' data-foil="1"' : ""} title="${qty ? `${escapeHtml(c.name)}${foil ? " · FOIL" : ""}${level > 1 ? ` · ${starCount(level)}★` : ""}` : "Ainda não obtida"}">
               <span class="tile-rar">${rarityIcon(c.rarity, c.rarityInfo.label)}</span>
-              ${qty ? `<span class="tile-qty">×${qty}</span>` : ""}
-              <span class="tile-art"><img class="card-sprite" src="${this.cimg(c, level)}" alt="" loading="lazy" /></span>
+              ${qty ? `<span class="tile-qty">×${qty}</span>` : ""}${foil ? `<span class="tile-foil">FOIL</span>` : ""}
+              <span class="tile-art"><img class="card-sprite" src="${this.cimg(c, level, foil)}" alt="" loading="lazy" /></span>
               <span class="tile-name">${qty ? escapeHtml(c.name) : "???"}</span>
               <span class="tile-num">#${c.id}</span>
             </button>`;
@@ -738,6 +812,7 @@ export class CollectionView {
     const qty = save.collection[id] || 0;
     const keepStar = this.inspecting?.id === id ? this.inspectStar : null;
     this.inspectStar = c.isMonster && qty ? opts.star ?? keepStar ?? this.app.starLevel(id) : 1;
+    this.inspectFoil = !!(c.isMonster && qty && (opts.foil ?? (this.inspecting?.id === id ? this.inspectFoil : false)) && foilCount(save.foil, id) > 0);
     this.inspecting = c;
     if (qty && save.seen[id] === false) {
       save.seen[id] = true;
@@ -749,7 +824,7 @@ export class CollectionView {
     const frame = this.$("inspect-frame");
     frame.className = `inspect-frame rf rar-${c.rarity}`;
     const img = this.$("inspect-img");
-    img.src = this.cimg(c, this.inspectStar);
+    img.src = this.cimg(c, this.inspectStar, this.inspectFoil);
     img.alt = c.name;
     img.classList.toggle("silhouette", !showArt);
     this.$("inspect-rarity").innerHTML = `${rarityIcon(c.rarity, c.rarityInfo.label)} <span class="rar-text rar-text-${c.rarity}">${c.rarityInfo.label}</span>`;
@@ -764,6 +839,7 @@ export class CollectionView {
     } else {
       tags.push(`<span class="chip chip-ic">${categoryIcon(c)} ${CAT_PT[c.category]}</span>`);
     }
+    if (this.inspectFoil) tags.unshift(`<span class="chip foil-chip">✦ FOIL</span>`);
     this.$("inspect-tags").innerHTML = tags.join("");
 
     const kws = c.isMonster
@@ -794,6 +870,8 @@ export class CollectionView {
         ? this.fieldStatsHtml(c)
         : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
     this.renderInspectActions();
+    this.renderFoilAdmin();
+    this.applyInspectFoil();
 
     this.app.modals.open(this.modal, { onClose: () => (this.inspecting = null) });
   }
@@ -839,6 +917,8 @@ export class CollectionView {
     if (!c.isMonster) return `Você tem ${qty} cópia(s)`;
     const counts = this.app.levelCounts(c.id);
     const parts = Object.keys(counts).map(Number).sort((a, b) => a - b).filter((l) => counts[l] > 0).map((l) => `${counts[l]} ★${starCount(l)}`);
+    const nf = foilCount(this.app.save.foil, c.id);
+    if (nf) parts.push(`${nf} ✦FOIL`);
     return `Você tem ${qty}${parts.length > 1 ? `: ${parts.join(" · ")}` : " cópia(s)"}`;
   }
 

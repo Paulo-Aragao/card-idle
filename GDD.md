@@ -260,9 +260,11 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 - **TODO(poder-magias):** somar o que cada Magia/Armadilha/Campo/Equipamento adiciona de poder ao deck (métrica por arquétipo em `spellProfile`).
 - **Calibração medida** (`node sim/power_check.mjs`, 8 decks × 175 desafios × 40 duelos): a razão prevê o win% (Spearman -0,79 geral; curva: ≤0,85 → 95–100%, 0,85–1,15 → ~55–83%, 1,15–1,4 → 19%, >1,4 → ~0%). Parelho real (win ~50%) em razão ≈ 1,09.
 
-## 11. TODO — Foil, Fragmentos e Mercado por variante (decisões fechadas, NÃO implementado)
+## 11. Foil, Fragmentos e Mercado por variante
 
-Fase de idealização: nada abaixo existe no código ainda.
+**Implementado (MVP do foil):** o foil vencedor é o **Holo arco-íris** (`data/rules.json` → `foil.type = "holo"`), com **centelhas coloridas quase brancas na moldura**. Cada carta de monstro que cai (duelista ou booster-prêmio) tem **1 em 2.000** (`foil.dropRate = 0.0005`) de vir foil: `save.foil[id]` = nº de cópias foil (contam na coleção; entre as cópias ★0). Foil é só visual: aparece como entrada própria no Fichário (selo FOIL), no deck (as ★ vêm primeiro, depois as foil), na arena (`mon.foil`), nos drops (chip FOIL + toast + som `playFoil`) e **animado no Inspetor** (canvas, inclina com o mouse). Cópias foil **não entram na fusão e não vão ao Mercado** (ele ainda não conhece variantes). Laboratório de testes: `foil-lab.html` (9 efeitos de CPU + 6 shaders WebGL em `js/foil.js` / `js/foilGL.js`); o Inspetor tem botões admin para testar cada tipo.
+
+**Ainda TODO (decisões fechadas, NÃO implementado):** fragmentos, Mercado por variante, save v9 e demais tipos de foil como drop.
 
 **Foil (estilo shiny)**
 - Só cosmético (zero ATK/HP), atributo da **cópia**, raríssimo e caro (50–100× a normal). Chance base **1 em 2.000 por carta dropada**, igual para todas as raridades, sem garantia por azar (contador público de tentativas). Tipo sorteado depois (proposta: Prata 60%, Dourado 25%, Prisma 12%, Eclipse 3%).

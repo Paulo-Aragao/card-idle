@@ -11,6 +11,7 @@ import { ELEMENT_INFO, FIELD_SPELLS, hasElementalAdvantage, elementIcon } from "
 import { RELICS, relicValue } from "./relicsData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
 import { starMultiplier } from "./rulesData.js";
+import { cardImage } from "./cardFrame.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
 import { setPortrait, setMood } from "./portraits.js";
@@ -139,7 +140,7 @@ export class ArenaView {
     const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="${mon.star - 1}★: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star - 1}</span>` : "";
     el.innerHTML = `
       <div class="unit-frame rf rar-${card.rarity}">
-        <img class="card-sprite" src="${card.image}" alt="" draggable="false" />
+        <img class="card-sprite" src="${mon.foil ? cardImage(card, 0, true) : card.image}" alt="" draggable="false" />
         <div class="unit-flash"></div>${starBadge}${gearBadge}
         <div class="kw-row">${kw}</div>
         <div class="equip-row"></div>
@@ -1463,7 +1464,7 @@ export class ArenaView {
     }, 250);
     const dropsHtml = ev.drops?.length
       ? `<div class="banner-drops" aria-label="Cartas obtidas">${ev.drops
-          .map((c) => `<span class="drop-chip rar-${c.rarity}" title="${escapeHtml(c.name)}"><img src="${c.artImage || c.image}" alt="" />${c.isNew ? "<b>NOVA</b>" : ""}</span>`)
+          .map((c) => `<span class="drop-chip rar-${c.rarity}${c.foil ? " foil" : ""}" title="${escapeHtml(c.name)}${c.foil ? " (FOIL)" : ""}"><img src="${c.artImage || c.image}" alt="" />${c.foil ? "<b class=\"foil-tag\">FOIL</b>" : c.isNew ? "<b>NOVA</b>" : ""}</span>`)
           .join("")}</div>`
       : "";
     later(() => {
