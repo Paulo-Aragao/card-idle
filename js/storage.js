@@ -13,8 +13,9 @@ const SAVE_KEY = "sacred_cards_idle_save_v1";
 // v4: fases lineares → desafios `slug:nível` (duelistsData.js)
 // v5: elenco só Duel Monsters — chaves/revelações de duelistas removidos somem na sanitização (isValidKey/DUELIST_BY_SLUG);
 //     `autoAdvance` saiu da UI e da lógica (mantido no save só por compatibilidade, sempre false)
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 // v7: vários decks (decks/activeDeck) · v8: Estrelas por cópia (stars[id] vira lista)
+// v9: cofre de fragmentos `shards` ({ id: n }, por carta; a fusão de pares saiu — estrelas salvas ficam)
 // v6: cartas personalizadas #901–#934/#962–#971 arquivadas (archive/); o id #901 agora é o Mundo Toon
 
 const DEFAULT_SETTINGS = {
@@ -50,6 +51,7 @@ export function createDefaultSave(starterDeckIds) {
     activeDeck: 0,
     foil: {}, // cópias FOIL (cosmético): { id: quantidade }; contam na coleção
     stars: {}, // Estrelas POR CÓPIA: { id: [níveis internos 2..6 desc] }; cópias sem estrela = coleção − estreladas
+    shards: {}, // v9: fragmentos POR CARTA (monstros): { id: n } — desmanchar cópia ★0 = +1; sobe estrelas (≠ relics.fragments)
     fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
     gear: {}, // Equipamentos de inventário: { monsterId: [equipIds] }
     gearInit: false, // já equipou sozinho uma vez (saves de antes dos Equipamentos)
@@ -90,6 +92,21 @@ function sanitizeStars(raw, validCardIds) {
       .filter((x) => x >= 2)
       .sort((a, b) => b - a);
     if (arr.length) out[id] = arr;
+  }
+  return out;
+}
+
+/**
+ * Fragmentos de carta: { id: 1..99999 }. Só monstros (fora Campo/Equipamento) de ids conhecidos; o resto é descartado.
+ * `monsterIds` (opcional) = ids de monstros do banco; sem ele só filtra Campo/Equipamentos.
+ */
+function sanitizeShards(raw, validCardIds, monsterIds) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, v] of Object.entries(raw)) {
+    if (!validCardIds.has(id) || FIELD_DEFS[id] || isGearId(id) || (monsterIds && !monsterIds.has(id))) continue;
+    const n = Math.min(99999, Math.floor(Number(v)));
+    if (n > 0) out[id] = n;
   }
   return out;
 }
@@ -190,7 +207,7 @@ function sanitizeProgress(parsed) {
   return { challenge, beaten, revealed, challengeRecord: record };
 }
 
-function sanitizeSave(parsed, validCardIds, starterDeckIds) {
+function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
   const base = createDefaultSave(starterDeckIds);
   if (!parsed || typeof parsed !== "object") return base;
 
@@ -259,6 +276,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
     deck: finalDeck,
     relics: sanitizeRelics(parsed.relics),
     stars,
+    shards: sanitizeShards(parsed.shards, validCardIds, monsterIds), // v8→v9: ausente = {}
     foil,
     fields,
     gear: sanitizeGear(parsed.gear, validCardIds),
@@ -289,19 +307,19 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds) {
   };
 }
 
-export function loadSave(validCardIds, starterDeckIds) {
+export function loadSave(validCardIds, starterDeckIds, monsterIds = null) {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return { save: createDefaultSave(starterDeckIds), isNew: true };
-    return { save: sanitizeSave(JSON.parse(raw), validCardIds, starterDeckIds), isNew: false };
+    return { save: sanitizeSave(JSON.parse(raw), validCardIds, starterDeckIds, monsterIds), isNew: false };
   } catch {
     return { save: createDefaultSave(starterDeckIds), isNew: true };
   }
 }
 
 /** Save vindo de fora (nuvem): mesma sanitização do localStorage. */
-export function sanitizeExternalSave(parsed, validCardIds, starterDeckIds) {
-  return sanitizeSave(parsed, validCardIds, starterDeckIds);
+export function sanitizeExternalSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
+  return sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds);
 }
 
 export function persistSave(state) {
@@ -327,7 +345,7 @@ export function exportSaveToBase64(state) {
   return btoa(binary);
 }
 
-export function importSaveFromBase64(b64String, validCardIds, starterDeckIds) {
+export function importSaveFromBase64(b64String, validCardIds, starterDeckIds, monsterIds = null) {
   const trimmed = (b64String || "").trim();
   if (!trimmed) throw new Error("Cole um código de save para importar.");
   let parsed;
@@ -340,7 +358,7 @@ export function importSaveFromBase64(b64String, validCardIds, starterDeckIds) {
   if (!parsed || typeof parsed !== "object" || !parsed.collection) {
     throw new Error("O código não contém uma coleção de cartas.");
   }
-  const clean = sanitizeSave(parsed, validCardIds, starterDeckIds);
+  const clean = sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds);
   persistSave(clean);
   return clean;
 }
