@@ -8,7 +8,7 @@ Pacote externo (fora do repo): "DuelLinks characters/DM/<Pasta>/" com a convenca
   extras/Cutin002.png    busto dramatico 512x512;  extras/Chara002.png  busto ~500x960
 Expressoes (Chara007_N, N crescente): 1 neutra, 2 feliz, 3 brava, 4 surpresa, 5 preocupada, 6 envergonhada, 7/8 extras.
 
-`python build_duelists.py --import "<...>/DuelLinks characters/DM"` copia SO o necessario de cada pasta
+`python tools/build_duelists.py --import "<...>/DuelLinks characters/DM"` copia SO o necessario de cada pasta
 do ROSTER para ui/duelists-src/DM/<Pasta>/ (gitignored, mesmo layout); os 3 builds leem de la.
 
 Fallback quando falta pose/arte (documentado em AGENTS.md):
@@ -18,6 +18,8 @@ Fallback quando falta pose/arte (documentado em AGENTS.md):
 O encaixe do rosto no base_body e achado por template matching (OpenCV, mascara so na borda do rosto).
 """
 import os, shutil
+import os as _os
+_os.chdir(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".."))  # caminhos relativos (ui/, data/...) resolvem a partir da raiz do repo
 from PIL import Image
 
 SRC_ROOT = "ui/duelists-src/DM"

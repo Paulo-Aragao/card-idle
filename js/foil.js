@@ -1,5 +1,5 @@
 /**
- * Foil: efeito cosmético em pixel art aplicado por cima da carta 28×32 (laboratório; ainda não está no jogo).
+ * Foil: efeito cosmético em pixel art aplicado por cima da carta 28×32 (Holo arco-íris, em uso no jogo; laboratório em dev-tools/foil-lab.html).
  * Tudo roda no texel da carta (nada de subpixel, blur ou glow), então segue o Perfect Pixel e o filtro LCD.
  * O tipo tem `pixel(c)` (mexe na cor de cada texel) e/ou `overlay(put, t, k)` (brilhos pontuais) + `spark` (centelhas da moldura).
  * `t` = segundos já multiplicados pela velocidade; `k` = intensidade (1 = padrão).

@@ -8,8 +8,8 @@ recorta um quadrado central, reduz para 22×22 e "pixeliza":
 As 900 originais têm ~49 cores por arte; uma redução simples deixa ~480 (fica borrado).
 
 Uso:
-  python custom_art.py <imagem> <número>      ex.: python custom_art.py ecclesia.jpg 901
-Gera cards/NNN.png (folha 28×32 com a arte em x=3, y=3). Depois rode `python build_art.py`.
+  python tools/custom_art.py <imagem> <número>      ex.: python tools/custom_art.py ecclesia.jpg 901
+Gera cards/NNN.png (folha 28×32 com a arte em x=3, y=3). Depois rode `python tools/build_art.py`.
 """
 
 import sys
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageFilter
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # raiz do repo (este script fica em tools/)
 COLORS = 32
 SATURATION = 1.5
 CONTRAST = 1.2
@@ -58,4 +58,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 3:
         raise SystemExit(__doc__)
     path = write_sheet(pixelize(Image.open(sys.argv[1])), int(sys.argv[2]))
-    print(f"{path.relative_to(ROOT)} pronto. Rode `python build_art.py` para atualizar o atlas.")
+    print(f"{path.relative_to(ROOT)} pronto. Rode `python tools/build_art.py` para atualizar o atlas.")

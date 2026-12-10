@@ -5,10 +5,10 @@ into individual PNG files and generate a JSON mapping each card to its real
 YGOProDeck API data.
 
 Usage:
-    python extract_cards.py
-    python extract_cards.py --scale 4
-    python extract_cards.py --slice-only
-    python extract_cards.py --json-only
+    python tools/extract_cards.py
+    python tools/extract_cards.py --scale 4
+    python tools/extract_cards.py --slice-only
+    python tools/extract_cards.py --json-only
 """
 
 from __future__ import annotations
@@ -82,9 +82,10 @@ def slice_sprite_sheets(
     base_dir: Path,
     output_dir: Path,
     scale: int = 1,
+    sheets_dir: Path | None = None,
 ) -> dict[int, str]:
     """Slice every 10x10 sprite sheet into individual PNG files and return {tsc_num: rel_path}."""
-    sheets = find_sprite_sheets(base_dir)
+    sheets = find_sprite_sheets(sheets_dir or base_dir)
     if not sheets:
         print("Warning: No sprite sheets matching 'Cards <start>-<end>.png' were found.")
         return {}
@@ -374,8 +375,14 @@ def main() -> None:
     parser.add_argument(
         "--input-dir",
         type=Path,
-        default=Path(__file__).resolve().parent,
-        help="Directory containing the sprite sheet PNGs (default: script directory).",
+        default=Path(__file__).resolve().parent.parent,
+        help="Repo root; default outputs go to <input-dir>/cards and <input-dir>/data/cards.json (default: repo root).",
+    )
+    parser.add_argument(
+        "--sheets-dir",
+        type=Path,
+        default=None,
+        help="Directory containing the sprite sheet PNGs (default: <input-dir>/sources/gba-sheets).",
     )
     parser.add_argument(
         "--output-dir",
@@ -416,11 +423,12 @@ def main() -> None:
         raise ValueError("--scale must be >= 1")
 
     base_dir = args.input_dir.resolve()
+    sheets_dir = (args.sheets_dir or (base_dir / "sources" / "gba-sheets")).resolve()
     output_dir = (args.output_dir or (base_dir / "cards")).resolve()
     json_path = (args.json_out or (base_dir / "data" / "cards.json")).resolve()
 
     if not args.json_only:
-        slice_sprite_sheets(base_dir=base_dir, output_dir=output_dir, scale=args.scale)
+        slice_sprite_sheets(base_dir=base_dir, output_dir=output_dir, scale=args.scale, sheets_dir=sheets_dir)
 
     if not args.slice_only:
         build_cards_json(
