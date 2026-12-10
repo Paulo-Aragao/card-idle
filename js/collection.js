@@ -12,7 +12,7 @@ import { maxCopies, deckBlock, assignDeckStars, isSpellId, starMultiplier, starC
 import { GEAR_RULES, gearBonus, affinityLabel } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, fieldBonus, fieldPurity, purityMult, levelMult, affixLabel, tierInfo } from "./fieldsData.js";
 import { rarityIcon } from "./cardFrame.js";
-import { FOIL_TYPES, FOIL_BY_ID, makeBase, FoilLoop, FoilView, W as FOIL_W, H as FOIL_H } from "./foil.js";
+import { FOIL_BY_ID, makeBase, FoilLoop, FoilView, W as FOIL_W, H as FOIL_H } from "./foil.js";
 import { escapeHtml, formatNum, settle, enableLongPress } from "./fx.js";
 
 const gsap = () => window.gsap || null;
@@ -192,43 +192,13 @@ export class CollectionView {
       const act = e.target.closest("[data-act]");
       if (act) this.inspectAction(act.dataset.act, act);
     });
-    const fr = this.$("inspect-frame");
-    fr.addEventListener("mousemove", (e) => {
-      if (!this.foilOpts) return;
-      const r = fr.getBoundingClientRect();
-      this.foilOpts.tilt = [((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2];
-    });
-    fr.addEventListener("mouseleave", () => this.foilOpts && (this.foilOpts.tilt = null));
-    this.$("inspect-foil").addEventListener("click", (e) => {
-      const fb = e.target.closest("[data-foil-frame]");
-      if (fb) {
-        this.foilFrame = this.foilFrame === false;
-        if (this.foilOpts) this.foilOpts.frameSparks = this.foilFrame;
-        this.renderFoilAdmin();
-        return;
-      }
-      const b = e.target.closest("[data-foil]");
-      if (b) this.setInspectFoil(b.dataset.foil || null);
-    });
   }
 
-  // ---- ADMIN/TESTE: foil no Inspetor (só visual; não altera save nem coleção) ----
-  renderFoilAdmin() {
-    const cur = this.foilTestId || "";
-    const btn = (id, label, title = "") => `<button class="btn small${id === cur ? " primary" : ""}" data-foil="${id}" title="${escapeHtml(title)}">${label}</button>`;
-    this.$("inspect-foil").innerHTML = `<h4>🧪 Foil (teste admin)</h4><div class="foil-btns"><button class="btn small${this.foilFrame !== false ? " primary" : ""}" data-foil-frame="1" title="Centelhas na moldura (ligado por padrão)">✨ Moldura</button>${btn("", "Nenhum")}${FOIL_TYPES.map((f) => btn(f.id, f.nome.split(" · ")[0].split(" (")[0], f.desc)).join("")}</div>`;
-  }
-
-  setInspectFoil(id) {
-    this.foilTestId = id && FOIL_BY_ID[id] ? id : null;
-    this.renderFoilAdmin();
-    this.applyInspectFoil();
-  }
-
+  // ---- Foil animado no Inspetor (só visual; o jogo tem um único foil: o Holo) ----
   applyInspectFoil() {
     const cv = this.$("inspect-foil-cv");
     const c = this.inspecting;
-    const effId = () => this.foilTestId || (this.inspectFoil ? FOIL.type : null);
+    const effId = () => (this.inspectFoil ? FOIL.type : null);
     const type = effId() ? FOIL_BY_ID[effId()] : null;
     if (!c || !type || this.$("inspect-img").classList.contains("silhouette")) {
       cv.hidden = true;
@@ -242,7 +212,7 @@ export class CollectionView {
     const show = (base) => {
       if (this.inspecting !== c || effId() !== type.id) return;
       const reduced = document.body.classList.contains("motion-reduced");
-      this.foilOpts = { intensity: 1, speed: 1, scope: "art", animate: !reduced, levels: 12, tilt: null, frameSparks: this.foilFrame !== false };
+      this.foilOpts = { intensity: 1, speed: 1, scope: "art", animate: !reduced, frameSparks: true };
       this.foilView.set(base, type, this.foilOpts);
       cv.hidden = false;
       this.$("inspect-img").style.visibility = "hidden";
@@ -870,7 +840,6 @@ export class CollectionView {
         ? this.fieldStatsHtml(c)
         : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
     this.renderInspectActions();
-    this.renderFoilAdmin();
     this.applyInspectFoil();
 
     this.app.modals.open(this.modal, { onClose: () => (this.inspecting = null) });

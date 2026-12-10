@@ -180,13 +180,6 @@ let cards = [];
   $("spd").oninput = (e) => (opts.speed = Number(e.target.value));
   $("scope").onchange = (e) => (opts.scope = e.target.value);
   $("fs").onchange = (e) => (opts.frameSparks = e.target.checked);
-  $("post").onchange = (e) => (opts.levels = e.target.checked ? 12 : 0);
-  const bigCv = $("big1");
-  bigCv.onmousemove = (e) => {
-    const r = bigCv.getBoundingClientRect();
-    opts.tilt = [((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2];
-  };
-  bigCv.onmouseleave = () => (opts.tilt = null);
   $("anim").onchange = (e) => (opts.animate = e.target.checked);
   $("stars").onchange = (e) => {
     state.stars = Number(e.target.value);

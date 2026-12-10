@@ -2485,9 +2485,6 @@ body.motion-reduced .car-track { transition: none; }
 /* Foil de teste no Inspetor (admin) */
 .inspect-foil-cv { position: absolute; left: 3px; top: 3px; width: var(--pp-w4); height: var(--pp-h4); image-rendering: pixelated; pointer-events: none; }
 .inspect-foil-cv[hidden] { display: none; }
-.inspect-foil { margin-top: 12px; padding: 8px; border: 1px dashed var(--wood-500, #5a4023); }
-.inspect-foil h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink-2, #c8b48a); }
-.foil-btns { display: flex; flex-wrap: wrap; gap: 4px; }
 
 /* Foil de verdade (cosmético) */
 .tile-foil, .foil-tag { position: absolute; font-size: 9px; letter-spacing: .04em; color: #1a0f05; background: linear-gradient(90deg, #8cf0c0, #9ab8ff, #f0a0ff, #ffe9a0); padding: 0 4px; }
