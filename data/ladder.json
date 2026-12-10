@@ -1,60 +1,1497 @@
 {
-"maxLevel": 5,
-"levelGap": 2.4,
-"moods": {"neutral": 0, "happy": 1, "angry": 2, "surprised": 3, "worried": 4, "ashamed": 5},
-"levelFirstClear": {"1": {"dpMult": 0, "fragments": 0}, "2": {"dpMult": 1, "fragments": 0}, "3": {"dpMult": 2, "fragments": 1}, "4": {"dpMult": 3, "fragments": 2}, "5": {"dpMult": 5, "fragments": 3}},
-"removedDuelists": {"jaden-yuki": 10.5, "alexis-rhodes": 11, "jessie-anderson": 12, "aster-phoenix": 13.5, "akiza-izinski": 14, "shay-obsidian": 15, "vagabond": 16.5},
-"curve": [
-  {"minP": 450, "maxP": 1100, "reward": 45},
-  {"minP": 850, "maxP": 1550, "reward": 65},
-  {"minP": 1200, "maxP": 2100, "reward": 85},
-  {"minP": 1500, "maxP": 2500, "reward": 110},
-  {"minP": 1600, "maxP": 2850, "reward": 130},
-  {"minP": 1900, "maxP": 3150, "reward": 160},
-  {"minP": 2200, "maxP": 3500, "reward": 195},
-  {"minP": 2500, "maxP": 3850, "reward": 235},
-  {"minP": 2800, "maxP": 4200, "reward": 280},
-  {"minP": 3100, "maxP": 4700, "reward": 340},
-  {"minP": 3500, "maxP": 5600, "reward": 420},
-  {"minP": 3800, "maxP": 6200, "reward": 520},
-  {"minP": 4200, "maxP": 9999, "reward": 650}
-],
-"bonusCurve": [[1, 0], [1.5, 130], [3, 240], [4.1, 330], [5.3, 480], [6.5, 620], [7.7, 720], [8.8, 1090], [10, 1140], [11.2, 1240], [12.3, 1300], [13.6, 1710], [14.7, 2110], [16, 2590], [17.1, 2840], [18.4, 2900], [19.5, 3110], [20.8, 3290], [21.9, 3430], [23.2, 3510], [24.4, 3920], [25.6, 4180], [42.6, 7300]],
-"challengeTune": {"mokuba-kaiba:1": 100, "mokuba-kaiba:2": -100, "weevil-underwood:1": -100, "joey-wheeler:2": -250, "para:1": 350, "bonz:2": 150, "mako-tsunami:1": -100, "weevil-underwood:2": 200, "solomon-muto:1": 200, "tea-gardner:3": 100, "mai-valentine:1": 100, "rex-raptor:2": 300, "umbra:1": 200, "para:2": 100, "espa-roba:1": -450, "bakura:1": 900, "weevil-underwood:3": -100, "solomon-muto:2": -250, "bandit-keith:1": -100, "tea-gardner:4": -100, "yugi-muto:3": -200, "mai-valentine:2": -100, "rex-raptor:3": 100, "umbra:2": -150, "joey-wheeler:4": -350, "para:3": -100, "mokuba-kaiba:5": -150, "mako-tsunami:3": -100, "bakura:2": 900, "seto-kaiba:1": -200, "solomon-muto:3": -350, "bandit-keith:2": -100, "odion:1": 350, "tea-gardner:5": -200, "mai-valentine:3": -150, "rex-raptor:4": -200, "maximillion-pegasus:2": -300, "ishizu-ishtar:1": 200, "joey-wheeler:5": -250, "para:4": -750, "espa-roba:3": -250, "marik-ishtar:1": -150, "bakura:3": 900, "seto-kaiba:2": -650, "weevil-underwood:5": 150, "solomon-muto:4": -150, "bandit-keith:3": -450, "odion:2": 550, "yugi-muto:5": 200, "arkana:3": 350, "yami-yugi:2": 150, "yami-bakura:1": 900, "rex-raptor:5": 100, "umbra:4": 900, "maximillion-pegasus:3": 350, "ishizu-ishtar:2": -200, "para:5": -450, "espa-roba:4": -900, "marik-ishtar:2": -450, "yami-marik:1": 250, "mako-tsunami:5": -200, "bakura:4": 700, "seto-kaiba:3": 300, "solomon-muto:5": 200, "bandit-keith:4": 100, "odion:3": 200, "mai-valentine:5": -450, "arkana:4": 650, "yami-bakura:2": 550, "umbra:5": 100, "ishizu-ishtar:3": -150, "espa-roba:5": 250, "marik-ishtar:3": -350, "yami-marik:2": 600, "bakura:5": 100, "seto-kaiba:4": -650, "bandit-keith:5": 400, "odion:4": 250, "arkana:5": -100, "yami-yugi:4": 150, "yami-bakura:3": 200, "maximillion-pegasus:5": -200, "ishizu-ishtar:4": 300, "yami-marik:3": 300, "seto-kaiba:5": -350, "yami-yugi:5": 350, "yami-bakura:4": 800, "ishizu-ishtar:5": -800, "marik-ishtar:5": -400, "yami-marik:4": 550, "yami-bakura:5": 300},
-"duelists": [
-  {"slug": "mokuba-kaiba", "name": "Mokuba Kaiba", "title": "Irmão do presidente", "color": "#5aa0d8", "rank": 1, "theme": {"types": ["Beast", "Machine"], "el": null}, "aces": {"5": ["001"]}},
-  {"slug": "tea-gardner", "name": "Téa Gardner", "title": "Amiga fiel", "color": "#f08fb6", "rank": 2, "theme": {"types": ["Fairy", "Spellcaster"], "el": null}, "aces": {"4": ["090"], "5": ["002"]}},
-  {"slug": "joey-wheeler", "name": "Joey Wheeler", "title": "Duelista da sorte", "color": "#e7a33c", "rank": 3, "theme": {"types": ["Warrior", "Beast-Warrior", "Dragon"], "el": "Fire"}, "aces": {"2": ["015"], "3": ["806"], "4": ["082"], "5": ["742"]}},
-  {"slug": "weevil-underwood", "name": "Weevil Underwood", "title": "Campeão regional", "color": "#7fbf4a", "rank": 4, "theme": {"types": ["Insect", "Plant"], "el": "Earth"}, "field": "330", "aces": {"3": ["762"], "4": ["057"], "5": ["067"]}},
-  {"slug": "rex-raptor", "name": "Rex Raptor", "title": "Domador de dinos", "color": "#a8743c", "rank": 5, "theme": {"types": ["Dinosaur", "Dragon"], "el": "Earth"}, "field": "331", "aces": {"2": ["032"], "3": ["079"], "4": ["509"], "5": ["706"]}},
-  {"slug": "mako-tsunami", "name": "Mako Tsunami", "title": "Lobo do mar", "color": "#3f9fe0", "rank": 6, "theme": {"types": ["Fish", "Aqua", "Sea Serpent"], "el": "Water"}, "field": "334", "aces": {"3": ["565"], "4": ["718"], "5": ["710"]}},
-  {"slug": "mai-valentine", "name": "Mai Valentine", "title": "Rainha das harpias", "color": "#c86bd8", "rank": 7, "theme": {"types": ["Winged Beast"], "el": "Wind"}, "field": "332", "aces": {"2": ["062"], "3": ["063"], "4": ["875"], "5": ["386"]}},
-  {"slug": "espa-roba", "name": "Espa Roba", "title": "Vidente", "color": "#e0d04a", "rank": 8, "theme": {"types": ["Machine", "Thunder"], "el": "Thunder"}, "aces": {"3": ["754"], "4": ["752"], "5": ["613"]}},
-  {"slug": "bandit-keith", "name": "Bandit Keith", "title": "Trapaceiro", "color": "#d0473f", "rank": 9, "theme": {"types": ["Machine", "Fiend"], "el": "Fire"}, "aces": {"3": ["390"], "4": ["743"], "5": ["392"]}},
-  {"slug": "maximillion-pegasus", "name": "Maximillion Pegasus", "title": "Criador do jogo", "color": "#e8c25a", "rank": 10, "theme": {"types": ["Spellcaster", "Fairy", "Fiend"], "el": null}, "field": "335", "aces": {"2": ["729"], "3": ["727"], "4": ["767"]}, "relics": ["eye"]},
-  {"slug": "seto-kaiba", "name": "Seto Kaiba", "title": "Mestre dos dragões", "color": "#7fd0ff", "rank": 11, "theme": {"types": ["Dragon", "Machine"], "el": "Thunder"}, "field": "332", "aces": {"2": ["001"], "3": ["001"], "4": ["887"], "5": ["380"]}, "relics": ["scale"]},
-  {"slug": "yami-yugi", "name": "Yami Yugi", "title": "Rei dos jogos", "color": "#b06cf0", "rank": 12, "theme": {"types": ["Spellcaster", "Warrior", "Fiend"], "el": null}, "field": "333", "aces": {"2": ["760"], "3": ["811"], "4": ["721"], "5": ["364"]}, "relics": ["puzzle"]},
-  {"slug": "marik-ishtar", "name": "Marik Ishtar", "title": "Mestre das sombras", "color": "#f0a03c", "rank": 13, "theme": {"types": ["Fiend", "Pyro", "Dragon"], "el": "Fire"}, "field": "335", "aces": {"2": ["810"], "3": ["830"], "4": ["867"], "5": ["834"]}, "relics": ["rod"]},
-  {"slug": "tristan-taylor", "name": "Tristan Taylor", "title": "Punho de ferro", "color": "#6f8fb0", "rank": 1.5, "secret": true, "theme": {"types": ["Machine", "Warrior"], "el": "Earth"}, "aces": {"1": ["421"], "2": ["557"], "3": ["754"], "4": ["735"], "5": ["806"]}, "unlock": {"kind": "beat", "key": "tea-gardner:1"}},
-  {"slug": "serenity-wheeler", "name": "Serenity Wheeler", "title": "Irmã de Joey", "color": "#f0b878", "rank": 2.5, "secret": true, "theme": {"types": ["Fairy", "Aqua"], "el": "Water"}, "field": "334", "aces": {"1": ["266"], "2": ["208"], "3": ["625"], "4": ["824"], "5": ["002"]}, "unlock": {"kind": "beat", "key": "joey-wheeler:1"}},
-  {"slug": "bonz", "name": "Bonz", "title": "Guardião do cemitério", "color": "#9a8fb0", "rank": 3.5, "secret": true, "theme": {"types": ["Zombie"], "el": "Dark"}, "field": "331", "aces": {"2": ["036"], "3": ["368"], "4": ["099"], "5": ["564"]}, "unlock": {"kind": "stat", "path": "stats.kills", "target": 150}},
-  {"slug": "yugi-muto", "name": "Yugi Muto", "title": "O garoto do Enigma", "color": "#c9a0ff", "rank": 4.5, "secret": true, "theme": {"types": ["Warrior", "Beast-Warrior", "Spellcaster"], "el": null}, "aces": {"1": ["041", "058"], "2": ["038"], "3": ["022"], "4": ["035"], "5": ["811"]}, "unlock": {"kind": "stat", "path": "stats.packsOpened", "target": 10}},
-  {"slug": "para", "name": "Para", "title": "Irmão Paradox", "color": "#8fd0a0", "rank": 5.5, "secret": true, "theme": {"types": ["Rock", "Thunder", "Warrior"], "el": "Earth"}, "field": "331", "aces": {"1": ["366"], "2": ["371"], "3": ["372"], "4": ["373"], "5": ["374"]}, "unlock": {"kind": "beat", "key": "joey-wheeler:2"}},
-  {"slug": "solomon-muto", "name": "Solomon Muto", "title": "Avô de Yugi", "color": "#c8a060", "rank": 6.5, "secret": true, "theme": {"types": ["Spellcaster", "Beast", "Warrior"], "el": null}, "aces": {"1": ["021"], "2": ["016"], "3": ["041"], "4": ["035"], "5": ["001"]}, "unlock": {"kind": "dex", "target": 150}},
-  {"slug": "umbra", "name": "Umbra", "title": "Duelista mascarado", "color": "#7a6aa8", "rank": 7.5, "secret": true, "theme": {"types": ["Fiend"], "el": "Dark"}, "field": "335", "aces": {"1": ["220"], "3": ["854"], "5": ["882"]}, "unlock": {"kind": "stat", "path": "bestStreak", "target": 10}},
-  {"slug": "bakura", "name": "Bakura", "title": "Garoto do Anel", "color": "#a8c0d8", "rank": 8.5, "secret": true, "theme": {"types": ["Fiend", "Zombie"], "el": "Dark"}, "field": "335", "aces": {"2": ["804"], "3": ["501"], "4": ["583"], "5": ["812"]}, "relics": ["ring"], "unlock": {"kind": "stat", "path": "totalWins", "target": 100}},
-  {"slug": "arkana", "name": "Arkana", "title": "Mágico das trevas", "color": "#9050c8", "rank": 9.5, "secret": true, "theme": {"types": ["Spellcaster"], "el": "Dark"}, "field": "335", "aces": {"1": ["035"], "3": ["865"], "4": ["760"], "5": ["721"]}, "unlock": {"kind": "cards", "ids": ["035", "865"], "count": 1, "label": "Tenha um Mago Negro"}},
-  {"slug": "duke-devlin", "name": "Duke Devlin", "title": "Mestre dos dados", "color": "#b04060", "rank": 6.75, "secret": true, "theme": {"types": ["Fiend", "Warrior"], "el": "Dark"}, "field": "335", "aces": {"1": ["102"], "2": ["423"], "3": ["375"], "4": ["778"], "5": ["360"]}, "unlock": {"kind": "beat", "key": "mai-valentine:1"}},
-  {"slug": "rebecca-hawkins", "name": "Rebecca Hawkins", "title": "Prodígio americana", "color": "#ff9ec8", "rank": 9.75, "secret": true, "theme": {"types": ["Fairy", "Spellcaster"], "el": "Light"}, "aces": {"1": ["608"], "2": ["612"], "3": ["170"], "4": ["001"], "5": ["001"]}, "unlock": {"kind": "secrets", "target": 5}},
-  {"slug": "rare-hunter", "name": "Rare Hunter", "title": "Caçador de raras", "color": "#8a6ab0", "rank": 10.5, "secret": true, "theme": {"types": ["Spellcaster"], "el": "Dark"}, "field": "335", "aces": {"1": ["017", "018", "019", "020", "021"], "3": ["551"], "4": ["888"], "5": ["888"]}, "unlock": {"kind": "cards", "ids": ["017", "018", "019", "020", "021"], "count": 1, "label": "Tenha uma peça de Exodia"}},
-  {"slug": "odion", "name": "Odion", "title": "Servo leal", "color": "#b08a50", "rank": 11.5, "secret": true, "theme": {"types": ["Reptile", "Fairy", "Rock"], "el": "Earth"}, "spells": 2, "traps": 6, "aces": {"1": ["860"], "3": ["874"], "5": ["874"]}, "unlock": {"kind": "beat", "key": "seto-kaiba:1"}},
-  {"slug": "ishizu-ishtar", "name": "Ishizu Ishtar", "title": "Guardiã do Colar", "color": "#e0d0a0", "rank": 12.5, "secret": true, "theme": {"types": ["Fairy", "Spellcaster"], "el": "Light"}, "aces": {"1": ["002"], "2": ["824"], "4": ["090"], "5": ["582"]}, "relics": ["necklace"], "unlock": {"kind": "beat", "key": "marik-ishtar:1"}},
-  {"slug": "noah-kaiba", "name": "Noah Kaiba", "title": "Herdeiro virtual", "color": "#5ad0c0", "rank": 13.5, "secret": true, "theme": {"types": ["Fairy", "Winged Beast"], "el": "Light"}, "aces": {"1": ["111"], "2": ["117"], "3": ["170"], "4": ["358"], "5": ["358"]}, "unlock": {"kind": "beat", "key": "seto-kaiba:2"}},
-  {"slug": "valon", "name": "Valon", "title": "Cavaleiro de armadura", "color": "#d06a30", "rank": 14, "secret": true, "theme": {"types": ["Machine", "Warrior"], "el": "Fire"}, "aces": {"1": ["415"], "2": ["407"], "3": ["799"], "4": ["388"], "5": ["884"]}, "unlock": {"kind": "beat", "key": "mai-valentine:3"}},
-  {"slug": "yami-bakura", "name": "Yami Bakura", "title": "Espírito do Anel", "color": "#6a5a8a", "rank": 14.5, "secret": true, "theme": {"types": ["Fiend", "Zombie"], "el": "Dark"}, "field": "335", "aces": {"1": ["812"], "3": ["583"], "4": ["882"], "5": ["360"]}, "relics": ["ring"], "unlock": {"kind": "beat", "key": "bakura:2"}},
-  {"slug": "alister", "name": "Alister", "title": "Piloto da fortaleza", "color": "#d04a3a", "rank": 15, "secret": true, "theme": {"types": ["Machine"], "el": "Wind"}, "aces": {"1": ["849"], "2": ["513"], "3": ["723"], "4": ["370"], "5": ["743"]}, "relics": ["key"], "unlock": {"kind": "beat", "key": "seto-kaiba:3"}},
-  {"slug": "yami-marik", "name": "Yami Marik", "title": "Lado sombrio de Marik", "color": "#c04060", "rank": 15.5, "secret": true, "theme": {"types": ["Fiend", "Plant", "Aqua"], "el": "Dark"}, "field": "335", "aces": {"1": ["810", "830"], "2": ["867", "868"], "4": ["834"], "5": ["834"]}, "relics": ["rod"], "unlock": {"kind": "level_all", "level": 2}},
-  {"slug": "rafael", "name": "Rafael", "title": "Guardião leal", "color": "#c0a070", "rank": 16, "secret": true, "theme": {"types": ["Warrior", "Fairy"], "el": "Light"}, "field": "333", "aces": {"1": ["765"], "2": ["704"], "3": ["362"], "4": ["374"], "5": ["716"]}, "relics": ["scale"], "unlock": {"kind": "beat", "key": "yami-yugi:2"}},
-  {"slug": "dartz", "name": "Dartz", "title": "Rei de Atlântida", "color": "#3ad0a0", "rank": 16.5, "secret": true, "theme": {"types": ["Sea Serpent", "Fish", "Dragon"], "el": "Dark"}, "field": "334", "aces": {"1": ["443"], "2": ["073"], "3": ["718"], "4": ["713"], "5": ["217"]}, "relics": ["eye"], "unlock": {"kind": "level_all", "level": 3}}
-]
+  "maxLevel": 5,
+  "levelGap": 2.4,
+  "moods": {
+    "neutral": 0,
+    "happy": 1,
+    "angry": 2,
+    "surprised": 3,
+    "worried": 4,
+    "ashamed": 5
+  },
+  "levelFirstClear": {
+    "1": {
+      "dpMult": 0,
+      "fragments": 0
+    },
+    "2": {
+      "dpMult": 1,
+      "fragments": 0
+    },
+    "3": {
+      "dpMult": 2,
+      "fragments": 1
+    },
+    "4": {
+      "dpMult": 3,
+      "fragments": 2
+    },
+    "5": {
+      "dpMult": 5,
+      "fragments": 3
+    }
+  },
+  "removedDuelists": {
+    "jaden-yuki": 10.5,
+    "alexis-rhodes": 11,
+    "jessie-anderson": 12,
+    "aster-phoenix": 13.5,
+    "akiza-izinski": 14,
+    "shay-obsidian": 15,
+    "vagabond": 16.5
+  },
+  "curve": [
+    {
+      "minP": 450,
+      "maxP": 1100,
+      "reward": 45
+    },
+    {
+      "minP": 850,
+      "maxP": 1550,
+      "reward": 65
+    },
+    {
+      "minP": 1200,
+      "maxP": 2100,
+      "reward": 85
+    },
+    {
+      "minP": 1500,
+      "maxP": 2500,
+      "reward": 110
+    },
+    {
+      "minP": 1600,
+      "maxP": 2850,
+      "reward": 130
+    },
+    {
+      "minP": 1900,
+      "maxP": 3150,
+      "reward": 160
+    },
+    {
+      "minP": 2200,
+      "maxP": 3500,
+      "reward": 195
+    },
+    {
+      "minP": 2500,
+      "maxP": 3850,
+      "reward": 235
+    },
+    {
+      "minP": 2800,
+      "maxP": 4200,
+      "reward": 280
+    },
+    {
+      "minP": 3100,
+      "maxP": 4700,
+      "reward": 340
+    },
+    {
+      "minP": 3500,
+      "maxP": 5600,
+      "reward": 420
+    },
+    {
+      "minP": 3800,
+      "maxP": 6200,
+      "reward": 520
+    },
+    {
+      "minP": 4200,
+      "maxP": 9999,
+      "reward": 650
+    }
+  ],
+  "bonusCurve": [
+    [
+      1,
+      0
+    ],
+    [
+      1.5,
+      0
+    ],
+    [
+      3,
+      10
+    ],
+    [
+      4.1,
+      190
+    ],
+    [
+      5.3,
+      440
+    ],
+    [
+      6.5,
+      640
+    ],
+    [
+      7.7,
+      720
+    ],
+    [
+      8.8,
+      1100
+    ],
+    [
+      10,
+      1160
+    ],
+    [
+      11.2,
+      1220
+    ],
+    [
+      12.3,
+      1390
+    ],
+    [
+      13.6,
+      1860
+    ],
+    [
+      14.7,
+      2310
+    ],
+    [
+      16,
+      2850
+    ],
+    [
+      17.1,
+      2900
+    ],
+    [
+      18.4,
+      2940
+    ],
+    [
+      19.5,
+      3090
+    ],
+    [
+      20.8,
+      3320
+    ],
+    [
+      21.9,
+      3360
+    ],
+    [
+      23.2,
+      3490
+    ],
+    [
+      24.4,
+      3780
+    ],
+    [
+      25.6,
+      3990
+    ],
+    [
+      42.6,
+      6540
+    ]
+  ],
+  "challengeTune": {
+    "tristan-taylor:1": 400,
+    "tea-gardner:1": -150,
+    "serenity-wheeler:1": 200,
+    "joey-wheeler:1": -150,
+    "mokuba-kaiba:2": -250,
+    "bonz:1": -250,
+    "weevil-underwood:1": -250,
+    "tea-gardner:2": -350,
+    "yugi-muto:1": 250,
+    "rex-raptor:1": 200,
+    "joey-wheeler:2": -500,
+    "para:1": 750,
+    "mokuba-kaiba:3": -300,
+    "bonz:2": -250,
+    "mako-tsunami:1": 250,
+    "tristan-taylor:3": 200,
+    "weevil-underwood:2": -100,
+    "solomon-muto:1": 750,
+    "duke-devlin:1": 900,
+    "tea-gardner:3": -100,
+    "yugi-muto:2": -300,
+    "serenity-wheeler:3": 100,
+    "rex-raptor:2": -200,
+    "umbra:1": 500,
+    "joey-wheeler:3": -650,
+    "para:2": 200,
+    "espa-roba:1": 900,
+    "mokuba-kaiba:4": 100,
+    "bonz:3": -200,
+    "mako-tsunami:2": -100,
+    "bakura:1": 900,
+    "weevil-underwood:3": -250,
+    "solomon-muto:2": -150,
+    "bandit-keith:1": 600,
+    "duke-devlin:2": 350,
+    "yugi-muto:3": -400,
+    "mai-valentine:2": -600,
+    "arkana:1": 800,
+    "rebecca-hawkins:1": 900,
+    "rex-raptor:3": -250,
+    "umbra:2": 100,
+    "maximillion-pegasus:1": 900,
+    "joey-wheeler:4": -900,
+    "para:3": -250,
+    "espa-roba:2": 650,
+    "rare-hunter:1": 900,
+    "mokuba-kaiba:5": 450,
+    "bonz:4": -150,
+    "mako-tsunami:3": -100,
+    "bakura:2": 900,
+    "seto-kaiba:1": 850,
+    "tristan-taylor:5": 100,
+    "solomon-muto:3": -150,
+    "bandit-keith:2": 550,
+    "odion:1": 900,
+    "duke-devlin:3": 600,
+    "tea-gardner:5": 450,
+    "mai-valentine:3": -450,
+    "arkana:2": 550,
+    "yami-yugi:1": 900,
+    "serenity-wheeler:5": 100,
+    "rebecca-hawkins:2": 850,
+    "rex-raptor:4": -100,
+    "umbra:3": -250,
+    "maximillion-pegasus:2": 900,
+    "ishizu-ishtar:1": 900,
+    "joey-wheeler:5": -350,
+    "para:4": -300,
+    "espa-roba:3": 900,
+    "rare-hunter:2": 900,
+    "marik-ishtar:1": 900,
+    "bonz:5": 700,
+    "mako-tsunami:4": 100,
+    "bakura:3": 900,
+    "seto-kaiba:2": 650,
+    "noah-kaiba:1": 900,
+    "weevil-underwood:5": -100,
+    "solomon-muto:4": 300,
+    "bandit-keith:3": 600,
+    "odion:2": 900,
+    "duke-devlin:4": 850,
+    "valon:1": 900,
+    "mai-valentine:4": -500,
+    "arkana:3": 900,
+    "yami-yugi:2": 900,
+    "yami-bakura:1": 900,
+    "rebecca-hawkins:3": 900,
+    "rex-raptor:5": 150,
+    "umbra:4": -250,
+    "maximillion-pegasus:3": 450,
+    "ishizu-ishtar:2": 900,
+    "alister:1": 900,
+    "para:5": -800,
+    "espa-roba:4": 300,
+    "rare-hunter:3": 450,
+    "marik-ishtar:2": 900,
+    "yami-marik:1": 900,
+    "mako-tsunami:5": -450,
+    "noah-kaiba:2": 900,
+    "rafael:1": 900,
+    "solomon-muto:5": -650,
+    "odion:3": 400,
+    "duke-devlin:5": 250,
+    "valon:2": 900,
+    "dartz:1": 900,
+    "mai-valentine:5": -850,
+    "yami-bakura:2": 900,
+    "rebecca-hawkins:4": 600,
+    "umbra:5": -700,
+    "maximillion-pegasus:4": 150,
+    "ishizu-ishtar:3": 800,
+    "alister:2": 900,
+    "espa-roba:5": 300,
+    "rare-hunter:4": 450,
+    "marik-ishtar:3": 400,
+    "yami-marik:2": 900,
+    "bakura:5": -200,
+    "seto-kaiba:4": 100,
+    "noah-kaiba:3": 900,
+    "rafael:2": 750,
+    "odion:4": 900,
+    "valon:3": 250,
+    "dartz:2": 900,
+    "yami-bakura:3": 750,
+    "rebecca-hawkins:5": 400,
+    "maximillion-pegasus:5": -200,
+    "ishizu-ishtar:4": 650,
+    "alister:3": 200,
+    "rare-hunter:5": 100,
+    "marik-ishtar:4": 500,
+    "yami-marik:3": 450,
+    "seto-kaiba:5": -900,
+    "noah-kaiba:4": 350,
+    "odion:5": 550,
+    "dartz:3": -100,
+    "yami-yugi:5": -650,
+    "yami-bakura:4": 500,
+    "ishizu-ishtar:5": -100,
+    "marik-ishtar:5": -100,
+    "yami-marik:4": 500,
+    "noah-kaiba:5": -200,
+    "rafael:4": -150,
+    "valon:5": -150,
+    "dartz:4": -450,
+    "yami-bakura:5": 150,
+    "alister:5": -350,
+    "rafael:5": -900,
+    "dartz:5": -900
+  },
+  "duelists": [
+    {
+      "slug": "mokuba-kaiba",
+      "name": "Mokuba Kaiba",
+      "title": "Irmão do presidente",
+      "color": "#5aa0d8",
+      "rank": 1,
+      "theme": {
+        "types": [
+          "Beast",
+          "Machine"
+        ],
+        "el": null
+      },
+      "aces": {
+        "5": [
+          "001"
+        ]
+      }
+    },
+    {
+      "slug": "tea-gardner",
+      "name": "Téa Gardner",
+      "title": "Amiga fiel",
+      "color": "#f08fb6",
+      "rank": 2,
+      "theme": {
+        "types": [
+          "Fairy",
+          "Spellcaster"
+        ],
+        "el": null
+      },
+      "aces": {
+        "4": [
+          "090"
+        ],
+        "5": [
+          "002"
+        ]
+      }
+    },
+    {
+      "slug": "joey-wheeler",
+      "name": "Joey Wheeler",
+      "title": "Duelista da sorte",
+      "color": "#e7a33c",
+      "rank": 3,
+      "theme": {
+        "types": [
+          "Warrior",
+          "Beast-Warrior",
+          "Dragon"
+        ],
+        "el": "Fire"
+      },
+      "aces": {
+        "2": [
+          "015"
+        ],
+        "3": [
+          "806"
+        ],
+        "4": [
+          "082"
+        ],
+        "5": [
+          "742"
+        ]
+      }
+    },
+    {
+      "slug": "weevil-underwood",
+      "name": "Weevil Underwood",
+      "title": "Campeão regional",
+      "color": "#7fbf4a",
+      "rank": 4,
+      "theme": {
+        "types": [
+          "Insect",
+          "Plant"
+        ],
+        "el": "Earth"
+      },
+      "field": "330",
+      "aces": {
+        "3": [
+          "762"
+        ],
+        "4": [
+          "057"
+        ],
+        "5": [
+          "067"
+        ]
+      }
+    },
+    {
+      "slug": "rex-raptor",
+      "name": "Rex Raptor",
+      "title": "Domador de dinos",
+      "color": "#a8743c",
+      "rank": 5,
+      "theme": {
+        "types": [
+          "Dinosaur",
+          "Dragon"
+        ],
+        "el": "Earth"
+      },
+      "field": "331",
+      "aces": {
+        "2": [
+          "032"
+        ],
+        "3": [
+          "079"
+        ],
+        "4": [
+          "509"
+        ],
+        "5": [
+          "706"
+        ]
+      }
+    },
+    {
+      "slug": "mako-tsunami",
+      "name": "Mako Tsunami",
+      "title": "Lobo do mar",
+      "color": "#3f9fe0",
+      "rank": 6,
+      "theme": {
+        "types": [
+          "Fish",
+          "Aqua",
+          "Sea Serpent"
+        ],
+        "el": "Water"
+      },
+      "field": "334",
+      "aces": {
+        "3": [
+          "565"
+        ],
+        "4": [
+          "718"
+        ],
+        "5": [
+          "710"
+        ]
+      }
+    },
+    {
+      "slug": "mai-valentine",
+      "name": "Mai Valentine",
+      "title": "Rainha das harpias",
+      "color": "#c86bd8",
+      "rank": 7,
+      "theme": {
+        "types": [
+          "Winged Beast"
+        ],
+        "el": "Wind"
+      },
+      "field": "332",
+      "aces": {
+        "2": [
+          "062"
+        ],
+        "3": [
+          "063"
+        ],
+        "4": [
+          "875"
+        ],
+        "5": [
+          "386"
+        ]
+      }
+    },
+    {
+      "slug": "espa-roba",
+      "name": "Espa Roba",
+      "title": "Vidente",
+      "color": "#e0d04a",
+      "rank": 8,
+      "theme": {
+        "types": [
+          "Machine",
+          "Thunder"
+        ],
+        "el": "Thunder"
+      },
+      "aces": {
+        "3": [
+          "754"
+        ],
+        "4": [
+          "752"
+        ],
+        "5": [
+          "613"
+        ]
+      }
+    },
+    {
+      "slug": "bandit-keith",
+      "name": "Bandit Keith",
+      "title": "Trapaceiro",
+      "color": "#d0473f",
+      "rank": 9,
+      "theme": {
+        "types": [
+          "Machine",
+          "Fiend"
+        ],
+        "el": "Fire"
+      },
+      "aces": {
+        "3": [
+          "390"
+        ],
+        "4": [
+          "743"
+        ],
+        "5": [
+          "392"
+        ]
+      }
+    },
+    {
+      "slug": "maximillion-pegasus",
+      "name": "Maximillion Pegasus",
+      "title": "Criador do jogo",
+      "color": "#e8c25a",
+      "rank": 10,
+      "theme": {
+        "types": [
+          "Spellcaster",
+          "Fairy",
+          "Fiend"
+        ],
+        "el": null
+      },
+      "field": "335",
+      "aces": {
+        "2": [
+          "729"
+        ],
+        "3": [
+          "727"
+        ],
+        "4": [
+          "767"
+        ]
+      },
+      "relics": [
+        "eye"
+      ]
+    },
+    {
+      "slug": "seto-kaiba",
+      "name": "Seto Kaiba",
+      "title": "Mestre dos dragões",
+      "color": "#7fd0ff",
+      "rank": 11,
+      "theme": {
+        "types": [
+          "Dragon",
+          "Machine"
+        ],
+        "el": "Thunder"
+      },
+      "field": "332",
+      "aces": {
+        "2": [
+          "001"
+        ],
+        "3": [
+          "001"
+        ],
+        "4": [
+          "887"
+        ],
+        "5": [
+          "380"
+        ]
+      },
+      "relics": [
+        "scale"
+      ]
+    },
+    {
+      "slug": "yami-yugi",
+      "name": "Yami Yugi",
+      "title": "Rei dos jogos",
+      "color": "#b06cf0",
+      "rank": 12,
+      "theme": {
+        "types": [
+          "Spellcaster",
+          "Warrior",
+          "Fiend"
+        ],
+        "el": null
+      },
+      "field": "333",
+      "aces": {
+        "2": [
+          "760"
+        ],
+        "3": [
+          "811"
+        ],
+        "4": [
+          "721"
+        ],
+        "5": [
+          "364"
+        ]
+      },
+      "relics": [
+        "puzzle"
+      ]
+    },
+    {
+      "slug": "marik-ishtar",
+      "name": "Marik Ishtar",
+      "title": "Mestre das sombras",
+      "color": "#f0a03c",
+      "rank": 13,
+      "theme": {
+        "types": [
+          "Fiend",
+          "Pyro",
+          "Dragon"
+        ],
+        "el": "Fire"
+      },
+      "field": "335",
+      "aces": {
+        "2": [
+          "810"
+        ],
+        "3": [
+          "830"
+        ],
+        "4": [
+          "867"
+        ],
+        "5": [
+          "834"
+        ]
+      },
+      "relics": [
+        "rod"
+      ]
+    },
+    {
+      "slug": "tristan-taylor",
+      "name": "Tristan Taylor",
+      "title": "Punho de ferro",
+      "color": "#6f8fb0",
+      "rank": 1.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Machine",
+          "Warrior"
+        ],
+        "el": "Earth"
+      },
+      "aces": {
+        "1": [
+          "421"
+        ],
+        "2": [
+          "557"
+        ],
+        "3": [
+          "754"
+        ],
+        "4": [
+          "735"
+        ],
+        "5": [
+          "806"
+        ]
+      },
+      "unlock": {
+        "kind": "beat",
+        "key": "tea-gardner:1"
+      }
+    },
+    {
+      "slug": "serenity-wheeler",
+      "name": "Serenity Wheeler",
+      "title": "Irmã de Joey",
+      "color": "#f0b878",
+      "rank": 2.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fairy",
+          "Aqua"
+        ],
+        "el": "Water"
+      },
+      "field": "334",
+      "aces": {
+        "1": [
+          "266"
+        ],
+        "2": [
+          "208"
+        ],
+        "3": [
+          "625"
+        ],
+        "4": [
+          "824"
+        ],
+        "5": [
+          "002"
+        ]
+      },
+      "unlock": {
+        "kind": "beat",
+        "key": "joey-wheeler:1"
+      }
+    },
+    {
+      "slug": "bonz",
+      "name": "Bonz",
+      "title": "Guardião do cemitério",
+      "color": "#9a8fb0",
+      "rank": 3.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Zombie"
+        ],
+        "el": "Dark"
+      },
+      "field": "331",
+      "aces": {
+        "2": [
+          "036"
+        ],
+        "3": [
+          "368"
+        ],
+        "4": [
+          "099"
+        ],
+        "5": [
+          "564"
+        ]
+      },
+      "unlock": {
+        "kind": "stat",
+        "path": "stats.kills",
+        "target": 150
+      }
+    },
+    {
+      "slug": "yugi-muto",
+      "name": "Yugi Muto",
+      "title": "O garoto do Enigma",
+      "color": "#c9a0ff",
+      "rank": 4.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Warrior",
+          "Beast-Warrior",
+          "Spellcaster"
+        ],
+        "el": null
+      },
+      "aces": {
+        "1": [
+          "041",
+          "058"
+        ],
+        "2": [
+          "038"
+        ],
+        "3": [
+          "022"
+        ],
+        "4": [
+          "035"
+        ],
+        "5": [
+          "811"
+        ]
+      },
+      "unlock": {
+        "kind": "stat",
+        "path": "stats.packsOpened",
+        "target": 10
+      }
+    },
+    {
+      "slug": "para",
+      "name": "Para",
+      "title": "Irmão Paradox",
+      "color": "#8fd0a0",
+      "rank": 5.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Rock",
+          "Thunder",
+          "Warrior"
+        ],
+        "el": "Earth"
+      },
+      "field": "331",
+      "aces": {
+        "1": [
+          "366"
+        ],
+        "2": [
+          "371"
+        ],
+        "3": [
+          "372"
+        ],
+        "4": [
+          "373"
+        ],
+        "5": [
+          "374"
+        ]
+      },
+      "unlock": {
+        "kind": "beat",
+        "key": "joey-wheeler:2"
+      }
+    },
+    {
+      "slug": "solomon-muto",
+      "name": "Solomon Muto",
+      "title": "Avô de Yugi",
+      "color": "#c8a060",
+      "rank": 6.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Spellcaster",
+          "Beast",
+          "Warrior"
+        ],
+        "el": null
+      },
+      "aces": {
+        "1": [
+          "021"
+        ],
+        "2": [
+          "016"
+        ],
+        "3": [
+          "041"
+        ],
+        "4": [
+          "035"
+        ],
+        "5": [
+          "001"
+        ]
+      },
+      "unlock": {
+        "kind": "dex",
+        "target": 150
+      }
+    },
+    {
+      "slug": "umbra",
+      "name": "Umbra",
+      "title": "Duelista mascarado",
+      "color": "#7a6aa8",
+      "rank": 7.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fiend"
+        ],
+        "el": "Dark"
+      },
+      "field": "335",
+      "aces": {
+        "1": [
+          "220"
+        ],
+        "3": [
+          "854"
+        ],
+        "5": [
+          "882"
+        ]
+      },
+      "unlock": {
+        "kind": "stat",
+        "path": "bestStreak",
+        "target": 10
+      }
+    },
+    {
+      "slug": "bakura",
+      "name": "Bakura",
+      "title": "Garoto do Anel",
+      "color": "#a8c0d8",
+      "rank": 8.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fiend",
+          "Zombie"
+        ],
+        "el": "Dark"
+      },
+      "field": "335",
+      "aces": {
+        "2": [
+          "804"
+        ],
+        "3": [
+          "501"
+        ],
+        "4": [
+          "583"
+        ],
+        "5": [
+          "812"
+        ]
+      },
+      "relics": [
+        "ring"
+      ],
+      "unlock": {
+        "kind": "stat",
+        "path": "totalWins",
+        "target": 100
+      }
+    },
+    {
+      "slug": "arkana",
+      "name": "Arkana",
+      "title": "Mágico das trevas",
+      "color": "#9050c8",
+      "rank": 9.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Spellcaster"
+        ],
+        "el": "Dark"
+      },
+      "field": "335",
+      "aces": {
+        "1": [
+          "035"
+        ],
+        "3": [
+          "865"
+        ],
+        "4": [
+          "760"
+        ],
+        "5": [
+          "721"
+        ]
+      },
+      "unlock": {
+        "kind": "cards",
+        "ids": [
+          "035",
+          "865"
+        ],
+        "count": 1,
+        "label": "Tenha um Mago Negro"
+      }
+    },
+    {
+      "slug": "duke-devlin",
+      "name": "Duke Devlin",
+      "title": "Mestre dos dados",
+      "color": "#b04060",
+      "rank": 6.75,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fiend",
+          "Warrior"
+        ],
+        "el": "Dark"
+      },
+      "field": "335",
+      "aces": {
+        "1": [
+          "102"
+        ],
+        "2": [
+          "423"
+        ],
+        "3": [
+          "375"
+        ],
+        "4": [
+          "778"
+        ],
+        "5": [
+          "360"
+        ]
+      },
+      "unlock": {
+        "kind": "beat",
+        "key": "mai-valentine:1"
+      }
+    },
+    {
+      "slug": "rebecca-hawkins",
+      "name": "Rebecca Hawkins",
+      "title": "Prodígio americana",
+      "color": "#ff9ec8",
+      "rank": 9.75,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fairy",
+          "Spellcaster"
+        ],
+        "el": "Light"
+      },
+      "aces": {
+        "1": [
+          "608"
+        ],
+        "2": [
+          "612"
+        ],
+        "3": [
+          "170"
+        ],
+        "4": [
+          "001"
+        ],
+        "5": [
+          "001"
+        ]
+      },
+      "unlock": {
+        "kind": "secrets",
+        "target": 5
+      }
+    },
+    {
+      "slug": "rare-hunter",
+      "name": "Rare Hunter",
+      "title": "Caçador de raras",
+      "color": "#8a6ab0",
+      "rank": 10.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Spellcaster"
+        ],
+        "el": "Dark"
+      },
+      "field": "335",
+      "aces": {
+        "1": [
+          "017",
+          "018",
+          "019",
+          "020",
+          "021"
+        ],
+        "3": [
+          "551"
+        ],
+        "4": [
+          "888"
+        ],
+        "5": [
+          "888"
+        ]
+      },
+      "unlock": {
+        "kind": "cards",
+        "ids": [
+          "017",
+          "018",
+          "019",
+          "020",
+          "021"
+        ],
+        "count": 1,
+        "label": "Tenha uma peça de Exodia"
+      }
+    },
+    {
+      "slug": "odion",
+      "name": "Odion",
+      "title": "Servo leal",
+      "color": "#b08a50",
+      "rank": 11.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Reptile",
+          "Fairy",
+          "Rock"
+        ],
+        "el": "Earth"
+      },
+      "spells": 2,
+      "traps": 6,
+      "aces": {
+        "1": [
+          "860"
+        ],
+        "3": [
+          "874"
+        ],
+        "5": [
+          "874"
+        ]
+      },
+      "unlock": {
+        "kind": "beat",
+        "key": "seto-kaiba:1"
+      }
+    },
+    {
+      "slug": "ishizu-ishtar",
+      "name": "Ishizu Ishtar",
+      "title": "Guardiã do Colar",
+      "color": "#e0d0a0",
+      "rank": 12.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fairy",
+          "Spellcaster"
+        ],
+        "el": "Light"
+      },
+      "aces": {
+        "1": [
+          "002"
+        ],
+        "2": [
+          "824"
+        ],
+        "4": [
+          "090"
+        ],
+        "5": [
+          "582"
+        ]
+      },
+      "relics": [
+        "necklace"
+      ],
+      "unlock": {
+        "kind": "beat",
+        "key": "marik-ishtar:1"
+      }
+    },
+    {
+      "slug": "noah-kaiba",
+      "name": "Noah Kaiba",
+      "title": "Herdeiro virtual",
+      "color": "#5ad0c0",
+      "rank": 13.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fairy",
+          "Winged Beast"
+        ],
+        "el": "Light"
+      },
+      "aces": {
+        "1": [
+          "111"
+        ],
+        "2": [
+          "117"
+        ],
+        "3": [
+          "170"
+        ],
+        "4": [
+          "358"
+        ],
+        "5": [
+          "358"
+        ]
+      },
+      "unlock": {
+        "kind": "beat",
+        "key": "seto-kaiba:2"
+      }
+    },
+    {
+      "slug": "valon",
+      "name": "Valon",
+      "title": "Cavaleiro de armadura",
+      "color": "#d06a30",
+      "rank": 14,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Machine",
+          "Warrior"
+        ],
+        "el": "Fire"
+      },
+      "aces": {
+        "1": [
+          "415"
+        ],
+        "2": [
+          "407"
+        ],
+        "3": [
+          "799"
+        ],
+        "4": [
+          "388"
+        ],
+        "5": [
+          "884"
+        ]
+      },
+      "unlock": {
+        "kind": "beat",
+        "key": "mai-valentine:3"
+      }
+    },
+    {
+      "slug": "yami-bakura",
+      "name": "Yami Bakura",
+      "title": "Espírito do Anel",
+      "color": "#6a5a8a",
+      "rank": 14.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fiend",
+          "Zombie"
+        ],
+        "el": "Dark"
+      },
+      "field": "335",
+      "aces": {
+        "1": [
+          "812"
+        ],
+        "3": [
+          "583"
+        ],
+        "4": [
+          "882"
+        ],
+        "5": [
+          "360"
+        ]
+      },
+      "relics": [
+        "ring"
+      ],
+      "unlock": {
+        "kind": "beat",
+        "key": "bakura:2"
+      }
+    },
+    {
+      "slug": "alister",
+      "name": "Alister",
+      "title": "Piloto da fortaleza",
+      "color": "#d04a3a",
+      "rank": 15,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Machine"
+        ],
+        "el": "Wind"
+      },
+      "aces": {
+        "1": [
+          "849"
+        ],
+        "2": [
+          "513"
+        ],
+        "3": [
+          "723"
+        ],
+        "4": [
+          "370"
+        ],
+        "5": [
+          "743"
+        ]
+      },
+      "relics": [
+        "key"
+      ],
+      "unlock": {
+        "kind": "beat",
+        "key": "seto-kaiba:3"
+      }
+    },
+    {
+      "slug": "yami-marik",
+      "name": "Yami Marik",
+      "title": "Lado sombrio de Marik",
+      "color": "#c04060",
+      "rank": 15.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Fiend",
+          "Plant",
+          "Aqua"
+        ],
+        "el": "Dark"
+      },
+      "field": "335",
+      "aces": {
+        "1": [
+          "810",
+          "830"
+        ],
+        "2": [
+          "867",
+          "868"
+        ],
+        "4": [
+          "834"
+        ],
+        "5": [
+          "834"
+        ]
+      },
+      "relics": [
+        "rod"
+      ],
+      "unlock": {
+        "kind": "level_all",
+        "level": 2
+      }
+    },
+    {
+      "slug": "rafael",
+      "name": "Rafael",
+      "title": "Guardião leal",
+      "color": "#c0a070",
+      "rank": 16,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Warrior",
+          "Fairy"
+        ],
+        "el": "Light"
+      },
+      "field": "333",
+      "aces": {
+        "1": [
+          "765"
+        ],
+        "2": [
+          "704"
+        ],
+        "3": [
+          "362"
+        ],
+        "4": [
+          "374"
+        ],
+        "5": [
+          "716"
+        ]
+      },
+      "relics": [
+        "scale"
+      ],
+      "unlock": {
+        "kind": "beat",
+        "key": "yami-yugi:2"
+      }
+    },
+    {
+      "slug": "dartz",
+      "name": "Dartz",
+      "title": "Rei de Atlântida",
+      "color": "#3ad0a0",
+      "rank": 16.5,
+      "secret": true,
+      "theme": {
+        "types": [
+          "Sea Serpent",
+          "Fish",
+          "Dragon"
+        ],
+        "el": "Dark"
+      },
+      "field": "334",
+      "aces": {
+        "1": [
+          "443"
+        ],
+        "2": [
+          "073"
+        ],
+        "3": [
+          "718"
+        ],
+        "4": [
+          "713"
+        ],
+        "5": [
+          "217"
+        ]
+      },
+      "relics": [
+        "eye"
+      ],
+      "unlock": {
+        "kind": "level_all",
+        "level": 3
+      }
+    }
+  ]
 }
