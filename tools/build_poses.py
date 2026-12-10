@@ -1,13 +1,15 @@
 """Poses de vitoria/derrota dos duelistas (estilo Duel Links) -> ui/duelists/poses.webp + atlas.json (campo `poses`).
 
-Fonte: ui/duelists-src/DM/<Pasta>/ (copiado por `python build_duelists.py --import <DM>`; ver duelists_src.py).
-Uso: python build_poses.py   (rode build_duelists.py antes: ele gera a ordem das linhas)
+Fonte: ui/duelists-src/DM/<Pasta>/ (copiado por `python tools/build_duelists.py --import <DM>`; ver duelists_src.py).
+Uso: python tools/build_poses.py   (rode build_duelists.py antes: ele gera a ordem das linhas)
 Colunas do atlas (CELL x CELL, pes na base): 0 = vitoria, 1 = derrota, 2 = vitoria 2 (so Kaiba/Yami Yugi).
 Pose que falta no pacote: pasta alternativa do mesmo personagem; senao composto base_body + rosto
 (feliz para vitoria, envergonhado/preocupado para derrota). Todo o elenco DM tem win e lose; `poses.win2` pode ser null.
 `poseSrc` no atlas registra a origem de cada pose (arquivo | alt | composto).
 """
 import json, os
+import os as _os
+_os.chdir(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".."))  # caminhos relativos (ui/, data/...) resolvem a partir da raiz do repo
 from PIL import Image
 from duelists_src import pose_image, trim
 

@@ -1,12 +1,12 @@
 """
-Arte e cadastro das Magias de Campo novas (#935+), lidas de js/fieldsData.js.
+Arte e cadastro das Magias de Campo novas (#935+), lidas de data/fields.json.
 
 Para cada campo T(...) / E(...) desenha uma cena 22x22 em pixel art (céu em degradê + relevo da cena
 na cor do campo + o ícone 16x16 do Tipo/Atributo de ui/icons/), aplica cores de 15 bits (GBA),
-grava cards/NNN.png (folha 28x32) e cadastra/atualiza a carta em cards.json (match_method "custom").
+grava cards/NNN.png (folha 28x32) e cadastra/atualiza a carta em data/cards.json (match_method "custom").
 Arte 100% gerada aqui: nada é baixado.
 
-Uso:  python gen_field_art.py && python build_art.py
+Uso:  python tools/gen_field_art.py && python tools/build_art.py
 """
 
 import json
@@ -18,7 +18,7 @@ from PIL import Image
 
 from custom_art import gba15, write_sheet
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # raiz do repo (este script fica em tools/)
 ICONS = ROOT / "ui" / "icons"
 DEFS = json.loads((ROOT / "data" / "fields.json").read_text(encoding="utf8"))["defs"]
 # campos gerados (1 por Tipo / Atributo): vêm de data/fields.json; os clássicos do GBA já têm folha própria
@@ -143,7 +143,7 @@ def main():
         upsert_card(db["cards"], f)
     db["cards"].sort(key=lambda c: c["tsc_number"])
     db_path.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf8")
-    print(f"{len(FIELDS)} campos -> cards/NNN.png + data/cards.json. Rode `python build_art.py`.")
+    print(f"{len(FIELDS)} campos -> cards/NNN.png + data/cards.json. Rode `python tools/build_art.py`.")
 
 
 if __name__ == "__main__":

@@ -2427,8 +2427,7 @@ body.motion-reduced .car-track { transition: none; }
 .modal-box.fusionbox { max-width: 900px; width: min(96vw, 900px); }
 .fz-head { padding-right: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-bottom: 8px; }
 .fz-head h3 { margin: 0; }
-.fz-recipe { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
-.fz-recipe span { padding: 1px 7px; background: #0d0704; border: 1px solid var(--gold-dk); color: var(--gold-hi); font-size: 12px; }
+.fz-sub { margin: 0; flex: 1 1 260px; font-size: 13px; color: var(--ink-2); }
 .fz-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; min-height: 380px; }
 .fz-side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; min-height: 0; }
 .fz-side input { width: 100%; box-sizing: border-box; padding: 5px 8px; background: #0d0704; border: 2px solid var(--wood-600); color: var(--ink); font: inherit; }
@@ -2442,7 +2441,7 @@ body.motion-reduced .car-track { transition: none; }
 .fz-iname { display: grid; min-width: 0; font-size: 13px; }
 .fz-iname small { color: var(--ink-3); font-size: 11px; }
 .fz-item.on .fz-iname small { color: #ffe35a; }
-.fz-stage { display: grid; align-content: start; gap: 10px; padding: 10px 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--gold-dk); }
+.fz-stage { display: grid; align-content: start; min-height: 380px; gap: 10px; padding: 10px 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--gold-dk); }
 .fz-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--gold-hi); }
 .fz-title b { font-size: 17px; }
 .fz-inv { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
@@ -2460,7 +2459,7 @@ body.motion-reduced .car-track { transition: none; }
 .fz-cap { font-size: 14px; color: var(--ink-2); min-height: 18px; }
 .fz-slot.out .fz-bigcard { border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 211, 76, 0.5); }
 .fz-slot.out .fz-cap { color: #ffe35a; font-weight: 700; }
-.fz-slot.pop .fz-bigcard { animation: fz-pop 0.7s ease-out; }
+.fz-slot.hit .fz-bigcard { animation: fz-pop 0.7s ease-out; }
 @keyframes fz-pop { 0% { transform: scale(0.6); filter: brightness(3); } 55% { transform: scale(1.12); filter: brightness(1.6); } 100% { transform: scale(1); filter: none; } }
 .fz-op { font-size: 28px; color: var(--gold); }
 .fz-msg { margin: 0; min-height: 20px; font-size: 14px; color: #7bd88f; opacity: 0; transition: opacity 0.2s; }
@@ -2477,10 +2476,32 @@ body.motion-reduced .car-track { transition: none; }
 .fz-go[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 .fz-empty { display: grid; justify-items: center; gap: 6px; padding: 28px 12px; text-align: center; color: var(--ink-2); }
 .fz-empty-ic { font-size: 40px; opacity: 0.7; } .fz-empty p { margin: 0; max-width: 360px; font-size: 13px; color: var(--ink-3); }
-@media (max-width: 620px) { .fz-layout { grid-template-columns: minmax(0, 1fr); } .fz-list { max-height: 160px; } .fz-bigcard .card-sprite { width: var(--pp-w2); height: var(--pp-h2); } }
+@media (max-width: 620px) { .fz-layout { grid-template-columns: minmax(0, 1fr); } .fz-list { max-height: 160px; } .fz-shardbox { width: var(--pp-w2); height: var(--pp-h2); } .fz-bigcard .card-sprite { width: var(--pp-w2); height: var(--pp-h2); } }
 .fuse-shortcut { width: 100%; }
 .fz-iline { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fz-star { flex: none; padding: 0 5px; background: #0d0704; border: 1px solid var(--gold); color: #ffe35a; font-size: 12px; }
+
+/* Forja: abas Melhorar/Desmanchar, medidores, partículas */
+.fz-can { color: #7bd88f; }
+.fz-bank { margin: 0; font-size: 14px; color: var(--ink-2); } .fz-bank b { color: #7fe3ff; font-size: 16px; }
+.fz-pill.foil { border-color: #b98cff; color: #d9c2ff; }
+.fz-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fz-mode { padding: 6px 8px; background: var(--wood-900); border: 2px solid var(--wood-600); color: var(--ink-2); font: inherit; cursor: pointer; }
+.fz-mode.on { border-color: var(--gold); color: var(--gold-hi); background: rgba(255, 211, 76, 0.1); }
+.fz-panel { display: grid; align-content: start; gap: 10px; min-height: 290px; }
+.fz-meters { display: grid; gap: 6px; }
+.fz-meter { position: relative; height: 22px; background: #0d0704; border: 2px solid var(--wood-600); overflow: hidden; }
+.fz-meter i { position: absolute; inset: 0 auto 0 0; background: rgba(255, 140, 60, 0.55); }
+.fz-meter.ok i { background: rgba(123, 216, 143, 0.5); }
+.fz-meter span { position: relative; display: block; line-height: 18px; text-align: center; font-size: 12px; color: var(--ink); }
+.fz-note { margin: 0; font-size: 12px; color: var(--ink-3); } .fz-note.foil { color: #d9c2ff; }
+.fz-slot { position: relative; }
+.fz-shardbox { display: grid; place-items: center; width: var(--pp-w3); height: var(--pp-h3); box-sizing: content-box; border-color: #4aa8c8; }
+.fz-shard-ic { font-size: 40px; color: #7fe3ff; text-shadow: 0 0 12px #3ec6ff; }
+.fz-burst { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
+.fz-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; background: #ffe35a; box-shadow: 0 0 6px #ffd34c; animation: fz-spark 0.7s ease-out both; }
+@keyframes fz-spark { from { transform: rotate(var(--a)) translateY(0); opacity: 1; } to { transform: rotate(var(--a)) translateY(calc(var(--d) * -1.6)); opacity: 0; } }
+.fz-go { margin-top: auto; }
 
 /* Foil de teste no Inspetor (admin) */
 .inspect-foil-cv { position: absolute; left: 3px; top: 3px; width: var(--pp-w4); height: var(--pp-h4); image-rendering: pixelated; pointer-events: none; }

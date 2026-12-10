@@ -1,9 +1,9 @@
 """Empacota os rostos dos duelistas (elenco so Duel Monsters) num atlas leve.
 
 Uso:
-  python build_duelists.py --import "E:/.../DuelLinks characters/DM"   # copia as fontes para ui/duelists-src/DM (gitignored)
-  python build_duelists.py                                            # gera ui/duelists/faces.webp + atlas.json
-Depois: python build_poses.py && python build_backdrops.py
+  python tools/build_duelists.py --import "E:/.../DuelLinks characters/DM"   # copia as fontes para ui/duelists-src/DM (gitignored)
+  python tools/build_duelists.py                                            # gera ui/duelists/faces.webp + atlas.json
+Depois: python tools/build_poses.py && python tools/build_backdrops.py
 
 Fonte por duelista (ver duelists_src.py): DM/<Pasta>/faces/Chara007_N.png (240x240, Joey 360x360; N crescente =
 1 neutra, 2 feliz, 3 brava, 4 surpresa, 5 preocupada, 6 envergonhada, 7/8 extras). Chara003_N (400x240) e ignorado.
@@ -13,6 +13,8 @@ Saida (ui/duelists/):
 Duelista com menos expressoes: `faces` = quantas existem (portraits.js cai para a neutra).
 """
 import json, os, sys
+import os as _os
+_os.chdir(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".."))  # caminhos relativos (ui/, data/...) resolvem a partir da raiz do repo
 from PIL import Image
 from duelists_src import ROSTER, face_files, import_from
 

@@ -1,7 +1,7 @@
 """Arte de fundo da arena (arte grande do rival) -> ui/duelists/art/<slug>.webp + campo `art` no atlas.json.
 
-Fonte: ui/duelists-src/DM/<Pasta>/ (copiado por `python build_duelists.py --import <DM>`; ver duelists_src.py).
-Uso: python build_backdrops.py   (rode build_duelists.py e build_poses.py antes)
+Fonte: ui/duelists-src/DM/<Pasta>/ (copiado por `python tools/build_duelists.py --import <DM>`; ver duelists_src.py).
+Uso: python tools/build_backdrops.py   (rode build_duelists.py e build_poses.py antes)
 Ordem de preferencia do busto (a primeira que existir vence):
   1. extras/Cutin002.png  (512x512, busto dramatico com rosto)
   2. extras/Chara002.png  (~500x960, busto com fade embaixo)
@@ -12,6 +12,8 @@ duelo) com a mesma regra de duelists_src.pose_image (arquivo -> alternativa -> c
 Apaga de art/ os arquivos de slugs que sairam do elenco. WebP lossy com alpha (qualidade reduzida ate MAX_KB).
 """
 import io, json, os
+import os as _os
+_os.chdir(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".."))  # caminhos relativos (ui/, data/...) resolvem a partir da raiz do repo
 from PIL import Image
 from duelists_src import folder, find, composite, pose_image, trim
 

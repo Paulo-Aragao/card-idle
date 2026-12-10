@@ -47,6 +47,7 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
   const collection = {};
   for (const id of starter) collection[id] = (collection[id] || 0) + 1;
   const stars = {};
+  const shards = {}; // fragmentos por carta (v9)
   let deck = { ids: [...starter], field: null, relics: [], mods: { stars } };
   const st = { dp: 80, maxUnlocked: 1, pity: { super: 0, legend: 0 }, minutes: 0, matches: 0, packs: 0, spent: 0 };
   const relics = { owned: {}, equipped: [], fragments: 0 };
@@ -98,11 +99,18 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
         for (const c of cands) {
           const next = (stars[c.id] || 1) + 1;
           if (next > STARS.max) continue;
+          // v9: cópia sobrando = 1 fragmento (desmanchar); estrela custa fragmentos + DP POR CÓPIA do deck (o sim usa 1 nível por id)
+          const spare = collection[c.id] - inDeck[c.id];
+          if (spare > 0) {
+            shards[c.id] = (shards[c.id] || 0) + spare;
+            collection[c.id] -= spare;
+          }
+          const n = inDeck[c.id];
           const cost = starCost(c, next);
-          if (collection[c.id] - inDeck[c.id] >= cost.copies && st.dp >= cost.dp) {
-            collection[c.id] -= cost.copies;
-            st.dp -= cost.dp;
-            st.spent += cost.dp;
+          if ((shards[c.id] || 0) >= cost.shards * n && st.dp >= cost.dp * n) {
+            shards[c.id] -= cost.shards * n;
+            st.dp -= cost.dp * n;
+            st.spent += cost.dp * n;
             stars[c.id] = next;
             st.starUps = (st.starUps || 0) + 1;
           }

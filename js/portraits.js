@@ -1,7 +1,7 @@
 /**
  * Retratos dos duelistas (substituem os emojis): um atlas único `ui/duelists/faces.webp`
  * (linhas = duelistas, colunas = expressões, 96×96 cada) descrito por `ui/duelists/atlas.json`
- * (gerado por build_duelists.py). Desenho anime suave: aqui NÃO vale o pixelated das cartas.
+ * (gerado por tools/build_duelists.py). Desenho anime suave: aqui NÃO vale o pixelated das cartas.
  *
  * Uso: `await loadPortraits()` no boot; depois `portraitHTML(slug, mood)` (string) ou
  * `setPortrait(el, slug, mood)` (atualiza um nó existente sem trocar o tamanho).
@@ -152,7 +152,7 @@ export function poseHTML(who, kind = "win", size = 200, fallbackMood = "neutral"
 
 // ==================== ARTE DE FUNDO / POSES GRANDES (lazy, só do rival atual) ====================
 // `ui/duelists/art/<slug>.webp` (busto grande, alpha), `art/<slug>.win|lose.webp` (pose grande).
-// Gerados por build_backdrops.py; `atlas.duelists[slug].art|artPose` = arquivo ou null (→ fallback com o rosto).
+// Gerados por tools/build_backdrops.py; `atlas.duelists[slug].art|artPose` = arquivo ou null (→ fallback com o rosto).
 
 const ART_DIR = "./ui/duelists/art/";
 

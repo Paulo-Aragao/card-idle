@@ -23,6 +23,7 @@ export function simulatePlayer(db, { seed = 1, hours = 40, maxMatches = 40000, s
   for (const id of starter) s.collection[id] = (s.collection[id] || 0) + 1;
   s.collection["301"] = 1;
   const stars = {};
+  const shards = {}; // fragmentos por carta (v9)
   const relics = { owned: {}, equipped: [], fragments: 0 };
   const deck = { ids: [...starter], field: null, relics: [], mods: { stars, gear: {} } };
   const hist = {};
@@ -67,10 +68,17 @@ export function simulatePlayer(db, { seed = 1, hours = 40, maxMatches = 40000, s
       for (const c of Object.keys(inDeck).map((id) => db.byId.get(id)).filter((c) => c.isMonster).sort((x, y) => y.power - x.power)) {
         const next = (stars[c.id] || 1) + 1;
         if (next > STARS.max) continue;
+        // v9: cópia sobrando = 1 fragmento; estrela custa fragmentos + DP por cópia do deck (o sim usa 1 nível por id)
+        const spare = s.collection[c.id] - inDeck[c.id];
+        if (spare > 0) {
+          shards[c.id] = (shards[c.id] || 0) + spare;
+          s.collection[c.id] -= spare;
+        }
+        const n = inDeck[c.id];
         const cost = starCost(c, next);
-        if (s.collection[c.id] - inDeck[c.id] >= cost.copies && s.dp >= cost.dp + 200) {
-          s.collection[c.id] -= cost.copies;
-          s.dp -= cost.dp;
+        if ((shards[c.id] || 0) >= cost.shards * n && s.dp >= cost.dp * n + 200) {
+          shards[c.id] -= cost.shards * n;
+          s.dp -= cost.dp * n;
           stars[c.id] = next;
         }
       }

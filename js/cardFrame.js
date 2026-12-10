@@ -1,5 +1,5 @@
 /**
- * Monta as cartas em pixel art: a ilustração 22×22 (recortada por build_art.py em art/atlas.png)
+ * Monta as cartas em pixel art: a ilustração 22×22 (recortada por tools/build_art.py em art/atlas.png)
  * recebe uma moldura desenhada aqui, texel a texel, conforme o tipo NO JOGO:
  *   normal (amarela) · effect (laranja: qualquer monstro com keyword em effectsData.js)
  *   spell (verde-água) · trap (magenta)

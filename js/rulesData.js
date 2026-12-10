@@ -71,15 +71,16 @@ export function maxCopies(id) {
 // ------------------------------------------------------------------ estrelas
 /**
  * Estrelas ★1..★MAX por carta (vale para todas as cópias do mesmo id).
- * Subir para ★n consome `copies[n]` cópias EXTRAS da carta (fora as que ficam na coleção) + DP.
- * Nível interno 1 = carta sem estrelas (padrão); cada fusão acrescenta 1 estrela visível (até 5 = nível 6).
- * O total de cópias cresce como 2^(n-1): 1ª estrela = 2 cartas, 2ª = 4, 3ª = 8, 4ª = 16, 5ª = 32. Só monstros têm estrelas.
+ * Subir uma cópia para o nível n consome `shards[n]` FRAGMENTOS da carta (`save.shards[id]`) + DP; a cópia não some, só vira n.
+ * Fragmento = 1 por cópia ★0 não-foil desmanchada (igual para toda raridade). Degraus: 2/4/8/16/32 (62 até ★5 = nível 6).
+ * Nível interno 1 = carta sem estrelas (padrão). Só monstros têm estrelas. (A fusão de pares foi removida; estrelas salvas ficam.)
+ * TODO(foil-stars): cópias foil não sobem de estrela nem são desmanchadas nesta rodada (depende do save por variante).
  */
 export const STARS = DATA.rules.stars;
 
 /**
  * Estrelas são POR CÓPIA. `save.stars[id]` = níveis internos (2..6) das cópias com estrela, do maior para o menor;
- * as demais cópias (coleção − estreladas) são ★0. Fusão: 2 cópias do mesmo id e mesmo nível → 1 cópia do nível seguinte.
+ * as demais cópias (coleção − estreladas) são ★0. Subir estrela: uma cópia do nível L vira L+1 (fragmentos + DP).
  */
 export const starLevelsOf = (stars, id) => {
   const v = stars?.[id];
@@ -132,15 +133,21 @@ export function starMultiplier(level) {
   return 1 + ((lv - 1) * STARS.pctPerStar) / 100;
 }
 
-/** Custo da fusão que gera uma carta de `toLevel`: 2 cópias do nível anterior (`copies`) + DP. */
+/** Custo de subir UMA cópia para o nível interno `toLevel`: fragmentos da carta (`STARS.shards`) + DP. */
 export function starCost(card, toLevel) {
   return {
-    copies: 2,
+    shards: STARS.shards[toLevel] ?? 0,
     dp: (STARS.dp[card.rarity] ?? 100) * (STARS.dpLevelMult[toLevel] ?? 1),
   };
 }
 
-/** Total de cópias (incluindo a que fica) para ter a carta em ★n. */
-export function copiesForStar(level) {
-  return 2 ** (Math.max(1, level) - 1);
+/** Fragmentos acumulados para levar uma cópia do nível 1 (★0) ao nível interno `level` (62 até ★5 = nível 6). */
+export function shardsForStar(level) {
+  let n = 0;
+  for (let l = 2; l <= Math.min(level, STARS.max); l++) n += STARS.shards[l] ?? 0;
+  return n;
 }
+
+/** Fragmentos da carta: `save.shards = { id: n }` (cofre por carta, preso à conta; NÃO são os Fragmentos do Milênio das relíquias). */
+export const SHARD_CAP = 99999;
+export const shardCount = (shards, id) => Math.max(0, Math.min(SHARD_CAP, Math.floor(shards?.[id] || 0)));

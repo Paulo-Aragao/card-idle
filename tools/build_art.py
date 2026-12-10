@@ -8,13 +8,13 @@ Pipeline de arte do Sacred Cards Idle.
    (`ui/raritys/px/{common,rare,super,legend}.png`), com a paleta amostrada do original
    e letras de uma fonte 4x5 desenhada à mão.
 
-Uso:  python build_art.py
+Uso:  python tools/build_art.py
 """
 
 from pathlib import Path
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # raiz do repo (este script fica em tools/)
 CARDS = ROOT / "cards"
 ART = ROOT / "art"
 ART_BOX = (3, 3, 25, 25)  # left, top, right, bottom (exclusivo) -> 22x22
