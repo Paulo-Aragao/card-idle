@@ -542,10 +542,10 @@ export class GameUI {
     this.renderBag();
   }
 
-  /** Clique numa carta da bolsa / do popup: Inspetor só de leitura (sem pôr no deck, Estrela ou Oficina). */
+  /** Clique numa carta da bolsa / do popup: Inspetor só de leitura (sem pôr no deck, Estrela ou Oficina), na cópia ★0 que cai. */
   inspectTile(e) {
     const t = e.target.closest(".dt[data-id]");
-    if (t) this.app.collection.inspect(t.dataset.id, { reveal: true, mode: "view" });
+    if (t) this.app.collection.inspect(t.dataset.id, { reveal: true, mode: "view", star: 1, foil: false }); // a carta que cai é ★0 e não foil
   }
 
   /** Chance legível: 0,05% … 12% */
