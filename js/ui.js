@@ -554,10 +554,11 @@ export class GameUI {
   }
 
   /** Miniatura de carta com moldura de raridade, tag SR/UR… e (opcional) quantidade; a dica mostra nome e chance. */
+  /** Carta que cai do duelista: sempre a cópia ★0 (o drop não traz estrela; a estrela é por cópia, ver save.stars). */
   dropTile(c, { tip, qty, owned = true, isNew = false } = {}) {
     const r = RARITY[c.rarity];
     return `<div class="dt r-${c.rarity}${owned ? "" : " unowned"}" tabindex="0" role="button" data-id="${c.id}" data-tip="${escapeHtml(tip || c.name)}" aria-label="${escapeHtml(tip || c.name)}">
-      <div class="dt-art rf rar-${c.rarity}"><img class="card-sprite" src="${this.app.cardImg(c)}" alt="" draggable="false" /></div>
+      <div class="dt-art rf rar-${c.rarity}"><img class="card-sprite" src="${this.app.cardImg(c, 1)}" alt="" draggable="false" /></div>
       <span class="dt-tag">${rarityIcon(c.rarity, r.label)}</span>${qty ? `<span class="dt-qty">×${qty}</span>` : ""}${isNew ? '<span class="dt-new">NOVA</span>' : ""}
     </div>`;
   }
