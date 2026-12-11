@@ -65,7 +65,7 @@
 - O limite de 3 cópias por deck vale pelo **nome** (artes alternativas contam juntas).
 
 ### 3.4b Equipamentos de inventário (`js/gearData.js`)
-- As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos) você equipa um Equipamento da coleção; vale para todas as cópias daquele monstro e ele já entra equipado no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
+- As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos desta cópia) você equipa um Equipamento da coleção **numa cópia** (cada cópia é única: as outras não mudam) e ela já entra equipada no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
 - Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…); Mestre de Armas dobra. Bônus plano: ajuda mais monstros fracos com bons efeitos.
 - Slots: **1 no ★1, 2 no ★3, 3 no ★5**. Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
 - A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
@@ -264,9 +264,11 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 
 **Implementado (MVP do foil):** o foil vencedor é o **Holo arco-íris** (`data/rules.json` → `foil.type = "holo"`), com **centelhas coloridas quase brancas na moldura**. Cada carta de monstro que cai (duelista ou booster-prêmio) tem **1 em 2.000** (`foil.dropRate = 0.0005`) de vir foil: `save.foil[id]` = nº de cópias foil (contam na coleção; entre as cópias ★0). Foil é só visual: aparece como entrada própria no Fichário (selo FOIL), no deck (as ★ vêm primeiro, depois as foil), na arena (`mon.foil`), nos drops (chip FOIL + toast + som `playFoil`) e **animado no Inspetor** (canvas, inclina com o mouse). Cópias foil **não entram na fusão e não vão ao Mercado** (ele ainda não conhece variantes). Os outros foils testados (Prata, Dourado, Cromado, Glitter, Secret Rare, Galáxia, Prisma, Eclipse e 6 shaders WebGL) foram **removidos**: o jogo tem só o Holo (`js/foil.js`); a página `dev-tools/foil-lab.html` serve para ajustar esse efeito. Versões descartadas estão no histórico do git (commit `bcd0acf`).
 
-**Implementado (fragmentos, save v9):** cofre `save.shards = {id: n}`, Forja (desmanchar/melhorar), `SAVE_VERSION = 9` só com o cofre. Cópias foil ainda **não sobem de estrela** (`TODO(foil-stars)`: precisa do save por variante).
+**Implementado (fragmentos, save v9):** cofre `save.shards = {id: n}`, Forja (desmanchar/melhorar).
 
-**Ainda TODO (decisões fechadas, NÃO implementado):** save por variante (`"2:prata"`), Mercado por variante com taxa de 5% (+ SQL), estrela/foil viajando no Mercado, foil subindo de estrela e demais tipos de foil como drop.
+**Implementado (cópias únicas, save v10):** no lugar do "save por variante" planejado, cada cópia virou uma **instância** (`save.cards[uid] = { id, star, foil, gear }`, `js/inventory.js`). Estrela, foil e Equipamentos são da cópia; o deck guarda as cópias (uids); o Fichário agrupa cópias iguais e cada slot abre uma delas; o Inspetor tem o seletor "Suas cópias" e tudo nele (equipar, pôr/tirar do deck, Forja, anunciar) vale para a cópia aberta. A Forja sobe a cópia escolhida (sem escolha: a melhor daquele nível, a do deck primeiro). O **Mercado vende uma cópia** (estrela e foil vão no anúncio; os Equipamentos dela ficam com o vendedor; cópias em qualquer deck não podem ser anunciadas) — funções novas em `supabase/schema.sql`. Migração v9→v10: conserva o total, o equipamento por id vai para a melhor cópia, os decks apontam para as melhores cópias.
+
+**Ainda TODO (decisões fechadas, NÃO implementado):** taxa de 5% do Mercado, foil subindo de estrela (`TODO(foil-stars)`: cópias foil ainda não sobem nem são desmanchadas) e demais tipos de foil como drop.
 
 **Foil (estilo shiny)**
 - Só cosmético (zero ATK/HP), atributo da **cópia**, raríssimo e caro (50–100× a normal). Chance base **1 em 2.000 por carta dropada**, igual para todas as raridades, sem garantia por azar (contador público de tentativas). Tipo sorteado depois (proposta: Prata 60%, Dourado 25%, Prisma 12%, Eclipse 3%).
@@ -279,10 +281,10 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 
 **Mercado**
 - Venda por **variante** (carta, estrelas, tipo de foil), com snapshot do anúncio. **Taxa de venda de 5%** (sumidouro). **Sem limite diário e sem marca de "obtido por drop"**: posse é posse, comprado ou dropado.
-- Hoje o Mercado vende por id e não conhece estrelas: é pré-requisito.
+- Feito: o Mercado vende por cópia (estrela e foil no anúncio). Falta a taxa.
 
 **Dados / segurança**
-- Save v10 (futuro): mapa de contagens por variante (`"2:prata"`) + cofre de fragmentos; migração v8→v9 idempotente com backup e conferência de soma.
+- Save v10 (feito): cópias únicas em `save.cards`; migração idempotente com conferência de soma (`sim/instances_check.mjs`).
 - No protótipo (amigos, offline) o save segue editável no navegador. **No futuro o jogo terá conta e o servidor será a fonte da verdade** (posse, estrelas, fragmentos, foil; ledger de itens raros). Padrões de segurança serão definidos depois; foil negociável só com validação no servidor.
 
 **Social/PVP (depois):** vitrine de 6 cartas (com opção de esconder), brilho do foil na arena, contador por tipo, medalhas nas Conquistas, cartão "achei um foil" sem preço.

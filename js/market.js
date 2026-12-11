@@ -180,8 +180,8 @@ export class MarketView {
   rowHtml(c, l, meta, action) {
     return `
       <li class="mk-row r-edge-${c.rarity}" data-card="${c.id}" data-id="${l.id}">
-        <span class="mk-art rf rar-${c.rarity}"><img class="card-sprite" src="${c.image}" alt="" draggable="false" /></span>
-        <span class="mk-main"><b>${escapeHtml(c.name)}</b>${meta}</span>
+        <span class="mk-art rf rar-${c.rarity}${l.foil ? " is-foil" : ""}"><img class="card-sprite" src="${this.app.cardImg(c, l.star || 1, !!l.foil)}" alt="" draggable="false" /></span>
+        <span class="mk-main"><b>${escapeHtml(c.name)}</b>${(l.star || 1) > 1 ? ` <b class="star-tag">★${(l.star || 1) - 1}</b>` : ""}${l.foil ? ` <b class="mk-foil">FOIL</b>` : ""}${meta}</span>
         <span class="mk-price">${rarityIcon(c.rarity, RARITY[c.rarity].label)}<b>${formatNum(l.price)}</b><small>DP</small></span>
         <span class="mk-act">${action}</span>
       </li>`;
@@ -246,15 +246,23 @@ export class MarketView {
     });
   }
 
-  openSell(cardId) {
+  /**
+   * Anunciar UMA cópia: `uid` (a aberta no Inspetor) ou, sem ela, a cópia livre mais simples (★0, sem foil nem equipamento).
+   * Estrela e foil vão junto com a cópia; os Equipamentos dela voltam para o seu inventário.
+   */
+  openSell(cardId, uid = null) {
     if (!this.cloud.loggedIn) return this.app.account.open("Entre na sua conta para anunciar cartas.");
     const c = this.card(cardId);
-    const spare = this.app.spareCopies(cardId);
-    if (!c || spare < 1) return this.app.toast("Essa carta não tem cópia livre para vender.", "bad");
+    const free = c ? this.app.freeCopies(cardId) : [];
+    const plain = (x) => (x.star - 1) * 4 + (x.foil ? 2 : 0) + (x.gear?.length ? 1 : 0);
+    const pick = (uid && free.find((x) => x.uid === uid)) || [...free].sort((a, b) => plain(a) - plain(b))[0] || null;
+    if (!c || !pick) return this.app.toast(uid ? "Esta cópia está em um deck: tire-a de todos os decks para vender." : "Essa carta não tem cópia livre para vender.", "bad");
     this.selling = c;
+    this.sellingUid = c.isMonster ? pick.uid : null;
+    const extra = [pick.star > 1 ? `★${pick.star - 1}` : "", pick.foil ? "FOIL" : "", pick.gear?.length ? `${pick.gear.length} Equip. voltam para você` : ""].filter(Boolean).join(" · ");
     document.getElementById("sell-card").innerHTML = `
-      <span class="mk-art rf rar-${c.rarity}"><img class="card-sprite" src="${c.image}" alt="" /></span>
-      <span class="mk-main"><b>${escapeHtml(c.name)}</b><span class="mk-seller">${rarityIcon(c.rarity, RARITY[c.rarity].label)} ${RARITY[c.rarity].label} · ${spare} cópia(s) livre(s)</span></span>`;
+      <span class="mk-art rf rar-${c.rarity}"><img class="card-sprite" src="${this.app.cardImg(c, pick.star, pick.foil)}" alt="" /></span>
+      <span class="mk-main"><b>${escapeHtml(c.name)}</b><span class="mk-seller">${rarityIcon(c.rarity, RARITY[c.rarity].label)} ${RARITY[c.rarity].label} · ${free.length} cópia(s) livre(s)${extra ? ` · ${extra}` : ""}</span></span>`;
     document.getElementById("sell-price").value = RARITY[c.rarity].value;
     document.getElementById("sell-error").textContent = "";
     this.app.collection.closeInspect();
@@ -274,7 +282,7 @@ export class MarketView {
     const btn = document.getElementById("sell-submit");
     btn.disabled = true;
     try {
-      await this.cloud.sell(c.id, price);
+      await this.cloud.sell(c.id, price, this.sellingUid || null);
       sound.playMarketList();
       this.app.ui.closeModal(this.sellModal);
       this.app.toast(`📜 ${c.name} anunciada por ${formatNum(price)} DP.`, "good");

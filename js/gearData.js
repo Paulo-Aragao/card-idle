@@ -2,12 +2,12 @@
  * Equipamentos de inventário — fonte única (declarativo, como fieldsData.js / rulesData.js).
  *
  * As Equip Spells clássicas NÃO entram mais no deck: na coleção você equipa um Equipamento num monstro
- * (vale para todas as cópias daquele monstro, como as Estrelas) e ele já entra no duelo equipado.
+ * (numa CÓPIA: cada cópia é única, save v10 — js/inventory.js) e ela já entra no duelo equipada.
  * Bônus plano: ajuda mais os monstros fracos com bons efeitos do que as bombas.
  *
  *   GEAR_DEFS    id → afinidade (Tipo ou Atributo; null = serve igual em qualquer um)
  *   GEAR_RULES   multiplicadores, slots por Estrela
- *   save.gear    { monsterId: [equipId, ...] } — cada cópia de equipamento fica presa a 1 monstro
+ *   save.cards[uid].gear  [equipId, ...] — cada cópia de equipamento fica presa a 1 cópia de monstro
  */
 
 import { DATA } from "./dataStore.js";

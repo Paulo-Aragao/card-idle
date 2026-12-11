@@ -693,18 +693,22 @@ export function getWaveConfig(challenge, cardList) {
  */
 export function deckPowerDetail(cardIds, cardDb, opts = {}) {
   const byId = cardDb?.byId || cardDb;
-  const { stars = {}, gear = {}, bonusAtk = 0, bonusHp = 0 } = opts;
+  const { stars = {}, gear = {}, bonusAtk = 0, bonusHp = 0, copies = null } = opts;
   let atk = 0;
   let hp = 0;
   let monsters = 0;
-  const queue = assignDeckStars(cardIds, stars);
+  const queue = copies ? null : assignDeckStars(cardIds, stars);
+  const cq = copies ? Object.fromEntries(Object.entries(copies).map(([k, v]) => [k, [...v]])) : null;
   for (const id of cardIds || []) {
-    const lv = queue[id].shift() || 1;
+    // save v10: cada cópia com a estrela e os equipamentos dela
+    const x = cq ? cq[id]?.shift() || { star: 1, gear: [] } : null;
+    const lv = x ? x.star || 1 : queue[id].shift() || 1;
+    const gl = x ? x.gear || [] : gear[id] || [];
     const c = byId.get(id);
     if (!c?.isMonster) continue;
     monsters++;
     const mult = starMultiplier(lv);
-    const g = gear[id]?.length ? gearTotal(gear[id].filter((e) => byId.get(e)?.isGear), c, byId) : { atk: 0, hp: 0 };
+    const g = gl.length ? gearTotal(gl.filter((e) => byId.get(e)?.isGear), c, byId) : { atk: 0, hp: 0 };
     atk += Math.round(c.atk * mult) + g.atk + bonusAtk;
     hp += Math.round(c.hp * mult) + g.hp + bonusHp;
   }
@@ -735,7 +739,11 @@ export function challengePower(challenge, cardDb) {
 
 /** Poder do deck do jogador (`save.deck`, Estrelas e Equipamentos do save). `incomplete` = menos de 30 cartas. */
 export function playerPower(save, cardDb) {
-  const r = deckPowerDetail(save.deck, cardDb, { stars: save.stars || {}, gear: save.gear || {} });
+  const cards = save.cards || {};
+  const ids = (save.deck || []).map((u) => cards[u]?.id).filter(Boolean);
+  const copies = {};
+  for (const u of save.deck || []) if (cards[u]) (copies[cards[u].id] ||= []).push(cards[u]);
+  const r = deckPowerDetail(ids, cardDb, { copies });
   return { ...r, incomplete: r.size < 30 };
 }
 

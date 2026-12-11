@@ -2849,3 +2849,22 @@ select:focus, input:focus, textarea:focus { border-color: var(--lcd) !important;
 .gp-hp { color: var(--hp); }
 .gp-aff { font-size: 12px; font-weight: 700; color: #ffd34c; }
 .gp-main small { font-size: 12px; color: var(--ink-2); }
+
+/* ===== Cópias únicas (save v10): cada cópia com estrela, foil e Equipamentos próprios ===== */
+.copy-picker { display: grid; gap: 6px; }
+.copy-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.copy-chip {
+  font: inherit; font-size: 14px; line-height: 1; padding: 7px 10px; min-height: 32px;
+  border-radius: var(--r-sm, 6px); border: 1px solid var(--line); background: var(--well); color: var(--ink, #e8e8f0);
+  cursor: pointer;
+}
+.copy-chip small { opacity: .75; }
+.copy-chip:hover, .copy-chip:focus-visible { border-color: var(--ink-blue, #7d8cff); outline: none; }
+.copy-chip.on { border-color: var(--a-btn, #d94fa8); box-shadow: 0 0 0 1px var(--a-btn, #d94fa8) inset; font-weight: 600; }
+.d-slot { position: relative; }
+.slot-gear, .tile-gear {
+  position: absolute; right: 1px; bottom: 1px; font-size: 10px; line-height: 1; padding: 1px 3px;
+  background: rgba(10, 10, 16, .82); color: #ffd27a; border-radius: 3px; pointer-events: none;
+}
+.tile-gear { right: 4px; bottom: 22px; font-size: 11px; }
+.mk-foil { font-size: 10px; letter-spacing: .04em; color: var(--on-gold); background: linear-gradient(90deg, #8cf0c0, #9ab8ff, #f0a0ff, #ffe9a0); padding: 0 4px; border-radius: 2px; }
