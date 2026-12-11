@@ -523,7 +523,7 @@ export class GameUI {
     const s = this.app.save;
     const d = ROSTER.find((x) => x.slug === slug);
     const card = this.$("foe-card");
-    card.style.setProperty("--foe-color", "#6b5a3a");
+    card.style.setProperty("--foe-color", "#5a5478");
     card.innerHTML = `
       <div class="fc-face">${portraitHTML(challengeInfo(challengeKey(slug, 1)), { size: "lg", silhouette: true })}</div>
       <div class="fc-main">
