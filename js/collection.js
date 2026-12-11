@@ -829,12 +829,19 @@ export class CollectionView {
     const mult = starMultiplier(star);
     const sAtk = Math.round(c.atk * mult);
     const sHp = Math.round(c.hp * mult);
-    const up = (base, v) => (v !== base ? `${v} <small class="star-up-val">(base ${base})</small>` : `${v}`);
     const gb = c.isMonster ? this.app.gearBonusOf(c.id) : { atk: 0, hp: 0 };
-    const gTag = (v) => (v ? ` <small class="gear-tag">+${v} 🗡</small>` : "");
+    // Valor final em destaque (verde quando Estrela/Equipamento somam); a conta fica no hover/foco.
+    const total = (base, starV, gear, extra = "") => {
+      const v = starV + gear;
+      if (v === base) return `<span class="stat-total">${v}</span>${extra}`;
+      const parts = [`Base ${base}`];
+      if (starV !== base) parts.push(`Estrela +${starV - base}`);
+      if (gear) parts.push(`Equip. +${gear}`);
+      return `<span class="stat-total up" tabindex="0" data-tip="${parts.join(" · ")}" aria-label="${v} (${parts.join(", ")})">${v}</span>${extra}`;
+    };
     this.$("inspect-stats").innerHTML = c.isMonster
-      ? `<dt>ATK</dt><dd>${up(c.atk, sAtk)}${gTag(gb.atk)}</dd><dt>HP</dt><dd>${up(c.hp, sHp)}${gTag(gb.hp)}${c.def === 0 ? " <small>(piso)</small>" : ""}</dd>
-         <dt>Poder</dt><dd>${sAtk + sHp}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>
+      ? `<dt>ATK</dt><dd>${total(c.atk, sAtk, gb.atk)}</dd><dt>HP</dt><dd>${total(c.hp, sHp, gb.hp, c.def === 0 ? " <small>(piso)</small>" : "")}</dd>
+         <dt>Poder</dt><dd>${total(c.atk + c.hp, sAtk + sHp, gb.atk + gb.hp)}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>
          <dt>Estrela</dt><dd class="star-row">${this.starTag(c.id, true, star)}</dd>`
       : c.isField && FIELD_DEFS[c.id]
         ? this.fieldStatsHtml(c)
@@ -1164,7 +1171,7 @@ export class CollectionView {
       .sort((x, y) => y.b.atk + y.b.hp - (x.b.atk + x.b.hp));
     const row = ({ eq, b }, btn) => `<li class="gp-row${b.affinity ? " aff" : ""}">
         <span class="gp-art"><img class="card-sprite" src="${eq.artImage || eq.image}" alt="" /></span>
-        <span class="gp-main"><b>${escapeHtml(eq.name)}</b><small>+${b.atk * k} ATK / +${b.hp * k} HP${b.affinity ? " · ⚡ afinidade" : ""} · combina com ${escapeHtml(aff(eq))}</small></span>${btn}</li>`;
+        <span class="gp-main"><b>${escapeHtml(eq.name)}</b><span class="gp-gain"><span class="gp-atk">+${b.atk * k} <i>ATK</i></span><span class="gp-hp">+${b.hp * k} <i>HP</i></span>${b.affinity ? `<span class="gp-aff">⚡ afinidade</span>` : ""}</span><small>combina com ${escapeHtml(aff(eq))}</small></span>${btn}</li>`;
     this.gearPick = { monId: c.id, idx };
     this.$("gear-modal-body").innerHTML = `
       <h3 id="gear-modal-title">🗡 Slot ${idx + 1} · ${escapeHtml(c.name)}</h3>

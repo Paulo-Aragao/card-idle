@@ -2825,3 +2825,27 @@ select:focus, input:focus, textarea:focus { border-color: var(--lcd) !important;
   .arena::before { top: -13px; }
   .resources { grid-template-columns: 1fr 1fr; }
 }
+
+/* Inspetor: ATK/HP/Poder finais; verde = Estrela/Equipamento somando; conta no hover/foco */
+.stat-total { font-variant-numeric: tabular-nums; font-size: 16px; }
+.stat-total.up { position: relative; color: var(--hp); cursor: help; border-bottom: 1px dotted rgba(75, 224, 111, 0.55); outline: none; }
+.stat-total.up::after {
+  content: attr(data-tip);
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translate(-50%, 4px);
+  white-space: nowrap; padding: 5px 9px; border-radius: 6px;
+  background: #0c1013; border: 1px solid var(--line-2); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  color: var(--ink); font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s var(--ease), transform 0.15s var(--ease); z-index: 5;
+}
+.stat-total.up:hover::after, .stat-total.up:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+
+/* Popup de Equipamento: ganho grande e colorido (ATK laranja, HP verde) */
+.gp-row { padding: 6px 8px; }
+.gp-main { gap: 2px; }
+.gp-gain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.gp-gain .gp-atk, .gp-gain .gp-hp { font-size: 19px; font-weight: 700; line-height: 1.1; }
+.gp-gain i { font-style: normal; font-size: 12px; font-weight: 600; opacity: 0.85; margin-left: 1px; }
+.gp-atk { color: var(--atk); }
+.gp-hp { color: var(--hp); }
+.gp-aff { font-size: 12px; font-weight: 700; color: #ffd34c; }
+.gp-main small { font-size: 12px; color: var(--ink-2); }
