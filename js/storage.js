@@ -1,6 +1,7 @@
 import { deckBlock, STARS } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, AFFIXES, AFFIX_TIERS } from "./fieldsData.js";
 import { isGearId } from "./gearData.js";
+import { addInst, rebuildDerived, migrateToInstances, MAX_GEAR, UID_RE } from "./inventory.js";
 /**
  * Persistência no localStorage + Exportar/Importar em Base64.
  * A chave continua `sacred_cards_idle_save_v1` (saves antigos são migrados: campos novos recebem default).
@@ -13,9 +14,11 @@ const SAVE_KEY = "sacred_cards_idle_save_v1";
 // v4: fases lineares → desafios `slug:nível` (duelistsData.js)
 // v5: elenco só Duel Monsters — chaves/revelações de duelistas removidos somem na sanitização (isValidKey/DUELIST_BY_SLUG);
 //     `autoAdvance` saiu da UI e da lógica (mantido no save só por compatibilidade, sempre false)
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 // v7: vários decks (decks/activeDeck) · v8: Estrelas por cópia (stars[id] vira lista)
 // v9: cofre de fragmentos `shards` ({ id: n }, por carta; a fusão de pares saiu — estrelas salvas ficam)
+// v10: CÓPIAS ÚNICAS — `cards { uid: { id, star, foil, gear } }` é a verdade (js/inventory.js); deck/decks guardam uids;
+//      collection/stars/foil viram derivados; `gear` por id some (o equipamento vai para a melhor cópia)
 // v6: cartas personalizadas #901–#934/#962–#971 arquivadas (archive/); o id #901 agora é o Mundo Toon
 
 const DEFAULT_SETTINGS = {
@@ -26,10 +29,7 @@ const DEFAULT_SETTINGS = {
 };
 
 export function createDefaultSave(starterDeckIds) {
-  const collection = {};
-  for (const id of starterDeckIds) collection[id] = (collection[id] || 0) + 1;
-  collection["301"] = (collection["301"] || 0) + 1; // Legendary Sword: 1º Equipamento de inventário
-  return {
+  const save = {
     version: SAVE_VERSION,
     dp: 80,
     challenge: challengeKey(BASE_DUELISTS[0].slug, 1), // desafio atual (`slug:nível` ou `inf:N`)
@@ -42,18 +42,19 @@ export function createDefaultSave(starterDeckIds) {
     speed: 1,
     autoAdvance: false, // v5: sem auto-avançar (campo mantido só por compatibilidade)
     challengeRecord: {}, // histórico por desafio: { [chave]: { w, l, recent } }
-    collection,
-    seen: Object.fromEntries(Object.keys(collection).map((id) => [id, true])),
-    deck: [...starterDeckIds],
+    cards: {}, // v10: CÓPIAS ÚNICAS { uid: { id, star, foil, gear } } — a verdade (js/inventory.js)
+    uidSeq: 0, // contador dos uids (base 36)
+    collection: {}, // derivado de `cards`: { id: cópias }
+    seen: {},
+    deck: [], // uids do deck ativo (30)
     field: null, // slot de Magia de Campo (fora dos 30)
     relics: { owned: {}, equipped: [], fragments: 0 }, // Relíquias do Milênio (nível por id)
-    decks: [], // vários decks: [{ name, ids, field }] (o ativo espelha deck/field)
+    decks: [], // vários decks: [{ name, uids, field }] (o ativo espelha deck/field)
     activeDeck: 0,
-    foil: {}, // cópias FOIL (cosmético): { id: quantidade }; contam na coleção
-    stars: {}, // Estrelas POR CÓPIA: { id: [níveis internos 2..6 desc] }; cópias sem estrela = coleção − estreladas
+    foil: {}, // derivado: { id: cópias foil }
+    stars: {}, // derivado: { id: [níveis internos ≥2 das cópias, desc] }
     shards: {}, // v9: fragmentos POR CARTA (monstros): { id: n } — desmanchar cópia ★0 = +1; sobe estrelas (≠ relics.fragments)
     fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
-    gear: {}, // Equipamentos de inventário: { monsterId: [equipIds] }
     gearInit: false, // já equipou sozinho uma vez (saves de antes dos Equipamentos)
     achievements: { claimed: {}, title: null }, // Conquistas/Coleções resgatadas (id → timestamp) + título ativo
     pity: { super: 0, legend: 0 },
@@ -62,6 +63,11 @@ export function createDefaultSave(starterDeckIds) {
     settings: { ...DEFAULT_SETTINGS },
     lastSeen: Date.now(),
   };
+  save.deck = starterDeckIds.map((id) => addInst(save, id));
+  addInst(save, "301"); // Legendary Sword: 1º Equipamento de inventário
+  rebuildDerived(save);
+  save.seen = Object.fromEntries(Object.keys(save.collection).map((id) => [id, true]));
+  return save;
 }
 
 const int = (v, min = 0, fallback = 0) => {
@@ -71,7 +77,7 @@ const int = (v, min = 0, fallback = 0) => {
 
 export const MAX_DECKS = 8;
 
-/** Vários decks: [{ name, ids (até 30), field }]; cartas desconhecidas saem, o resto é conferido na hora de ativar. */
+/** Vários decks (v≤9): [{ name, ids (até 30), field }]; cartas desconhecidas saem, o resto é conferido na hora de ativar. */
 function sanitizeDecks(raw, validCardIds, collection) {
   if (!Array.isArray(raw)) return [];
   return raw.slice(0, MAX_DECKS).map((d, i) => ({
@@ -79,6 +85,37 @@ function sanitizeDecks(raw, validCardIds, collection) {
     ids: (Array.isArray(d?.ids) ? d.ids : []).filter((id) => validCardIds.has(id)).slice(0, 30),
     field: typeof d?.field === "string" && validCardIds.has(d.field) && (collection[d.field] || 0) > 0 ? d.field : null,
   }));
+}
+
+/** v10: cópias { uid: { id, star 1..max, foil, gear } } — só ids conhecidos; estrela/foil/equipamento só em monstros. */
+function sanitizeCards(raw, rawSeq, validCardIds, monsterIds) {
+  const cards = {};
+  let seq = int(rawSeq);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { cards, uidSeq: seq };
+  for (const [uid, x] of Object.entries(raw)) {
+    if (!UID_RE.test(uid) || !x || typeof x !== "object") continue;
+    const id = String(x.id);
+    if (!validCardIds.has(id)) continue;
+    const isMon = monsterIds ? monsterIds.has(id) : !(FIELD_DEFS[id] || isGearId(id));
+    const star = isMon ? Math.max(1, Math.min(STARS.max, Math.floor(Number(x.star)) || 1)) : 1;
+    const gear = isMon && Array.isArray(x.gear) ? x.gear.filter((g) => typeof g === "string" && isGearId(g) && validCardIds.has(g)).slice(0, MAX_GEAR) : [];
+    cards[uid] = { id, star, foil: isMon && x.foil === true, gear };
+    seq = Math.max(seq, parseInt(uid, 36) || 0);
+  }
+  return { cards, uidSeq: seq };
+}
+
+/** Lista de uids de deck: só cópias que existem, sem repetir, respeitando o limite por carta, até 30. */
+function sanitizeDeckUids(raw, cards) {
+  const out = [];
+  const ids = [];
+  for (const u of Array.isArray(raw) ? raw : []) {
+    const x = cards[u];
+    if (!x || out.includes(u) || out.length >= 30 || deckBlock(ids, x.id)) continue;
+    out.push(u);
+    ids.push(x.id);
+  }
+  return out;
 }
 
 /** Estrelas por cópia: { id: [níveis internos 2..6, do maior ao menor] }. v≤7 guardava um número só (todas as cópias): vira 1 cópia estrelada. */
@@ -211,33 +248,56 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
   const base = createDefaultSave(starterDeckIds);
   if (!parsed || typeof parsed !== "object") return base;
 
-  const collection = {};
-  if (parsed.collection && typeof parsed.collection === "object") {
-    for (const [id, qty] of Object.entries(parsed.collection)) {
-      if (Number(parsed.version) < 6 && Number(id) === 901) continue;
-      if (validCardIds.has(id) && Number.isFinite(qty) && qty > 0) collection[id] = Math.floor(qty);
+  // ---- inventário: v10 lê as cópias; v≤9 migra contagens/estrelas/foil/equipamento por id ----
+  const inv = { cards: {}, uidSeq: 0, deck: [], decks: [] };
+  if (Number(parsed.version) >= 10 && parsed.cards && typeof parsed.cards === "object") {
+    Object.assign(inv, sanitizeCards(parsed.cards, parsed.uidSeq, validCardIds, monsterIds));
+    inv.deck = sanitizeDeckUids(parsed.deck, inv.cards);
+    inv.decks = (Array.isArray(parsed.decks) ? parsed.decks : []).slice(0, MAX_DECKS).map((d, i) => ({
+      name: String(d?.name || `Deck ${i + 1}`).slice(0, 20),
+      uids: sanitizeDeckUids(d?.uids, inv.cards),
+      field: typeof d?.field === "string" && validCardIds.has(d.field) ? d.field : null,
+    }));
+  } else {
+    const collection = {};
+    if (parsed.collection && typeof parsed.collection === "object") {
+      for (const [id, qty] of Object.entries(parsed.collection)) {
+        if (Number(parsed.version) < 6 && Number(id) === 901) continue;
+        if (validCardIds.has(id) && Number.isFinite(qty) && qty > 0) collection[id] = Math.floor(qty);
+      }
     }
-  }
-  if (!Object.keys(collection).length) Object.assign(collection, base.collection);
-
-  const deck = [];
-  const counts = {};
-  if (Array.isArray(parsed.deck)) {
-    for (const id of parsed.deck) {
-      if (validCardIds.has(id) && (collection[id] || 0) > (counts[id] || 0) && !deckBlock(deck, id) && deck.length < 30) {
-        deck.push(id);
+    const stars = sanitizeStars(parsed.stars, validCardIds);
+    // conserto: uma fusão antiga podia gastar a última cópia e deixar a carta com ★ sem existir na coleção
+    for (const id of Object.keys(stars)) if (collection[id] || stars[id].length) collection[id] = Math.max(collection[id] || 0, stars[id].length);
+    const foil = sanitizeFoil(parsed.foil, validCardIds, collection, stars);
+    const legacyDeck = [];
+    const counts = {};
+    for (const id of Array.isArray(parsed.deck) ? parsed.deck : []) {
+      if (validCardIds.has(id) && (collection[id] || 0) > (counts[id] || 0) && !deckBlock(legacyDeck, id) && legacyDeck.length < 30) {
+        legacyDeck.push(id);
         counts[id] = (counts[id] || 0) + 1;
       }
     }
+    migrateToInstances(inv, { collection, stars, foil, gear: sanitizeGear(parsed.gear, validCardIds), decks: sanitizeDecks(parsed.decks, validCardIds, collection), deck: legacyDeck });
   }
-  let finalDeck = deck;
-  // 20–29 cartas (ex.: cópias acima do limite removidas): o main.js completa com a coleção
-  if (deck.length !== 30 && deck.length < 20) {
-    finalDeck = [...starterDeckIds];
-    const need = {};
-    for (const id of starterDeckIds) need[id] = (need[id] || 0) + 1;
-    for (const [id, q] of Object.entries(need)) collection[id] = Math.max(collection[id] || 0, q);
+  if (!Object.keys(inv.cards).length) Object.assign(inv, { cards: base.cards, uidSeq: base.uidSeq, deck: [...base.deck], decks: [] });
+
+  // 20–29 cartas (ex.: cópias acima do limite removidas): o main.js completa com a coleção; menos que isso → deck inicial
+  let finalDeck = inv.deck;
+  if (finalDeck.length !== 30 && finalDeck.length < 20) {
+    finalDeck = [];
+    const taken = new Set();
+    for (const id of starterDeckIds) {
+      const u = Object.keys(inv.cards).find((k) => inv.cards[k].id === id && !taken.has(k)) || addInst(inv, id);
+      taken.add(u);
+      finalDeck.push(u);
+    }
   }
+  const fieldsIn = sanitizeFields(parsed.fields, validCardIds);
+  const has = (id) => Object.values(inv.cards).some((x) => x.id === id);
+  for (const id of Object.keys(fieldsIn).filter((k) => fieldsIn[k].level > 1)) if (!has(id)) addInst(inv, id);
+  const derived = rebuildDerived({ cards: inv.cards });
+  const collection = derived.collection;
 
   const seen = {};
   const rawSeen = parsed.seen && typeof parsed.seen === "object" ? parsed.seen : null;
@@ -249,16 +309,10 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
   const pityIn = parsed.pity && typeof parsed.pity === "object" ? parsed.pity : {};
 
   const fieldOut = typeof parsed.field === "string" && validCardIds.has(parsed.field) && (collection[parsed.field] || 0) > 0 ? parsed.field : null;
-  const decks = sanitizeDecks(parsed.decks, validCardIds, collection);
+  const decks = inv.decks.map((d) => ({ ...d, field: d.field && (collection[d.field] || 0) > 0 ? d.field : null }));
   const activeDeck = Math.min(Math.max(0, int(parsed.activeDeck)), Math.max(0, decks.length - 1));
-  if (!decks.length) decks.push({ name: "Deck 1", ids: [...finalDeck], field: fieldOut });
-  else if (decks[activeDeck].ids.length === 30 || !decks[activeDeck].ids.length) decks[activeDeck] = { ...decks[activeDeck], ids: [...finalDeck], field: fieldOut };
-  const stars = sanitizeStars(parsed.stars, validCardIds);
-  const fields = sanitizeFields(parsed.fields, validCardIds);
-  const foil = sanitizeFoil(parsed.foil, validCardIds, collection, stars);
-  // conserto: uma fusão antiga podia gastar a última cópia e deixar a carta com ★/nível sem existir na coleção
-  for (const id of Object.keys(stars)) collection[id] = Math.max(collection[id] || 0, stars[id].length);
-  for (const id of Object.keys(fields).filter((k) => fields[k].level > 1)) if (!collection[id]) collection[id] = 1;
+  if (!decks.length) decks.push({ name: "Deck 1", uids: [...finalDeck], field: fieldOut });
+  else if (decks[activeDeck].uids.length === 30 || !decks[activeDeck].uids.length) decks[activeDeck] = { ...decks[activeDeck], uids: [...finalDeck], field: fieldOut };
 
   return {
     version: SAVE_VERSION,
@@ -271,15 +325,16 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
     bestStreak: int(parsed.bestStreak),
     speed: [1, 2, 4].includes(Number(parsed.speed)) ? Number(parsed.speed) : 1,
     autoAdvance: false, // v5: removido (ninguém deixa avançar sozinho até cair numa parede); só compatibilidade
+    cards: inv.cards,
+    uidSeq: inv.uidSeq,
     collection,
     seen,
     deck: finalDeck,
     relics: sanitizeRelics(parsed.relics),
-    stars,
+    stars: derived.stars,
     shards: sanitizeShards(parsed.shards, validCardIds, monsterIds), // v8→v9: ausente = {}
-    foil,
-    fields,
-    gear: sanitizeGear(parsed.gear, validCardIds),
+    foil: derived.foil,
+    fields: fieldsIn,
     gearInit: parsed.gearInit === true,
     achievements: sanitizeAchievements(parsed.achievements),
     field: fieldOut,
@@ -355,7 +410,7 @@ export function importSaveFromBase64(b64String, validCardIds, starterDeckIds, mo
   } catch {
     throw new Error("O código não é um save válido. Confira se copiou o texto inteiro.");
   }
-  if (!parsed || typeof parsed !== "object" || !parsed.collection) {
+  if (!parsed || typeof parsed !== "object" || !(parsed.cards || parsed.collection)) {
     throw new Error("O código não contém uma coleção de cartas.");
   }
   const clean = sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds);

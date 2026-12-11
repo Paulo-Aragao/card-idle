@@ -9,9 +9,10 @@ import { loadCardDatabase, buildStarterDeck, getDuelistInfo, rollDrops, RARITY, 
 import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
 import { LEVEL_FIRST_CLEAR, MAX_LEVEL, isOpen, nextChallenge, frontier, pendingReveals, parseKey, difficultyOf, challengeKey, BASE_DUELISTS } from "./duelistsData.js";
 import { loadPortraits } from "./portraits.js";
-import { deckBlock, starCount, starLevelsOf, levelCounts, assignDeckStars, FOIL, foilCount, deckFoil, shardCount } from "./rulesData.js";
+import { deckBlock, starCount, starLevelsOf, FOIL, shardCount } from "./rulesData.js";
 import { shardOptionsOf, disenchantApply, starUpApply } from "./shards.js";
-import { GEAR_RULES, autoGear, gearUsed, gearTotal } from "./gearData.js";
+import { GEAR_RULES, gearTotal, isGearId } from "./gearData.js";
+import { addInst, instOf, instList, rebuildDerived, deckUidSet, equipUsed, bestFirst, worstFirst, freeInsts, deckIdsOf, deckCopies, gearSlotsOf, autoGearInsts, normalizeGearInsts } from "./inventory.js";
 import { FIELD_DEFS, FIELD_RULES, rollAffix, affixScore, affixLabel, tierInfo, levelMult } from "./fieldsData.js";
 import { BattleEngine, BattleClock } from "./battleEngine.js";
 import { loadSave, persistSave, resetStoredSave, importSaveFromBase64, sanitizeExternalSave } from "./storage.js";
@@ -116,39 +117,74 @@ class SacredCardsIdleApp {
   }
 
   /**
-   * Magias de Campo não ficam mais nos 30: saves antigos têm o campo tirado do deck,
-   * vai para o slot de Campo, e o deck é completado com as melhores cartas restantes.
+   * Deck ativo coerente (uids de cópias): Campo/Equipamento saem dos 30 (o Campo vai para o slot próprio),
+   * cópias acima do limite saem e o deck é completado com as melhores cópias livres da coleção.
    */
   normalizeDeckAndField() {
     const save = this.save;
     const byId = this.cardDb.byId;
-    const fieldsInDeck = save.deck.filter((id) => byId.get(id)?.isField);
-    const gearInDeck = save.deck.some((id) => byId.get(id)?.isGear); // Equip Spells saíram do deck
+    const card = (u) => byId.get(save.cards[u]?.id);
+    const fieldsInDeck = save.deck.filter((u) => card(u)?.isField).map((u) => save.cards[u].id);
     if (save.field && !byId.get(save.field)?.isField) save.field = null;
-    // deck com cartas acima do limite (ex.: 3 Raigeki de antes das Limitadas): tira o excesso e completa
+    if (save.field && !(save.collection[save.field] > 0)) save.field = null;
     const kept = [];
-    const trimmed = save.deck.filter((id) => !deckBlock(kept, id) && kept.push(id));
-    const needsFill = trimmed.length !== save.deck.length || save.deck.length < 30 || gearInDeck;
-    if (needsFill) save.deck = trimmed;
-    if (!fieldsInDeck.length && !needsFill) return;
+    const keptIds = [];
+    for (const u of save.deck) {
+      const c = card(u);
+      if (!c || c.offDeck || kept.includes(u) || deckBlock(keptIds, c.id)) continue;
+      kept.push(u);
+      keptIds.push(c.id);
+    }
+    const changed = kept.length !== save.deck.length;
+    save.deck = kept;
     if (!save.field && fieldsInDeck.length) save.field = fieldsInDeck[0];
-    const deck = save.deck.filter((id) => !byId.get(id)?.offDeck);
-    const counts = {};
-    deck.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
-    const pool = Object.keys(save.collection)
-      .map((id) => byId.get(id))
-      .filter((c) => c && !c.offDeck)
-      .sort((a, b) => b.power - a.power);
-    for (const c of pool) {
-      while (deck.length < 30 && (counts[c.id] || 0) < save.collection[c.id] && !deckBlock(deck, c.id)) {
-        deck.push(c.id);
-        counts[c.id] = (counts[c.id] || 0) + 1;
+    if (save.deck.length < 30) {
+      const pool = bestFirst(instList(save).filter((x) => !kept.includes(x.uid) && !byId.get(x.id)?.offDeck), byId)
+        .sort((a, b) => byId.get(b.id).power - byId.get(a.id).power);
+      for (const x of pool) {
+        if (save.deck.length >= 30) break;
+        if (deckBlock(keptIds, x.id)) continue;
+        save.deck.push(x.uid);
+        keptIds.push(x.id);
+      }
+      if (save.deck.length < 30) {
+        // coleção pequena demais (save estranho): volta ao deck inicial, criando as cópias que faltarem
+        const taken = new Set();
+        save.deck = this.starter.map((id) => {
+          const u = instList(save, id).find((x) => !taken.has(x.uid))?.uid || addInst(save, id);
+          taken.add(u);
+          return u;
+        });
+        rebuildDerived(save);
       }
     }
-    if (deck.length === 30) save.deck = deck;
-    else save.deck = [...this.starter];
-    if (!save.field) save.field = autoPickField(save.deck, save.collection, byId, (id) => this.fieldInfo(id).level);
+    if (!save.field && (changed || fieldsInDeck.length)) save.field = autoPickField(this.deckIds(), save.collection, byId, (id) => this.fieldInfo(id).level);
     this.syncActiveDeck();
+  }
+
+  /** ids das cartas do deck ativo (ou de uma lista de uids). */
+  deckIds(uids = this.save.deck) {
+    return deckIdsOf(this.save, uids);
+  }
+
+  /** Cópia `uid` (instância) ou null. */
+  inst(uid) {
+    return instOf(this.save, uid);
+  }
+
+  /** Cópias de `id`, as melhores primeiro. */
+  copiesOf(id) {
+    return bestFirst(instList(this.save, id), this.cardDb.byId);
+  }
+
+  /** Melhor cópia de `id` (o que o Inspetor abre quando ninguém escolheu uma). */
+  bestCopy(id) {
+    return this.copiesOf(id)[0] || null;
+  }
+
+  /** Coleção mudou por fora do inventário (ou dentro dele): refaz collection/stars/foil. */
+  syncInventory() {
+    rebuildDerived(this.save);
   }
 
   /**
@@ -175,7 +211,7 @@ class SacredCardsIdleApp {
   startMatch() {
     this.clock.clear();
     this.ui.clearLog();
-    const delay = this.engine.startMatch(this.save.challenge, this.save.deck, this.playerField(), this.equippedRelics(), this.playerMods());
+    const delay = this.engine.startMatch(this.save.challenge, this.deckIds(), this.playerField(), this.equippedRelics(), this.playerMods());
     this.arena.sync(this.engine.state);
     this.ui.renderPowerStrip();
     if (!this.paused) this.clock.start(delay);
@@ -191,7 +227,7 @@ class SacredCardsIdleApp {
   /** Poder do seu deck salvo (Estrelas e Equipamentos incluídos); recalcula só se deck/estrelas/equip mudaram. */
   myPower() {
     const s = this.save;
-    const sig = `${s.deck.join()}|${JSON.stringify(s.stars || {})}|${JSON.stringify(s.foil || {})}|${JSON.stringify(s.gear || {})}`;
+    const sig = JSON.stringify(s.deck.map((u) => s.cards[u]));
     if (this.powerSig !== sig) {
       this.powerSig = sig;
       this.powerMine = playerPower(s, this.cardDb);
@@ -207,89 +243,74 @@ class SacredCardsIdleApp {
     this.collection?.renderPower?.();
   }
 
-  // ==================== ESTRELAS ====================
+  // ==================== ESTRELAS / CÓPIAS ====================
 
-  /** Estrelas da coleção, no formato do motor. */
+  /** Cópias do deck no formato do motor: { id: [{ star, foil, gear }] } (cada cópia com o que é dela). */
   playerMods() {
-    return { stars: assignDeckStars(this.save.deck, this.save.stars), foil: deckFoil(this.save.deck, this.save.stars, this.save.foil), gear: structuredClone(this.save.gear || {}) };
+    return { copies: deckCopies(this.save) };
   }
 
-  // ==================== EQUIPAMENTOS DE INVENTÁRIO ====================
+  // ==================== EQUIPAMENTOS DE INVENTÁRIO (por cópia) ====================
 
-  gearSlots(monId) {
-    return GEAR_RULES.slotsByStar(this.starLevel(monId));
+  gearSlots(uid) {
+    return gearSlotsOf(this.inst(uid));
   }
 
-  gearOf(monId) {
-    return this.save.gear?.[monId] || [];
+  gearOf(uid) {
+    return this.inst(uid)?.gear || [];
   }
 
   /** cópias do Equipamento ainda não presas em monstro */
   gearFree(eqId) {
-    return Math.max(0, (this.save.collection[eqId] || 0) - (gearUsed(this.save.gear)[eqId] || 0));
+    return Math.max(0, (this.save.collection[eqId] || 0) - (equipUsed(this.save)[eqId] || 0));
   }
 
-  gearBonusOf(monId) {
-    return gearTotal(this.gearOf(monId), this.cardDb.byId.get(monId), this.cardDb.byId);
+  gearBonusOf(uid) {
+    const x = this.inst(uid);
+    return x ? gearTotal(x.gear, this.cardDb.byId.get(x.id), this.cardDb.byId) : { atk: 0, hp: 0 };
   }
 
-  equipGear(monId, eqId) {
-    const mon = this.cardDb.byId.get(monId);
+  equipGear(uid, eqId) {
+    const x = this.inst(uid);
+    const mon = x && this.cardDb.byId.get(x.id);
     const eq = this.cardDb.byId.get(eqId);
     if (!mon?.isMonster || !eq?.isGear) return { ok: false, reason: "Só Equipamentos em monstros." };
-    if (!(this.save.collection[monId] > 0)) return { ok: false, reason: "Você não tem este monstro." };
-    const list = this.gearOf(monId);
-    if (list.length >= this.gearSlots(monId)) return { ok: false, reason: `Sem slot livre (${list.length}/${this.gearSlots(monId)}). 2 estrelas dão 2 slots, 4 dão 3.` };
+    const slots = this.gearSlots(uid);
+    if (x.gear.length >= slots) return { ok: false, reason: `Sem slot livre (${x.gear.length}/${slots}). 2 estrelas dão 2 slots, 4 dão 3.` };
     if (this.gearFree(eqId) <= 0) return { ok: false, reason: "Todas as cópias deste Equipamento já estão equipadas." };
-    (this.save.gear ||= {})[monId] = [...list, eqId];
+    x.gear = [...x.gear, eqId];
     this.persist();
     this.refreshPower();
     return { ok: true };
   }
 
-  unequipGear(monId, index) {
-    const list = [...this.gearOf(monId)];
-    if (index < 0 || index >= list.length) return { ok: false };
+  unequipGear(uid, index) {
+    const x = this.inst(uid);
+    if (!x || index < 0 || index >= x.gear.length) return { ok: false };
+    const list = [...x.gear];
     const [eqId] = list.splice(index, 1);
-    if (list.length) this.save.gear[monId] = list;
-    else delete this.save.gear[monId];
+    x.gear = list;
     this.persist();
     this.refreshPower();
     return { ok: true, eqId };
   }
 
-  /** Redistribui todos os Equipamentos pelos monstros do deck salvo. */
-  autoEquip(deckIds = this.save.deck) {
-    const owned = {};
-    for (const [id, n] of Object.entries(this.save.collection)) if (this.cardDb.byId.get(id)?.isGear && n > 0) owned[id] = n;
-    this.save.gear = autoGear(deckIds, owned, this.cardDb.byId, (id) => this.starLevel(id));
+  /** Redistribui os Equipamentos livres (e os das cópias do deck) pelas cópias do deck salvo. */
+  autoEquip(uids = this.save.deck) {
+    const n = autoGearInsts(this.save, uids, this.cardDb.byId);
     this.save.gearInit = true;
     this.persist();
     this.refreshPower();
-    return Object.values(this.save.gear).reduce((s, l) => s + l.length, 0);
+    return n;
   }
 
-  /** Coerência do save: nunca mais equipamentos presos do que cópias, nem acima dos slots. */
+  /** Coerência do save: nunca mais equipamentos presos do que cópias, nem acima dos slots da cópia. */
   normalizeGear() {
-    const s = this.save;
-    s.gear ||= {};
-    const left = {};
-    for (const [monId, list] of Object.entries(s.gear)) {
-      const ok = [];
-      for (const eqId of list) {
-        left[eqId] ??= s.collection[eqId] || 0;
-        if (left[eqId] > 0 && ok.length < this.gearSlots(monId) && this.cardDb.byId.get(monId)?.isMonster) {
-          ok.push(eqId);
-          left[eqId]--;
-        }
-      }
-      if (ok.length) s.gear[monId] = ok;
-      else delete s.gear[monId];
-    }
-    if (!s.gearInit) this.autoEquip();
+    normalizeGearInsts(this.save, this.cardDb.byId);
+    if (!this.save.gearInit) this.autoEquip();
   }
 
-  /** Cópias que a fusão (Estrela/Campo) pode gastar: as livres fora do deck, mas a última cópia nunca é consumida. */
+  /** Cópias que a Forja/Campo podem gastar: as livres, mas a última cópia nunca é consumida. */
   fusibleCopies(id) {
     return Math.max(0, Math.min(this.spareCopies(id), (this.save.collection[id] || 0) - 1));
   }
@@ -297,6 +318,13 @@ class SacredCardsIdleApp {
   /** Imagem da carta com as estrelas (nível interno `level`; padrão = a melhor cópia). Só monstros têm estrelas. */
   cardImg(c, level = null, foil = false) {
     return cardImage(c, c.isMonster ? starCount(level ?? this.starLevel(c.id)) : 0, foil && c.isMonster);
+  }
+
+  /** Imagem de uma cópia específica (estrela e foil dela). */
+  instImg(uid) {
+    const x = this.inst(uid);
+    const c = x && this.cardDb.byId.get(x.id);
+    return c ? this.cardImg(c, x.star, x.foil) : "";
   }
 
   /** Níveis internos das cópias com estrela de `id` (maior primeiro). */
@@ -311,22 +339,9 @@ class SacredCardsIdleApp {
 
   /** { nível: quantidade } de todas as cópias de `id`. */
   levelCounts(id) {
-    return levelCounts(this.save.collection, this.save.stars, id, this.save.foil);
-  }
-
-  /** Estrelas por cópia nunca passam das cópias que existem (venda, import): corta as de menor nível. */
-  trimStars() {
-    const s = this.save;
-    for (const id of Object.keys(s.foil || {})) {
-      const room = Math.max(0, (s.collection[id] || 0) - (s.stars?.[id]?.length || 0));
-      if (s.foil[id] > room) s.foil[id] = room;
-      if (s.foil[id] <= 0) delete s.foil[id];
-    }
-    for (const id of Object.keys(s.stars || {})) {
-      const n = s.collection[id] || 0;
-      if (s.stars[id].length > n) s.stars[id] = s.stars[id].slice(0, n);
-      if (!s.stars[id].length) delete s.stars[id];
-    }
+    const out = {};
+    for (const x of instList(this.save, id)) if (!x.foil) out[x.star] = (out[x.star] || 0) + 1; // foil é contado à parte
+    return out;
   }
 
   /**
@@ -353,26 +368,29 @@ class SacredCardsIdleApp {
    */
   disenchant(id, qty = 1) {
     const card = this.cardDb.byId.get(id);
-    const res = disenchantApply(this.save, card, qty);
+    const res = disenchantApply(this.save, card, qty, this.cardDb.byId);
     if (res.ok) this.afterShardChange();
     return res;
   }
 
   /**
-   * Sobe UMA cópia não-foil de nível interno `level` para `level+1` gastando fragmentos da carta + DP (a cópia não some).
+   * Sobe UMA cópia de `id` de nível interno `level` para `level+1` gastando fragmentos da carta + DP (a cópia não some).
+   * `uid` escolhe a cópia; sem ele vai a melhor cópia daquele nível (a que tem mais equipamento / está no deck).
    * @param {string} id
    * @param {number} level nível interno atual da cópia (1 = ★0 … 5)
-   * @returns {{ok:boolean, reason?:string, next?:number, shards?:number, dp?:number, left?:number}}
-   *   em sucesso: `shards`/`dp` = custo pago, `left` = fragmentos que sobraram.
+   * @param {string} [uid]
+   * @returns {{ok:boolean, reason?:string, next?:number, shards?:number, dp?:number, left?:number, uid?:string}}
+   *   em sucesso: `shards`/`dp` = custo pago, `left` = fragmentos que sobraram, `uid` = a cópia que subiu.
    */
-  starUp(id, level) {
+  starUp(id, level, uid = null) {
     const card = this.cardDb.byId.get(id);
-    const res = starUpApply(this.save, card, level);
+    const res = starUpApply(this.save, card, level, uid, this.cardDb.byId);
     if (res.ok) this.afterShardChange();
     return res;
   }
 
   afterShardChange() {
+    this.syncInventory();
     this.persist();
     this.ui.renderHud();
     this.refreshPower();
@@ -558,20 +576,21 @@ class SacredCardsIdleApp {
     this.ui.renderHud();
   }
 
-  /** Coloca cartas na coleção. Cópias extras (além das 3 do deck) ficam guardadas para o mercado. */
+  /** Coloca cartas na coleção: cada uma vira uma cópia nova (★0; foil com 1 em 2.000). */
   addCards(cards) {
     const col = this.save.collection;
     const rolls = [];
     const out = cards.map((card) => {
       const owned = col[card.id] || 0;
-      col[card.id] = owned + 1;
       const foil = card.isMonster && Math.random() < FOIL.dropRate; // 1 em 2.000: a cópia que caiu é foil
-      if (foil) (this.save.foil ||= {})[card.id] = foilCount(this.save.foil, card.id) + 1;
+      const uid = addInst(this.save, card.id, { foil });
+      col[card.id] = owned + 1;
       if (owned === 0) this.save.seen[card.id] = false;
       const roll = card.isField ? this.rollFieldAffix(card) : null;
       if (roll) rolls.push(roll);
-      return { card, isNew: owned === 0, fieldRoll: roll, foil };
+      return { card, uid, isNew: owned === 0, fieldRoll: roll, foil };
     });
+    this.syncInventory();
     out.filter((r) => r.foil).forEach((r, i) => {
       setTimeout(() => {
         this.ui.toast(`✨ FOIL! ${r.card.name} veio brilhando`, "good");
@@ -626,7 +645,8 @@ class SacredCardsIdleApp {
     const chk = this.fieldCheck(id);
     if (!chk.ok) return chk;
     const s = this.save;
-    s.collection[id] -= chk.copies;
+    for (const x of worstFirst(freeInsts(s, id, this.cardDb.byId), this.cardDb.byId).slice(0, chk.copies)) delete s.cards[x.uid];
+    this.syncInventory();
     s.dp -= chk.dp;
     (s.fields ||= {})[id] = { ...this.fieldInfo(id), level: chk.next };
     this.persist();
@@ -674,10 +694,10 @@ class SacredCardsIdleApp {
   /** Os vários decks: o ativo (`save.activeDeck`) espelha `save.deck`/`save.field`, que são o que o motor usa. */
   syncActiveDeck() {
     const s = this.save;
-    if (!Array.isArray(s.decks) || !s.decks.length) s.decks = [{ name: "Deck 1", ids: [...s.deck], field: s.field || null }];
+    if (!Array.isArray(s.decks) || !s.decks.length) s.decks = [{ name: "Deck 1", uids: [...s.deck], field: s.field || null }];
     s.activeDeck = Math.min(Math.max(0, s.activeDeck | 0), s.decks.length - 1);
     const a = s.decks[s.activeDeck];
-    if (a.ids.length === 30 || !a.ids.length) a.ids = [...s.deck];
+    if (a.uids.length === 30 || !a.uids.length) a.uids = [...s.deck];
     a.field = s.field || null;
   }
 
@@ -691,7 +711,7 @@ class SacredCardsIdleApp {
   }
 
   persist() {
-    this.trimStars();
+    this.pruneDecks();
     persistSave(this.save);
     this.cloud?.markDirty();
   }
@@ -701,13 +721,26 @@ class SacredCardsIdleApp {
     persistSave(this.save);
   }
 
-  /** Cópias que podem ir ao mercado: o que sobra além do deck salvo e do slot de Campo. */
-  spareCopies(id) {
+  /** Decks salvos nunca apontam para cópias que saíram da coleção (Mercado, Forja, Campo). */
+  pruneDecks() {
     const s = this.save;
-    const inDeck = s.deck.filter((d) => d === id).length + (s.field === id ? 1 : 0) + (gearUsed(s.gear)[id] || 0);
-    // cópias foil não vão ao mercado (ele ainda não conhece variantes): ficam guardadas, as do deck já contam em inDeck
-    const foilKept = Math.max(0, foilCount(s.foil, id) - (deckFoil(s.deck, s.stars, s.foil)[id] || 0));
-    return Math.max(0, (s.collection[id] || 0) - inDeck - foilKept);
+    s.deck = s.deck.filter((u) => s.cards[u]);
+    for (const d of s.decks || []) d.uids = d.uids.filter((u) => s.cards[u]);
+  }
+
+  /** Cópias livres de `id` (fora de todo deck, do slot de Campo e, se for Equipamento, das presas em monstros). */
+  freeCopies(id) {
+    return freeInsts(this.save, id, this.cardDb.byId);
+  }
+
+  /** Quantas cópias de `id` podem ir ao mercado (as livres). */
+  spareCopies(id) {
+    return this.freeCopies(id).length;
+  }
+
+  /** A cópia está em algum deck? */
+  inAnyDeck(uid) {
+    return deckUidSet(this.save).has(uid);
   }
 
   /** Save que veio da nuvem substitui o local; recarrega para todo módulo partir do mesmo estado. */

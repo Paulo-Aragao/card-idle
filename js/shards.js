@@ -1,57 +1,58 @@
 /**
- * Fragmentos de carta (lógica pura, sem DOM): desmanchar cópias ★0 e subir estrelas.
+ * Fragmentos de carta (lógica pura, sem DOM): desmanchar cópias ★0 e subir estrelas de UMA cópia.
  * `save.shards = { id: n }` é o cofre por carta (preso à conta, não negociável); não confundir com
- * `save.relics.fragments` (Fragmentos do Milênio). Usado por `main.js` (`shardOptions`/`disenchant`/`starUp`) e por `sim/shards_check.mjs`.
+ * `save.relics.fragments` (Fragmentos do Milênio). Save v10: cada cópia é uma instância (`js/inventory.js`).
+ * Usado por `main.js` (`shardOptions`/`disenchant`/`starUp`) e por `sim/shards_check.mjs`.
  */
-import { STARS, SHARD_CAP, starCost, starLevelsOf, levelCounts, deckFoil, foilCount, shardCount } from "./rulesData.js";
-import { gearUsed } from "./gearData.js";
+import { STARS, SHARD_CAP, starCost, shardCount } from "./rulesData.js";
+import { instList, freeInsts, worstFirst, bestFirst, deckUidSet, rebuildDerived } from "./inventory.js";
 
 const num = (n) => Math.floor(n).toLocaleString("pt-BR");
 
-/** Cópias do deck salvo + slot de Campo + Equipamentos presos (o que `spareCopies` desconta). */
-function reservedCopies(save, id) {
-  return (save.deck || []).filter((d) => d === id).length + (save.field === id ? 1 : 0) + (gearUsed(save.gear)[id] || 0);
-}
-
-/** Cópias que podem ir ao mercado: o que sobra além do deck salvo, do slot de Campo, dos Equipamentos e das foil guardadas. */
-export function spareCopiesOf(save, id) {
-  const foilKept = Math.max(0, foilCount(save.foil, id) - (deckFoil(save.deck, save.stars, save.foil)[id] || 0));
-  return Math.max(0, (save.collection[id] || 0) - reservedCopies(save, id) - foilKept);
+/** Cópias que podem ir ao mercado: as livres (fora de todo deck, do Campo e das presas como Equipamento). */
+export function spareCopiesOf(save, id, byId) {
+  return freeInsts(save, id, byId).length;
 }
 
 /** Cópias que Campo/fragmentos podem gastar: as livres, mas a última cópia nunca é consumida. */
-export function fusibleCopiesOf(save, id) {
-  return Math.max(0, Math.min(spareCopiesOf(save, id), (save.collection[id] || 0) - 1));
+export function fusibleCopiesOf(save, id, byId) {
+  return Math.max(0, Math.min(spareCopiesOf(save, id, byId), instList(save, id).length - 1));
+}
+
+/** Cópias ★0, não-foil e sem Equipamento, livres (fora de deck/Campo): as únicas que viram fragmento. */
+function plainFree(save, id, byId) {
+  return freeInsts(save, id, byId).filter((x) => x.star === 1 && !x.foil && !x.gear?.length);
+}
+
+/** Quantas cópias de `id` podem ser desmanchadas agora (nunca a última cópia). */
+export function disenchantableCopies(save, id, byId) {
+  return Math.max(0, Math.min(plainFree(save, id, byId).length, instList(save, id).length - 1));
 }
 
 /**
- * Quantas cópias ★0 NÃO-foil de `id` podem ser desmanchadas agora: livres (fora do deck salvo e do Campo),
- * nunca a última cópia, nunca estreladas nem foil.
- */
-export function disenchantableCopies(save, id) {
-  const plain = levelCounts(save.collection, save.stars, id, save.foil)[1] || 0;
-  // o deck usa primeiro as estreladas, depois as foil; o resto das vagas ocupa cópias ★0 comuns
-  const inDeck = reservedCopies(save, id);
-  const plainReserved = Math.max(0, inDeck - starLevelsOf(save.stars, id).length - (deckFoil(save.deck, save.stars, save.foil)[id] || 0));
-  return Math.max(0, Math.min(fusibleCopiesOf(save, id), plain - plainReserved));
-}
-
-/**
- * Desmanche: `qty` cópias ★0 comuns → +1 fragmento da carta cada.
+ * Desmanche: `qty` cópias ★0 comuns livres → +1 fragmento da carta cada (as cópias somem).
  * @returns {{ok:boolean, reason?:string, gained:number, shards:number, max:number}}
  */
-export function disenchantApply(save, card, qty = 1) {
+export function disenchantApply(save, card, qty = 1, byId) {
   const id = card?.id;
-  const max = id ? disenchantableCopies(save, id) : 0;
+  const max = id ? disenchantableCopies(save, id, byId) : 0;
   const have = id ? shardCount(save.shards, id) : 0;
   if (!card?.isMonster) return { ok: false, reason: "Só monstros viram fragmentos.", gained: 0, shards: have, max: 0 };
   qty = Math.max(1, Math.floor(qty) || 1);
-  if (max < 1) return { ok: false, reason: "Nenhuma cópia ★0 livre (fora do deck, sem foil, e a última fica).", gained: 0, shards: have, max };
+  if (max < 1) return { ok: false, reason: "Nenhuma cópia ★0 livre (fora de deck, sem foil nem equipamento, e a última fica).", gained: 0, shards: have, max };
   if (have >= SHARD_CAP) return { ok: false, reason: "Cofre de fragmentos cheio.", gained: 0, shards: have, max };
   const n = Math.min(qty, max, SHARD_CAP - have);
-  save.collection[id] -= n;
+  for (const x of plainFree(save, id, byId).sort((a, b) => parseInt(b.uid, 36) - parseInt(a.uid, 36)).slice(0, n)) delete save.cards[x.uid];
   (save.shards ||= {})[id] = have + n;
+  rebuildDerived(save);
   return { ok: true, gained: n, shards: have + n, max: max - n };
+}
+
+/** { nível interno: cópias } das cópias NÃO-foil de `id` (foil ainda não sobe de estrela: GDD §11). */
+function levelsOf(save, id) {
+  const out = {};
+  for (const x of instList(save, id)) if (!x.foil) out[x.star] = (out[x.star] || 0) + 1;
+  return out;
 }
 
 /** Estado de cada degrau possível para `card` (uma cópia de nível `level` → `level+1`). */
@@ -61,33 +62,38 @@ function stepInfo(save, card, level, counts) {
   const hasCopy = (counts[level] || 0) > 0;
   const ok = hasCopy && have >= cost.shards && save.dp >= cost.dp;
   let reason = null;
-  if (!hasCopy) reason = "Sem cópia nesse nível (foil não sobe nesta versão).";
+  if (!hasCopy) reason = "Sem cópia nesse nível.";
   else if (have < cost.shards) reason = `Faltam ${num(cost.shards - have)} fragmento(s).`;
   else if (save.dp < cost.dp) reason = `Faltam ${num(cost.dp - save.dp)} DP.`;
   return { level, next: level + 1, copies: counts[level] || 0, shards: cost.shards, dp: cost.dp, ok, reason };
 }
 
+/** A cópia que sobe quando ninguém escolheu: a melhor daquele nível (no deck primeiro, depois a mais equipada). */
+export function starUpTarget(save, id, level, byId) {
+  const inDeck = deckUidSet(save);
+  const list = instList(save, id).filter((x) => x.star === level && !x.foil);
+  return bestFirst(list, byId).sort((a, b) => (inDeck.has(b.uid) ? 1 : 0) - (inDeck.has(a.uid) ? 1 : 0))[0] || null;
+}
+
 /**
- * Subir estrela: aplica fragmentos + DP em UMA cópia não-foil de nível interno `level` (ela vira `level+1`).
- * Não consome a cópia. A cópia pode estar no deck (o deck usa as melhores cópias).
- * @returns {{ok:boolean, reason?:string, next?:number, shards?:number, dp?:number, left?:number}}
+ * Subir estrela: aplica fragmentos + DP em UMA cópia de nível interno `level` (ela vira `level+1`).
+ * `uid` escolhe a cópia (tem de estar nesse nível); sem ele vai `starUpTarget`. A cópia pode estar no deck.
+ * @returns {{ok:boolean, reason?:string, next?:number, shards?:number, dp?:number, left?:number, uid?:string}}
  */
-export function starUpApply(save, card, level) {
+export function starUpApply(save, card, level, uid = null, byId = null) {
   if (!card?.isMonster) return { ok: false, reason: "Só monstros têm estrelas." };
   level = Math.floor(level);
   if (!(level >= 1 && level < STARS.max)) return { ok: false, reason: "Estrela máxima." };
-  const counts = levelCounts(save.collection, save.stars, card.id, save.foil);
-  const step = stepInfo(save, card, level, counts);
+  const step = stepInfo(save, card, level, levelsOf(save, card.id));
   if (!step.ok) return { ok: false, ...step };
-  const arr = [...starLevelsOf(save.stars, card.id)];
-  if (level > 1) arr.splice(arr.indexOf(level), 1);
-  arr.push(level + 1);
-  arr.sort((a, b) => b - a);
-  (save.stars ||= {})[card.id] = arr;
+  const target = uid ? save.cards[uid] && save.cards[uid].id === card.id && save.cards[uid].star === level && !save.cards[uid].foil && { uid } : starUpTarget(save, card.id, level, byId || new Map());
+  if (!target) return { ...step, ok: false, reason: "Essa cópia não está nesse nível." };
+  save.cards[target.uid].star = level + 1;
   save.shards[card.id] = shardCount(save.shards, card.id) - step.shards;
   if (save.shards[card.id] <= 0) delete save.shards[card.id];
   save.dp -= step.dp;
-  return { ok: true, ...step, left: shardCount(save.shards, card.id) };
+  rebuildDerived(save);
+  return { ok: true, ...step, uid: target.uid, left: shardCount(save.shards, card.id) };
 }
 
 /**
@@ -95,16 +101,16 @@ export function starUpApply(save, card, level) {
  * @returns {Array<{id:string, shards:number, disenchantable:number, levels:Object, steps:Array}>}
  */
 export function shardOptionsOf(save, cardById) {
-  const ids = new Set([...Object.keys(save.collection), ...Object.keys(save.shards || {})]);
+  const ids = new Set([...Object.keys(save.collection || {}), ...Object.keys(save.shards || {})]);
   const out = [];
   for (const id of ids) {
     const card = cardById.get(id);
     if (!card?.isMonster) continue;
-    const counts = levelCounts(save.collection, save.stars, id, save.foil);
+    const counts = levelsOf(save, id);
     const steps = [];
     for (let l = 1; l < STARS.max; l++) if (counts[l]) steps.push(stepInfo(save, card, l, counts));
     const shards = shardCount(save.shards, id);
-    const disenchantable = disenchantableCopies(save, id);
+    const disenchantable = disenchantableCopies(save, id, cardById);
     if (shards || disenchantable || steps.length) out.push({ id, shards, disenchantable, levels: counts, steps });
   }
   return out;

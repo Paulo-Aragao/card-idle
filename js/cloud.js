@@ -345,22 +345,32 @@ export class CloudSync {
     });
   }
 
-  sell(cardId, price) {
+  /** Anuncia UMA cópia (`uid`; Campo/Equipamento podem ir sem uid). O banco confere a posse e devolve a cópia que saiu. */
+  sell(cardId, price, uid = null) {
     return this.market(async () => {
-      const r = await this.api.rpc("create_listing", { p_card: cardId, p_price: price });
-      const col = this.app.save.collection;
-      col[cardId] = Math.max(0, (col[cardId] || 0) - 1);
-      if (!col[cardId]) delete col[cardId];
+      const r = await this.api.rpc("create_listing", { p_card: cardId, p_price: price, p_uid: uid });
+      const save = this.app.save;
+      const gone = r.uid || uid;
+      if (gone && save.cards?.[gone]) delete save.cards[gone];
+      this.app.syncInventory();
       this.saveMeta(r.rev);
       return r;
     });
   }
 
+  /** Cópia que voltou/chegou pelo Mercado (mesmo uid que o banco gravou). */
+  giveCopy(r) {
+    const save = this.app.save;
+    const had = save.collection[r.card_id] || 0;
+    if (r.uid) (save.cards ||= {})[r.uid] = { id: r.card_id, star: Math.max(1, Math.min(6, r.star || 1)), foil: !!r.foil, gear: [] };
+    this.app.syncInventory();
+    return had;
+  }
+
   cancel(listingId) {
     return this.market(async () => {
       const r = await this.api.rpc("cancel_listing", { p_id: listingId });
-      const col = this.app.save.collection;
-      col[r.card_id] = (col[r.card_id] || 0) + 1;
+      this.giveCopy(r);
       this.saveMeta(r.rev);
       return r;
     });
@@ -371,8 +381,7 @@ export class CloudSync {
       const r = await this.api.rpc("buy_listing", { p_id: listingId });
       const save = this.app.save;
       save.dp = Math.max(0, save.dp - r.price);
-      const had = save.collection[r.card_id] || 0;
-      save.collection[r.card_id] = had + 1;
+      const had = this.giveCopy(r);
       if (!had) save.seen[r.card_id] = false;
       save.stats.bought = (save.stats.bought || 0) + 1;
       this.saveMeta(r.rev);
@@ -382,13 +391,13 @@ export class CloudSync {
 
   openListings() {
     return this.api.select(
-      "listings?select=id,card_id,price,created_at,seller,profiles!listings_seller_fkey(username)&status=eq.open&order=created_at.desc&limit=300",
+      "listings?select=id,card_id,price,star,foil,created_at,seller,profiles!listings_seller_fkey(username)&status=eq.open&order=created_at.desc&limit=300",
     );
   }
 
   myListings() {
     return this.api.select(
-      `listings?select=id,card_id,price,status,created_at,closed_at,buyer:profiles!listings_buyer_fkey(username)&seller=eq.${this.userId}&order=created_at.desc&limit=60`,
+      `listings?select=id,card_id,price,star,foil,status,created_at,closed_at,buyer:profiles!listings_buyer_fkey(username)&seller=eq.${this.userId}&order=created_at.desc&limit=60`,
     );
   }
 }
