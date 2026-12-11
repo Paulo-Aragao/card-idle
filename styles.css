@@ -2687,45 +2687,45 @@ body.is-paused .mat::after { content: "Pausado"; font-family: var(--font-display
   --r-sm: 6px;
   --r-md: 8px;
   --r-lg: 10px;
-  --shell: #cfccc5;
-  --shell-dk: #b3afa6;
-  --bezel: #43444f;
+  --shell: #121318;
+  --shell-dk: #1d1f26;
+  --bezel: #2c2e37;
   --a-btn: #a5265c;
   --lcd: #9bbc0f;
   --lcd-dk: #0f380f;
-  --ink-blue: #27358a;
-  --shadow-panel: 0 2px 0 rgba(255, 255, 255, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.12);
+  --ink-blue: #7d8cff;
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 20px -10px rgba(0, 0, 0, 0.7);
 }
 
 body {
   color: var(--ink);
   background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.018) 0 1px, transparent 1px 3px),
-    radial-gradient(1400px 900px at 30% 0%, #dcd9d2 0%, transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+    radial-gradient(1400px 900px at 30% 0%, #1c1e26 0%, transparent 70%),
     var(--shell);
   background-attachment: fixed;
 }
 
 /* barra superior: direto na carcaça */
 .topbar { background: transparent; border: 0; box-shadow: none; padding: 6px 4px; }
-.brand-mark { background: var(--bezel); color: var(--shell); border-radius: 50%; box-shadow: none; }
+.brand-mark { background: var(--bezel); color: var(--lcd); border-radius: 50%; box-shadow: none; }
 .brand-name { font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 24px; letter-spacing: -0.01em; color: var(--ink-blue); }
 
 /* mostradores LCD */
-.res { background: var(--lcd); border: 0; border-radius: 6px; box-shadow: inset 0 2px 4px rgba(15, 56, 15, 0.45), 0 1px 0 rgba(255, 255, 255, 0.7); height: 36px; }
+.res { background: var(--lcd); border: 0; border-radius: 6px; box-shadow: inset 0 2px 4px rgba(15, 56, 15, 0.45), 0 0 0 2px var(--bezel); height: 36px; }
 .res-value, .res-label, .res-icon { color: var(--lcd-dk) !important; }
 .res-value { font-weight: 600; font-size: 19px; }
 .res-icon.gold { background: radial-gradient(circle at 35% 30%, #fff 0 15%, var(--lcd-dk) 16%); box-shadow: none; }
 
 /* botões de borracha (cinza) e botão A (magenta) */
-.speed-group { background: var(--shell-dk); border: 0; border-radius: 999px; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.25); padding: 4px; }
-.speed-btn { border-radius: 999px; color: #4a4845; }
-.speed-btn[aria-checked="true"] { background: #5d5b58; color: #f0eee8; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
-.speed-btn:hover:not([aria-checked="true"]) { background: rgba(0, 0, 0, 0.08); color: #222; }
-.icon-btn { border-radius: 50%; width: 38px; height: 38px; border: 0; background: #8e8b86; color: #f4f2ec; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 2px 3px rgba(0, 0, 0, 0.25); }
-.icon-btn:hover { background: #7a7772; color: #fff; }
+.speed-group { background: var(--shell-dk); border: 0; border-radius: 999px; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5); padding: 4px; }
+.speed-btn { border-radius: 999px; color: #8a8e99; }
+.speed-btn[aria-checked="true"] { background: #3d404b; color: #f0eee8; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.speed-btn:hover:not([aria-checked="true"]) { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.icon-btn { border-radius: 50%; width: 38px; height: 38px; border: 0; background: #2f323b; color: #d8dbe2; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.icon-btn:hover { background: #3c3f4a; color: #fff; }
 .icon-btn.is-paused, #btn-pause { background: var(--a-btn); color: #fff; }
-.icon-btn.is-off::after { box-shadow: 0 0 0 2px #8e8b86; }
+.icon-btn.is-off::after { box-shadow: 0 0 0 2px #2f323b; }
 
 .btn { border-radius: 999px; border: 0; background: #3a434e; color: var(--ink); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1); padding: 8px 18px; }
 .btn:hover { background: #46505d; }
@@ -2742,7 +2742,7 @@ body {
   border: 14px solid var(--bezel);
   border-top-width: 26px;
   border-radius: 14px 14px 46px 14px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 0 rgba(255, 255, 255, 0.5), 0 10px 24px -12px rgba(0, 0, 0, 0.5), inset 0 0 0 2px #0b0e11;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 30px -14px rgba(0, 0, 0, 0.8), inset 0 0 0 2px #0b0e11;
 }
 .console::before, .arena::after {
   content: "";
@@ -2813,12 +2813,12 @@ select:focus, input:focus, textarea:focus { border-color: var(--lcd) !important;
 .modal-close { border-radius: 50%; background: #3a434e; border: 0; }
 .toggle input:checked + .toggle-ui { background: rgba(155, 188, 15, 0.25); border-color: var(--lcd); }
 .toggle input:checked + .toggle-ui::after { background: var(--lcd); }
-.modal { background: rgba(60, 58, 54, 0.55); }
+.modal { background: rgba(6, 7, 10, 0.7); }
 :focus-visible { outline-color: var(--a-btn); }
 
 @media (max-width: 620px) {
-  .tabs { background: var(--shell); border-top: 1px solid var(--shell-dk); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); gap: 4px; box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15); }
-  .tab { height: 42px; border: 0; border-radius: 10px; padding: 0 2px; background: #8e8b86; color: #f4f2ec; font-size: 11px; }
+  .tabs { background: var(--shell); border-top: 1px solid var(--shell-dk); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); gap: 4px; box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.5); }
+  .tab { height: 42px; border: 0; border-radius: 10px; padding: 0 2px; background: #2f323b; color: #d8dbe2; font-size: 11px; }
   .tab.is-active { background: var(--a-btn); color: #fff; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3); }
   .gba-box, .console, .arena { border-width: 8px; border-top-width: 18px; border-radius: 12px 12px 30px 12px; }
   .console::before, .arena::after { top: -12px; height: 5px; }
