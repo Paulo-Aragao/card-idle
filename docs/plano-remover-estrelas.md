@@ -25,6 +25,13 @@ Status: **PLANO — nada implementado.** Base: `docs/briefing-slots-vs-estrelas.
 6. **Migração do save:** ★ existentes → slots/teto `1 + (★≥2) + (★≥4)` (1/2/3) **sem perder poder de equipamento**; fragmentos → DP em taxa fixa (proposta: valor do degrau mais barato por fragmento, ou 1 fragmento = X DP) e **registrar no save**; DP gasto em estrelas não é estornado.
 7. **Mercado:** taxa de 5% e piso de preço entram juntos ou depois (já era TODO).
 
+## 3a. Decisões já tomadas pelo dono
+- **Reroll/lapidação (D): 2ª fase.** 1ª fase = pacote C + desmanche em DP fixo.
+- **Foil: sorteio único com piso 2** (sem rolar 2×).
+- **Poder:** compensar **abatendo `statBonus`/`challengeTune` do rival** (retune), sem bônus novo ao jogador.
+- **Destravar +1 slot a cada 10 vitórias** com a cópia no deck.
+- **Ainda em aberto:** pesos do sorteio (propor 1–3 por raridade e validar por σ ≤ 6%), taxa de conversão dos fragmentos em DP, taxa/piso de preço do Mercado.
+
 ## 4. Superfície do refactor (conferida por grep)
 - **Dados:** `data/rules.json` (`stars` → remover; adicionar `slots`: pesos, pity, N vitórias), `data/gear.json` (`slotStars` → `slots`), `data/cards.json` (menções).
 - **Lógica pura:** `js/rulesData.js` (STARS, starMultiplier, starCost, starCount…), `js/inventory.js` (`star`, `instScore`, `bestFirst`, `gearSlotsOf`, `rebuildDerived.stars`, `deckCopies`), `js/shards.js` (**remover inteiro**), `js/gearData.js` (`slotsByStar`, `autoGear`), `js/storage.js` (SAVE_VERSION 11, `sanitizeStars/Shards`, migração).
