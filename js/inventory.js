@@ -96,15 +96,26 @@ export function worstFirst(list, byId) {
  * Cópias livres de `id` (fora de qualquer deck, do slot de Campo e, se for Equip Spell, das presas em monstros).
  * Para Campo/Equipamento as cópias são iguais: devolve as de uid mais novo como "livres".
  */
-export function freeInsts(save, id, byId) {
+export function freeInsts(save, id, byId, ix = null) {
   const card = byId.get(id);
-  const all = instList(save, id);
+  const all = ix ? [...(ix.byId.get(id) || [])] : instList(save, id);
   if (card?.isField || isGearId(id)) {
-    const held = (save.field === id ? 1 : 0) + (equipUsed(save)[id] || 0);
+    const held = (save.field === id ? 1 : 0) + ((ix ? ix.equip : equipUsed(save))[id] || 0);
     return all.sort((a, b) => parseInt(b.uid, 36) - parseInt(a.uid, 36)).slice(0, Math.max(0, all.length - held));
   }
-  const locked = deckUidSet(save);
+  const locked = ix ? ix.locked : deckUidSet(save);
   return all.filter((x) => !locked.has(x.uid));
+}
+
+/** Índice de uma passada só (O(n)): cópias por id, uids presos em deck e Equipamentos presos. Use em laços sobre muitas cartas. */
+export function instIndex(save) {
+  const byId = new Map();
+  for (const [uid, x] of Object.entries(save.cards || {})) {
+    let l = byId.get(x.id);
+    if (!l) byId.set(x.id, (l = []));
+    l.push({ uid, ...x });
+  }
+  return { byId, locked: deckUidSet(save), equip: equipUsed(save) };
 }
 
 /** A cópia `uid` pode sair da coleção (Mercado)? Equipamentos dela voltam para o inventário. */

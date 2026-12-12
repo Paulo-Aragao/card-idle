@@ -5,7 +5,7 @@
  * Usado por `main.js` (`shardOptions`/`disenchant`/`starUp`) e por `sim/shards_check.mjs`.
  */
 import { STARS, SHARD_CAP, starCost, shardCount } from "./rulesData.js";
-import { instList, freeInsts, worstFirst, bestFirst, deckUidSet, rebuildDerived } from "./inventory.js";
+import { instList, instIndex, freeInsts, worstFirst, bestFirst, deckUidSet, rebuildDerived } from "./inventory.js";
 
 const num = (n) => Math.floor(n).toLocaleString("pt-BR");
 
@@ -20,13 +20,14 @@ export function fusibleCopiesOf(save, id, byId) {
 }
 
 /** Cópias ★0, não-foil e sem Equipamento, livres (fora de deck/Campo): as únicas que viram fragmento. */
-function plainFree(save, id, byId) {
-  return freeInsts(save, id, byId).filter((x) => x.star === 1 && !x.foil && !x.gear?.length);
+function plainFree(save, id, byId, ix = null) {
+  return freeInsts(save, id, byId, ix).filter((x) => x.star === 1 && !x.foil && !x.gear?.length);
 }
 
 /** Quantas cópias de `id` podem ser desmanchadas agora (nunca a última cópia). */
-export function disenchantableCopies(save, id, byId) {
-  return Math.max(0, Math.min(plainFree(save, id, byId).length, instList(save, id).length - 1));
+export function disenchantableCopies(save, id, byId, ix = null) {
+  const total = ix ? (ix.byId.get(id) || []).length : instList(save, id).length;
+  return Math.max(0, Math.min(plainFree(save, id, byId, ix).length, total - 1));
 }
 
 /**
@@ -49,9 +50,9 @@ export function disenchantApply(save, card, qty = 1, byId) {
 }
 
 /** { nível interno: cópias } das cópias NÃO-foil de `id` (foil ainda não sobe de estrela: GDD §11). */
-function levelsOf(save, id) {
+function levelsOf(save, id, ix = null) {
   const out = {};
-  for (const x of instList(save, id)) if (!x.foil) out[x.star] = (out[x.star] || 0) + 1;
+  for (const x of ix ? ix.byId.get(id) || [] : instList(save, id)) if (!x.foil) out[x.star] = (out[x.star] || 0) + 1;
   return out;
 }
 
@@ -103,14 +104,15 @@ export function starUpApply(save, card, level, uid = null, byId = null) {
 export function shardOptionsOf(save, cardById) {
   const ids = new Set([...Object.keys(save.collection || {}), ...Object.keys(save.shards || {})]);
   const out = [];
+  const ix = instIndex(save); // uma varredura só: antes era O(ids × cópias) e travava com coleção grande
   for (const id of ids) {
     const card = cardById.get(id);
     if (!card?.isMonster) continue;
-    const counts = levelsOf(save, id);
+    const counts = levelsOf(save, id, ix);
     const steps = [];
     for (let l = 1; l < STARS.max; l++) if (counts[l]) steps.push(stepInfo(save, card, l, counts));
     const shards = shardCount(save.shards, id);
-    const disenchantable = disenchantableCopies(save, id, cardById);
+    const disenchantable = disenchantableCopies(save, id, cardById, ix);
     if (shards || disenchantable || steps.length) out.push({ id, shards, disenchantable, levels: counts, steps });
   }
   return out;

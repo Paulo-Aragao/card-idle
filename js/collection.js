@@ -9,7 +9,7 @@ import { KEYWORD_META, formatEffectTitle, formatEffectDesc, formatEffectBadge } 
 import { sound } from "./sound.js";
 import { MAX_DECKS } from "./storage.js";
 import { maxCopies, deckBlock, isSpellId, starMultiplier, starCount, STARS, FOIL, foilCount } from "./rulesData.js";
-import { deckCopies, instList, bestFirst } from "./inventory.js";
+import { deckCopies, instList, instIndex, bestFirst } from "./inventory.js";
 import { GEAR_RULES, gearBonus, affinityLabel } from "./gearData.js";
 import { FIELD_DEFS, FIELD_RULES, fieldBonus, fieldPurity, purityMult, levelMult, affixLabel, tierInfo } from "./fieldsData.js";
 import { rarityIcon } from "./cardFrame.js";
@@ -660,12 +660,13 @@ export class CollectionView {
     if (el !== "all") list = list.filter((c) => c.isMonster && c.element === el);
     if (type !== "all") list = list.filter((c) => c.isMonster && c.monsterType === type);
     list.sort(SORTERS[sort] || SORTERS.power);
+    const ixPool = instIndex(this.app.save);
     this.$("pool").innerHTML = list.length
       ? list.map((c) => {
           const owned = c.isField ? col[c.id] : Math.min(maxCopies(c.id), col[c.id]);
           const used = c.isField ? (field === c.id ? 1 : 0) : counts[c.id] || 0;
           const left = c.isField ? (field === c.id ? 0 : 1) : deckBlock(draftIds, c.id) ? 0 : owned - used;
-          const ng = c.isMonster ? instList(this.app.save, c.id).reduce((t, x) => t + (x.gear?.length || 0), 0) : 0;
+          const ng = c.isMonster ? (ixPool.byId.get(c.id) || []).reduce((t, x) => t + (x.gear?.length || 0), 0) : 0;
           const sub = c.isMonster
             ? `${elementIcon(c.element)}${typeIcon(c.monsterType)} ${this.starTag(c.id)}${ng ? `<b class="gear-tag" title="${ng} Equipamento(s) nas suas cópias">🗡${ng}</b> ` : ""}${c.atk}/${c.hp}${c.effects.length ? ` · ${c.effects.map((e) => KEYWORD_META[e.type]?.icon || "✦").join("")}` : ""}`
             : c.isGear
@@ -722,13 +723,14 @@ export class CollectionView {
   dexEntries() {
     const col = this.app.save.collection;
     const out = [];
+    const ix = instIndex(this.app.save); // uma varredura só (antes: O(cartas × cópias))
     for (const c of this.dexList()) {
       if (!(col[c.id] > 0)) {
         out.push({ c, level: 1, qty: 0 });
         continue;
       }
       const groups = new Map();
-      for (const x of instList(this.app.save, c.id)) {
+      for (const x of ix.byId.get(c.id) || []) {
         const gear = [...(x.gear || [])].sort();
         const key = `${x.star}|${x.foil ? 1 : 0}|${gear.join(",")}`;
         const g = groups.get(key);
