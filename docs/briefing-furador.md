@@ -32,3 +32,18 @@ Avalie a ideia **no cenário de progressão de um idle**: loop de longo prazo, e
 7. **Escala de tempo desejada:** o número de 3 h para furar um deck todo era "uma loucura" (barato demais). Min-max pode levar **dezenas de horas**; um **deck full Secreto** pode levar **semanas** (com sorte nas falhas).
 
 Perguntas desta rodada: (a) tabela de chance de falha e custo por tier/furo para atingir essas escalas; (b) como evitar que furar cartas baratas (Comuns) com equipamento forte seja sempre o ótimo, se o preço do Furador segue a raridade da carta; (c) o híbrido (slot 2 por 10 vitórias) ainda faz sentido ou o Furador puro com falha é melhor num jogo de Mercado?; (d) design dos equipamentos fixos (+1000/+1000), tiers, drops e variedade; (e) loop de endgame.
+
+---
+# ADENDO 2 — Rodada 4 (DECISÕES FECHADAS do dono; não rediscutir, só projetar dentro delas)
+
+Sobre o "problema" de furar Comuns: o dono **não vê como problema real**. Se há risco, é **cartas terem furos demais** (muitos furos por carta), não o fato de furar Comuns.
+
+1. **SEM limites/tetos de uso**: equipamento de +1k vale em qualquer carta (como no YGO real: serve em carta de 0 ATK ou de 4k). Sem "host mínimo", sem teto de furos por raridade.
+2. **SEM pity.** Chance de sucesso perto de **50%** para haver risco real.
+3. **NÃO desfura e NÃO há reembolso.**
+4. **Não precisa existir "deck full Secreto"** (não há 30 Secretas).
+5. **Sem drop de Furador no início.** Furador é **vendido na loja** por DP: o jogador **farma DP e compra**. Logo não há taxa de drop, só **preço**.
+6. Equipamentos: serão todos refeitos, **seguindo raridades como as cartas** (N/R/SR/UR/SEC).
+7. **Mercado é dos players**: o designer não interfere (sem piso, sem taxa imposta, sem recompra).
+
+Pontos ainda abertos que os agents podem propor: preço do Furador por tier (em DP e em HORAS de farm), quantos furos máximos por carta (hoje 2 furos = 3 slots; é "muito"?), se a chance varia por tier ou é ~50% fixa, o que a falha consome, valores dos equipamentos por raridade, dreno de DP, loop de endgame, impacto na escada e plano de implementação.
