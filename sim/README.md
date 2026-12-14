@@ -34,7 +34,7 @@ Scripts avulsos (todos aceitam `--games=N`):
 - `lib/load.mjs` troca o `fetch("./cards.json")` do navegador por leitura de arquivo e chama o `loadCardDatabase()` real.
 - `lib/duel.mjs` monta os dois lados com o próprio `startMatch` e troca o lado inimigo, para duelar dois decks quaisquer (o motor só conhece "jogador × fase"). Contra a campanha usa a fase real (`{ wave: N }`, com o bônus do Torneio Infinito).
 - `lib/decks.mjs` monta os arquétipos respeitando as regras (30 cartas, máx. 3 cópias, Campo fora dos 30). O `tier` limita a raridade para simular a fase da coleção: `early` N+R, `mid` até SR, `late` até UR, `end` tudo.
-- `lib/budget.mjs` monta decks com orçamento de custo (usado pelo `capacity.mjs`); `lib/ladderPlayer.mjs` é o jogador virtual da escada (boosters com pity, Montar, Estrelas, relíquias, derrota custa DP); `lib/meta.mjs` tem a dinâmica do replicador e a diversidade; `lib/util.mjs` tem utilitários de E/S (grava em `sim/out/`).
+- `lib/budget.mjs` monta decks com orçamento de custo (usado pelo `capacity.mjs`); `lib/ladderPlayer.mjs` é o jogador virtual da escada (boosters com pity, Montar, relíquias, derrota custa DP); `lib/meta.mjs` tem a dinâmica do replicador e a diversidade; `lib/util.mjs` tem utilitários de E/S (grava em `sim/out/`).
 - Tudo é determinístico (sementes fixas): rodar de novo dá os mesmos números.
 
 ## Ao mudar regras ou cartas

@@ -18,7 +18,6 @@ import { DeckLab, deckProfile, TIER_PT } from "./lib/decks.mjs";
 import { BOOSTER_PACKS, openBoosterPack, autoBuildDeck, autoPickField, buildStarterDeck, getDuelistInfo, createRng, CAMPAIGN_LENGTH, RARITY } from "../js/cardData.js";
 import { RELIC_REWARDS, relicSlotsFor, fragmentsForWin, RELIC_UPGRADE } from "../js/relicsData.js";
 import { legacyWaveToKey, migrateLegacyProgress, difficultyOf } from "../js/duelistsData.js";
-import { starCost, STARS } from "../js/rulesData.js";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
 const WAVES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 23, 28, 33, 43, 53, 63];
@@ -89,31 +88,6 @@ function simulatePlayer(db, lab, { packPolicy, wavePolicy, seed, maxHours, speed
           st.dp -= cost.dp;
           relics.owned[id] = lv + 1;
           equipRelics();
-        }
-      }
-      // Estrelas: com cópias sobrando, funde as cartas do deck (mais fortes primeiro) antes de comprar pacotes
-      if (useStars) {
-        const inDeck = {};
-        for (const id of deck.ids) inDeck[id] = (inDeck[id] || 0) + 1;
-        const cands = Object.keys(inDeck).map((id) => db.byId.get(id)).filter((c) => c.isMonster).sort((x, y) => y.power - x.power);
-        for (const c of cands) {
-          const next = (stars[c.id] || 1) + 1;
-          if (next > STARS.max) continue;
-          // v9: cópia sobrando = 1 fragmento (desmanchar); estrela custa fragmentos + DP POR CÓPIA do deck (o sim usa 1 nível por id)
-          const spare = collection[c.id] - inDeck[c.id];
-          if (spare > 0) {
-            shards[c.id] = (shards[c.id] || 0) + spare;
-            collection[c.id] -= spare;
-          }
-          const n = inDeck[c.id];
-          const cost = starCost(c, next);
-          if ((shards[c.id] || 0) >= cost.shards * n && st.dp >= cost.dp * n) {
-            shards[c.id] -= cost.shards * n;
-            st.dp -= cost.dp * n;
-            st.spent += cost.dp * n;
-            stars[c.id] = next;
-            st.starUps = (st.starUps || 0) + 1;
-          }
         }
       }
       const pack = packOrder()[0];

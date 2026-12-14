@@ -61,13 +61,12 @@ const refs = [
   { ...lab.brute("mid", 3, 0), name: "Coleção média (até SR)" },
   { ...lab.brute("late", 6, 0), name: "Coleção forte (até UR)" },
   { ...lab.brute("end", 9, 0), name: "Endgame" },
-  { ...lab.brute("end", 9, 0), name: "Endgame ★5 + equip.", mods: { stars: {}, gear: {} } },
+  { ...lab.brute("end", 9, 0), name: "Endgame + equip. (todos FOIL: 1 furo)", mods: { gear: {} } },
 ];
-// Endgame com Estrelas e equipamentos (o teto real do jogador)
+// Endgame com equipamentos (1 furo por monstro = todas as cartas FOIL: o teto real do jogador)
 {
   const r = refs[5];
-  for (const id of r.ids) if (db.byId.get(id).isMonster) r.mods.stars[id] = 5;
-  r.mods.gear = lab.gearFor(r.ids, "end", { copies: 3, star: 5 });
+  r.mods.gear = lab.gearFor(r.ids, "end", { copies: 3, slots: 1 });
   r.relics = [{ id: "rod", level: 3 }, { id: "ring", level: 3 }, { id: "puzzle", level: 3 }];
 }
 const curve = {};

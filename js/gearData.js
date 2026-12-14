@@ -6,7 +6,7 @@
  * Bônus plano: ajuda mais os monstros fracos com bons efeitos do que as bombas.
  *
  *   GEAR_DEFS    id → afinidade (Tipo ou Atributo; null = serve igual em qualquer um)
- *   GEAR_RULES   multiplicadores, slots por Estrela
+ *   GEAR_RULES   multiplicadores, furos (slots) por cópia: foil = 1, comum = 0
  *   save.cards[uid].gear  [equipId, ...] — cada cópia de equipamento fica presa a 1 cópia de monstro
  */
 
@@ -17,8 +17,8 @@ export const GEAR_RULES = {
   mult: DATA.gear.rules.mult,
   /** bônus extra quando o Tipo/Atributo do monstro bate com a afinidade do equipamento */
   affinityMult: DATA.gear.rules.affinityMult,
-  /** slots por monstro: 1 + um por limiar de nível (`slotStars`: 3 = 2★, 5 = 4★ → máx. 3 slots) */
-  slotsByStar: (star) => 1 + DATA.gear.rules.slotStars.filter((n) => star >= n).length,
+  /** furos (slots de Equipamento) de uma cópia: FOIL = `slotsFoil` (1), comum = `slotsPlain` (0). Qualquer equipamento em qualquer carta. */
+  slotsFor: (foil) => (foil ? DATA.gear.rules.slotsFoil : DATA.gear.rules.slotsPlain),
 };
 
 /** Equip Spells do GBA (mesmos ids de classifySpellOrTrap) e com quem combinam: `data/gear.json` (`{type}`, `{element}` ou null). */
@@ -72,14 +72,14 @@ export function affinityLabel(equipId, typePt = (t) => t, elPt = (e) => e) {
  * @param {string[]} deckIds deck de 30
  * @param {Record<string, number>} owned equipamentos disponíveis { id: cópias }
  * @param {Map} byId banco
- * @param {(id) => number} starOf Estrela do monstro (slots)
+ * @param {(id) => number} slotsOf furos do monstro (padrão 1)
  * @returns {Record<string, string[]>} { monsterId: [equipIds] }
  */
-export function autoGear(deckIds, owned, byId, starOf = () => 1) {
+export function autoGear(deckIds, owned, byId, slotsOf = () => 1) {
   const count = {};
   for (const id of deckIds) if (byId.get(id)?.isMonster) count[id] = (count[id] || 0) + 1;
   const mons = Object.keys(count).map((id) => byId.get(id));
-  const free = Object.fromEntries(mons.map((c) => [c.id, GEAR_RULES.slotsByStar(starOf(c.id))]));
+  const free = Object.fromEntries(mons.map((c) => [c.id, slotsOf(c.id)]));
   const pool = [];
   for (const [id, n] of Object.entries(owned || {})) if (isGearId(id) && byId.get(id)) for (let k = 0; k < n; k++) pool.push(byId.get(id));
   // os mais fortes primeiro

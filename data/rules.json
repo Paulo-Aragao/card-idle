@@ -25,31 +25,7 @@
   "895": 1,
   "897": 1
  },
- "stars": {
-  "max": 6,
-  "pctPerStar": 5,
-  "shards": {
-   "2": 2,
-   "3": 4,
-   "4": 8,
-   "5": 16,
-   "6": 32
-  },
-  "dp": {
-   "common": 20,
-   "rare": 50,
-   "super": 150,
-   "legend": 500,
-   "secret": 2000
-  },
-  "dpLevelMult": {
-   "2": 1,
-   "3": 2,
-   "4": 4,
-   "5": 8,
-   "6": 16
-  }
- },
+ "legacyStars": {"dp": {"common": 20, "rare": 50, "super": 150, "legend": 500, "secret": 2000}, "dpLevelMult": {"2": 1, "3": 2, "4": 4, "5": 8, "6": 16}, "refundPct": 10, "shardDp": 10},
  "foil": {
   "dropRate": 0.0005,
   "type": "holo"

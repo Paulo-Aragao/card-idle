@@ -6,7 +6,7 @@
 import { DATA } from "./dataStore.js";
 import { getCardEffects } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
-import { maxCopies, deckBlock, assignDeckStars, registerCardGroups, registerSpellIds, starMultiplier } from "./rulesData.js";
+import { maxCopies, deckBlock, registerCardGroups, registerSpellIds } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
 import { isGearId, autoGear, gearTotal } from "./gearData.js";
 import { BASE_DUELISTS, challengeConfig, challengeInfo, legacyWaveToKey } from "./duelistsData.js";
@@ -679,7 +679,7 @@ export function getWaveConfig(challenge, cardList) {
 
 /**
  * Poder do deck = (soma de ATK + soma de HP[DEF]) dos monstros do deck ÷ 2, arredondado.
- * Usa os mesmos números que o motor põe em campo (createMonster): ATK/HP base × multiplicador de Estrela
+ * Usa os mesmos números que o motor põe em campo (createMonster): ATK/HP base
  * + Equipamentos (gearTotal) + bônus plano por monstro. Magias/Armadilhas/Campo/Equipamentos contam 0 por enquanto.
  *
  * TODO(poder-magias): somar o que cada Magia/Armadilha/Campo/Equipamento adiciona de poder ao deck
@@ -687,30 +687,27 @@ export function getWaveConfig(challenge, cardList) {
  *
  * @param {string[]} cardIds cartas do deck (ids)
  * @param {{byId:Map}|Map} cardDb banco (`{ byId }`) ou o próprio Map id → carta
- * @param {{stars?:object, gear?:object, bonusAtk?:number, bonusHp?:number}} opts
- *   stars/gear: Estrelas e Equipamentos do dono; bonusAtk/bonusHp: bônus fixo aplicado a TODO monstro (rival: `statBonus`).
+ * @param {{gear?:object, copies?:object, bonusAtk?:number, bonusHp?:number}} opts
+ *   gear/copies: Equipamentos do dono (`copies` = { id: [{ foil, gear }] } das cópias do deck); bonusAtk/bonusHp: bônus fixo aplicado a TODO monstro (rival: `statBonus`).
  * @returns {{power:number, atk:number, hp:number, monsters:number, size:number}}
  */
 export function deckPowerDetail(cardIds, cardDb, opts = {}) {
   const byId = cardDb?.byId || cardDb;
-  const { stars = {}, gear = {}, bonusAtk = 0, bonusHp = 0, copies = null } = opts;
+  const { gear = {}, bonusAtk = 0, bonusHp = 0, copies = null } = opts;
   let atk = 0;
   let hp = 0;
   let monsters = 0;
-  const queue = copies ? null : assignDeckStars(cardIds, stars);
   const cq = copies ? Object.fromEntries(Object.entries(copies).map(([k, v]) => [k, [...v]])) : null;
   for (const id of cardIds || []) {
-    // save v10: cada cópia com a estrela e os equipamentos dela
-    const x = cq ? cq[id]?.shift() || { star: 1, gear: [] } : null;
-    const lv = x ? x.star || 1 : queue[id].shift() || 1;
+    // save v10/v11: cada cópia com os equipamentos dela
+    const x = cq ? cq[id]?.shift() || { gear: [] } : null;
     const gl = x ? x.gear || [] : gear[id] || [];
     const c = byId.get(id);
     if (!c?.isMonster) continue;
     monsters++;
-    const mult = starMultiplier(lv);
     const g = gl.length ? gearTotal(gl.filter((e) => byId.get(e)?.isGear), c, byId) : { atk: 0, hp: 0 };
-    atk += Math.round(c.atk * mult) + g.atk + bonusAtk;
-    hp += Math.round(c.hp * mult) + g.hp + bonusHp;
+    atk += c.atk + g.atk + bonusAtk;
+    hp += c.hp + g.hp + bonusHp;
   }
   return { power: Math.round((atk + hp) / 2), atk, hp, monsters, size: (cardIds || []).length };
 }

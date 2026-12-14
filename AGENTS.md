@@ -33,8 +33,8 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `styles.css` | Tema "Portátil" (videogame de bolso escuro: base "Reino das Sombras" + camada no fim do arquivo que redefine os tokens; carcaça grafite `--shell`, cada painel é uma tela com moldura `--bezel` e canto inferior direito largo, LED/filetes, DP e coleção em visor LCD `--lcd`, ação principal magenta `--a-btn`; tokens no `:root`: superfícies `--wood-*`/`--well`, linhas `--line*`, raios `--r-*`; fonte única Jost, itálico nos títulos), variáveis `--pp-w1..4` / `--pp-h1..4` / `--pp-cell` / `--pp-hair`, `body.lcd`, `body.motion-reduced|motion-full`, raridades (`.r-*`, `.rar-*`, `.aura-*`). |
 | `js/main.js` | Bootstrap (`SacredCardsIdleApp`): liga `BattleEngine` + `BattleClock` + `ArenaView` + `GameUI` + `CollectionView` + `BoosterShop`; economia (DP — moeda única, desbloqueio de fases, ganhos offline), configurações e áudio no primeiro gesto. Com a aba oculta não enfileira coreografia (só `sync` ao voltar). |
 | `js/cardData.js` | Carrega/normaliza as 900 cartas, `spellProfile` das 127 magias/armadilhas, raridade (`RARITY`), deck inicial, duelistas (`getDuelistInfo`, `getWaveConfig`), `BOOSTER_PACKS`, `PITY_RULES`, `openBoosterPack`, `autoBuildDeck`, `createRng`. |
-| `js/rulesData.js` | **Fonte única das regras de balanceamento**: `RULES` (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, `spellCopies` = toda Magia 1 cópia, `equipMult`), `LIMITED`/`maxCopies` (usa `registerSpellIds`, preenchido por `loadCardDatabase`), `TRIBE_TRAITS` e `STARS`. O motor e a UI só leem daqui; `sim/variants.mjs` liga/desliga cada regra. |
-| `js/gearData.js` | **Equipamentos de inventário**: `GEAR_DEFS` (Equip Spells do GBA + afinidade), `GEAR_RULES` (×1,6, afinidade ×1,5, slots por Estrela), `gearBonus`/`gearTotal`, `autoGear`. Cartas com `isGear` (e `isField`) têm `offDeck`: nunca entram no deck de 30. |
+| `js/rulesData.js` | **Fonte única das regras de balanceamento**: `RULES` (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, `spellCopies` = toda Magia 1 cópia, `equipMult`), `LIMITED`/`maxCopies` (usa `registerSpellIds`, preenchido por `loadCardDatabase`), `TRIBE_TRAITS` e `FOIL` (+ `LEGACY_STARS`, só para migrar saves v10). O motor e a UI só leem daqui; `sim/variants.mjs` liga/desliga cada regra. |
+| `js/gearData.js` | **Equipamentos de inventário**: `GEAR_DEFS` (Equip Spells do GBA + afinidade), `GEAR_RULES` (×1,6, afinidade ×1,5; furos por cópia: **foil = 1, comum = 0** — `slotsFor`), `gearBonus`/`gearTotal`, `autoGear`. Cartas com `isGear` (e `isField`) têm `offDeck`: nunca entram no deck de 30. |
 | `js/fieldsData.js` | **Fonte única das Magias de Campo**: `FIELD_DEFS` (clássicos #330–#335 + 1 por Tipo/Atributo #935–#961), `FIELD_RULES` (níveis, pureza, custo de subir), `AFFIXES`/`AFFIX_TIERS` (efeito sorteado) e o cálculo usado pelo motor (`fieldBonus`, `fieldKeywords`, `fieldCurse`). Arte dos campos novos: `python tools/gen_field_art.py && python tools/build_art.py`. |
 | `sim/` | Simulador headless (Node, motor real): `run-all.mjs` roda tudo; `tournament`, `experiments`, `ladder` (escada duelistas × níveis: integridade, curva fixa, progressão do zero), `tune_ladder` (calibra `BONUS_CURVE`/`CHALLENGE_TUNE`), `campaign` (legado: campanha linear antiga), `pvp`, `capacity` (experimento histórico de orçamento, fora do jogo), `fields` (campos novos: níveis/pureza/efeitos), `variants` (A/B de regras). Relatório curado em `sim/RELATORIO-SIMULACOES.md`; `sim/baseline/` = números antes desta branch. |
 | `js/relicsData.js` | **Fonte única das Relíquias do Milênio** (`RELICS` com valores por nível, `RELIC_REWARDS` por desafio `slug:nível`, `RELIC_SLOT_KEYS`/`relicSlotsFor(beaten)`, `RELIC_UPGRADE`, `fragmentsForWin(d)`). |
@@ -56,8 +56,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 | `js/collection.js` | `CollectionView`: deck editor (grid de 30 + slot de Campo, lista de busca, prévia sob o mouse, arrastar/soltar, botão direito/meio = Inspetor; salva só com 30), Fichário (antiga Card Dex) paginado com filtros em botões e ordenação, Inspetor (sem texto original da carta; `inspect(id, {reveal})` mostra a art de cartas vistas no duelo/booster). |
 | `js/ui.js` | `GameUI`: HUD com contadores animados e moedas, abas, aba Duelo (`renderFocus` = cabeçalho do rival com rosto, poder, ±DP, histórico só contra ele e `levelChips`; `renderCarousel`/`bindPicker` = roleta; `renderAllGrid` = lista rápida com busca/filtros), `renderProfile` (estatísticas globais no modal Perfil), ticker da arena, configurações/save e modal offline. |
 | `js/foil.js` | Foil **Holo arco-íris** (único tipo no jogo, `data/rules.json` → `foil`): efeito pixel-a-pixel sobre o texel da carta 28×32 + centelhas na moldura; usado no Fichário, deck, arena e Inspetor (animado só no Inspetor). Ajuste visual em `dev-tools/foil-lab.html`. |
-| `js/inventory.js` | Lógica **pura** das cópias únicas (save v10): `addInst`, `instList`, `rebuildDerived` (collection/stars/foil derivados), `deckUidSet`/`freeInsts`/`canRelease` (trava de deck, Campo e Equipamento), `deckCopies` (formato do motor e do poder), `autoGearInsts`/`normalizeGearInsts`, `migrateToInstances` (v≤9 → v10). Validado por `node sim/instances_check.mjs`. |
-| `js/shards.js` | Lógica **pura** dos fragmentos de carta: `shardOptionsOf`, `disenchantApply`, `starUpApply`, cópias livres/desmancháveis. `app.shardOptions/disenchant/starUp` (main.js) só envolvem e persistem; validado por `node sim/shards_check.mjs`. |
+| `js/inventory.js` | Lógica **pura** das cópias únicas (save v11): `addInst`, `instList`, `rebuildDerived` (collection/foil derivados), `deckUidSet`/`freeInsts`/`canRelease` (trava de deck, Campo e Equipamento), `deckCopies` (formato do motor e do poder), `autoGearInsts`/`normalizeGearInsts`, `migrateToInstances` (v≤9 → v10), `gearSlotsOf` (foil ? 1 : 0). Validado por `node sim/instances_check.mjs`. |
 | `js/modal.js` | `ModalManager`: pilha de modais (foco, Esc, clique fora, hooks de fechamento, movimento reduzido). |
 | `js/economy.js` | Regras **puras** de economia: custo da derrota e ganho offline (`OFFLINE_CAP_MIN`, eficiência…); lidas por `main.js`, `ui.js` e `sim/offline_check.mjs`. |
 | `js/fx.js` | Helpers de juice no DOM: tempo escalado pela velocidade, `shake` inteiro, `popText`, `countTo`, `flyCoins`, `toast`, `settle` (limpa transform do GSAP). |
@@ -94,7 +93,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 - A Arena de Combate **nunca** deve ser desmontada ou pausada automaticamente ao trocar de aba (`Duelo`, `Boosters`, `Deck`, `Fichário`) ou ao abrir o Teatro Full-Screen de Boosters.
 - Evite re-renderizar a lista inteira do Deck ou do Fichário em ticks de combate — ticks de combate devem atualizar apenas a Arena, o HUD superior e o log.
 
-- **Cópias únicas (save v10, `js/inventory.js`):** cada cópia é uma instância `save.cards[uid] = { id, star, foil, gear }`; `save.deck` e `save.decks[i].uids` guardam **uids**, nunca ids. `collection`/`stars`/`foil` são **derivados** (`rebuildDerived`): leia à vontade, mas mude só as instâncias. Estrela, foil e Equipamentos são **da cópia** (equipar uma Moth nunca mexe na outra). Cópia em qualquer deck (ativo ou salvo) não vai ao Mercado nem à Forja. Para ids do deck use `app.deckIds()`; o motor recebe `playerMods().copies` (`{ id: [{ star, foil, gear }] }`, embaralhado por carta). Valide com `node sim/instances_check.mjs`.
+- **Cópias únicas (save v11, `js/inventory.js`):** cada cópia é uma instância `save.cards[uid] = { id, foil, gear }` (**sem estrelas**); `save.deck` e `save.decks[i].uids` guardam **uids**, nunca ids. `collection`/`foil` são **derivados** (`rebuildDerived`): leia à vontade, mas mude só as instâncias. Foil e Equipamentos são **da cópia** (equipar uma Moth nunca mexe na outra). **Só carta FOIL tem furo (1 slot de Equipamento, qualquer equipamento em qualquer carta); carta comum não tem furo** (`GEAR_RULES.slotsFor`, valores em `data/gear.json` `slotsFoil`/`slotsPlain`; `storage.js` apaga o equipamento de cópia sem foil). Cópia em qualquer deck (ativo ou salvo) não vai ao Mercado. Para ids do deck use `app.deckIds()`; o motor recebe `playerMods().copies` (`{ id: [{ foil, gear }] }`, embaralhado por carta). Valide com `node sim/instances_check.mjs`.
 - **Equipamentos ficam fora dos 30:** ficam presos numa cópia (`inst.gear`); as cartas de Equipamento são iguais entre si (livres = cópias − presas, `app.gearFree`). O motor aplica em `createMonster` (`mon.gear`, `gearAtk/gearHp`). A IA recebe `waveCfg.gear` (formato antigo por id, que o motor ainda aceita). Use `card.offDeck` para filtrar o que não entra em deck.
 - **Magias de Campo ficam fora dos 30:** `save.field` (slot próprio, ativo desde o início via `startMatch(wave, deck, {id, level, affix})` e evento `field_activate`). Nível e efeito ficam em `save.fields[id]`; o bônus vem de `FIELD_DEFS` (`fieldsData.js`) e é aplicado em `getStats()` por `fieldBonus()` (com pureza do deck), keywords do efeito entram em `ownEffects`. Nunca deixe `isField` entrar em deck de 30 (jogador, `autoBuildDeck` ou ondas).
 - **Tipos:** a raça do TCG vence o tipo do GBA quando existe em `TYPE_PT` (Deuses = `Divine-Beast`/Divino).
@@ -122,7 +121,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
   - ✅ **`Primeiro Golpe` (`first_strike`)** — dá prioridade de ataque; prioridade dos dois lados = simultâneo.
   - ✅ **`Resgate` (`rescue`)** — ao morrer revive do Cemitério o mais forte do mesmo Tipo sem Resgate via `pendingRecruit` + `pendingRescue`, entrando com 1 HP.
 - **Keywords efetivas de um monstro** = próprias (`CARD_EFFECTS`) + efeito sorteado do campo (se o campo beneficia o monstro). No motor use sempre `getEffects(mon)`/`hasEffect`, nunca `mon.card.effects`.
-- **Estrelas** multiplicam o ATK/HP **base** em `createMonster` (`starMultiplier`); não mexem no Custo. **São por cópia**: `save.stars[id]` = lista dos níveis internos das cópias estreladas (o resto é ★0); a evolução é por **fragmentos** (`save.shards[id]`; `app.disenchant` desmancha cópia ★0 livre → +1; `app.starUp(id, nível)` gasta fragmentos 2/4/8/16/32 + DP numa cópia; lógica pura em `js/shards.js`; não confundir com os Fragmentos do Milênio das relíquias); o deck usa as melhores cópias (`assignDeckStars`) e o motor recebe `stars: { id: [fila por cópia] }`. Fichário = 1 entrada por (carta, nível).
+- **Estrelas, Fragmentos e Forja foram REMOVIDOS (save v11).** Não reintroduza multiplicador de ATK/HP por cópia. A migração (`storage.js`) devolve DP: `LEGACY_STARS.refundPct`% do DP gasto em estrelas + `shardDp` por fragmento (aviso único via `save.legacyRefund`). Propostas descartadas/em estudo estão em `docs/` (furador, slots, relatórios).
 
 ### 3.4 Invariantes de Estabilidade do Combate
 - **Zero empates infinitos (anti-stalemate):**
@@ -133,7 +132,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 
 ### 3.5 Padrão de *Juiciness* e Feedback
 - Toda nova mecânica, keyword ou magia **deve** ter feedback visual (badge/pop/VFX em `vfx.js` ou GSAP em `arena.js`) **e** feedback sonoro em `js/sound.js`.
-- Save `version: 10` (`SAVE_VERSION` em `js/storage.js`; v9 = cofre `shards`; v10 = cópias únicas em `save.cards`, migração idempotente que conserva o total, põe o equipamento antigo na melhor cópia e aponta os decks para as melhores cópias). Mantenha a compatibilidade de leitura/migração com `SAVE_KEY = "sacred_cards_idle_save_v1"` em `js/storage.js` ao adicionar novos campos no save (sempre sanitizando e aplicando valores default).
+- Save `version: 11` (`SAVE_VERSION` em `js/storage.js`; v9 = cofre `shards`; v10 = cópias únicas em `save.cards`; **v11 = sem estrelas/fragmentos/Forja**: `cards { uid: { id, foil, gear } }`, só FOIL tem furo, devolve DP pelas estrelas antigas). Mantenha a compatibilidade de leitura/migração com `SAVE_KEY = "sacred_cards_idle_save_v1"` em `js/storage.js` ao adicionar novos campos no save (sempre sanitizando e aplicando valores default).
 
 ---
 
@@ -164,7 +163,7 @@ Antes de concluir qualquer alteração em JS/HTML/CSS, execute:
 3. **Simulação Headless do Motor:** Rodar partidas simuladas em Node.js (importando `js/cardData.js` e `js/battleEngine.js`) garantindo que:
    - Decks inicial e de ondas têm exatamente `30` cartas (máx. 3 cópias).
    - Partidas terminam sem loop infinito (`< 3000` ticks).
-   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/shards_check.mjs`, `sim/instances_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs`.
+   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/instances_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs`.
    - Keywords críticas (`sturdy`, `deathtouch`, `piercing`, `direct_strike`, `recruit`, `negate_traps`) passam nos cenários de borda.
 
 ## Campos (Magias de Campo) — trabalho em aberto
@@ -180,14 +179,14 @@ O sistema de Campos (`js/fieldsData.js`) é a frente de design que o dono do pro
 ---
 
 ## TODOs abertos (índice — não implementar sem pedido)
-1. **Taxa de 5% do Mercado, foil subindo de estrela** — ver abaixo e GDD §11. (Fragmentos/Forja, cópias únicas v10 e Mercado por cópia: feitos.)
+1. **Taxa de 5% do Mercado** — ver abaixo e GDD §11. (Cópias únicas e Mercado por cópia: feitos; estrelas/Forja foram removidas na v11.)
 2. **`TODO(poder-magias)`** — Magias/Armadilhas/Campo/Equipamento contam 0 no poder do deck (`cardData.js`, GDD §10.1).
 3. **Campos** — frente de design em aberto (seção "Campos" acima, GDD §3.5).
 4. **`TODO(drops)`** — painel Drops da aba Duelo (`ui.renderDrops`).
 
 ## TODO — Mercado por variante e foil (decisões fechadas, não implementado)
 
-Ver **GDD §11**. Foil MVP (Holo, 1/2.000 por carta que cai, `inst.foil`), fragmentos/Forja, cópias únicas (v10) e Mercado por cópia (estrela e foil viajam no anúncio; `supabase/schema.sql`) já estão no jogo; falta: taxa de 5% do Mercado e foil que sobe de estrela. Não implementar sem pedido; no protótipo o save segue editável.
+Ver **GDD §11**. Foil MVP (Holo, 1/2.000 por carta que cai, `inst.foil`; **foil = 1 furo de Equipamento**), cópias únicas (v11) e Mercado por cópia (foil viaja no anúncio; a coluna `star` de `supabase/schema.sql` ficou sem uso) já estão no jogo; falta: taxa de 5% do Mercado. Não implementar sem pedido; no protótipo o save segue editável.
 
 ## 6. Como criar uma carta (pipeline completo: pixel art + dados)
 

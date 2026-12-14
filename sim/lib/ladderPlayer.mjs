@@ -11,7 +11,6 @@ import { duel } from "./duel.mjs";
 import { BOOSTER_PACKS, openBoosterPack, autoBuildDeck, autoPickField, buildStarterDeck, createRng } from "../../js/cardData.js";
 import { LADDER, MAX_LEVEL, LEVEL_FIRST_CLEAR, difficultyOf, isOpen, nextChallenge, pendingReveals, parseKey, rewardFor } from "../../js/duelistsData.js";
 import { RELIC_REWARDS, relicSlotsFor, fragmentsForWin, RELIC_UPGRADE } from "../../js/relicsData.js";
-import { starCost, STARS } from "../../js/rulesData.js";
 import { autoGear } from "../../js/gearData.js";
 import { lossPenalty } from "../../js/economy.js";
 
@@ -22,10 +21,8 @@ export function simulatePlayer(db, { seed = 1, hours = 40, maxMatches = 40000, s
   const s = { dp: 80, beaten: {}, revealed: {}, collection: {}, stats: { kills: 0, packsOpened: 0 }, totalWins: 0, bestStreak: 0, winStreak: 0, pity: { super: 0, legend: 0 } };
   for (const id of starter) s.collection[id] = (s.collection[id] || 0) + 1;
   s.collection["301"] = 1;
-  const stars = {};
-  const shards = {}; // fragmentos por carta (v9)
   const relics = { owned: {}, equipped: [], fragments: 0 };
-  const deck = { ids: [...starter], field: null, relics: [], mods: { stars, gear: {} } };
+  const deck = { ids: [...starter], field: null, relics: [], mods: { gear: {} } };
   const hist = {};
   const snapshots = {};
   let minutes = 0;
@@ -33,14 +30,14 @@ export function simulatePlayer(db, { seed = 1, hours = 40, maxMatches = 40000, s
   let farmLeft = 0;
   let maxSteps = 0;
 
-  const snapDeck = () => ({ ids: [...deck.ids], field: deck.field, relics: deck.relics.map((r) => ({ ...r })), mods: { stars: { ...stars }, gear: structuredClone(deck.mods.gear) } });
+  const snapDeck = () => ({ ids: [...deck.ids], field: deck.field, relics: deck.relics.map((r) => ({ ...r })), mods: { gear: structuredClone(deck.mods.gear) } });
   const rebuild = () => {
     const ids = autoBuildDeck(s.collection, db.byId);
     if (ids) deck.ids = ids;
     deck.field = autoPickField(deck.ids, s.collection, db.byId);
     const owned = {};
     for (const [id, n] of Object.entries(s.collection)) if (db.byId.get(id)?.isGear) owned[id] = n;
-    deck.mods.gear = autoGear(deck.ids, owned, db.byId, (id) => stars[id] || 1);
+    deck.mods.gear = autoGear(deck.ids, owned, db.byId, () => 0);
   };
   const equipRelics = () => {
     deck.relics = relics.equipped.slice(0, relicSlotsFor(s.beaten)).map((id) => ({ id, level: relics.owned[id] }));
@@ -61,25 +58,6 @@ export function simulatePlayer(db, { seed = 1, hours = 40, maxMatches = 40000, s
           relics.fragments -= cost.fragments;
           s.dp -= cost.dp;
           relics.owned[id] = lv + 1;
-        }
-      }
-      const inDeck = {};
-      for (const id of deck.ids) inDeck[id] = (inDeck[id] || 0) + 1;
-      for (const c of Object.keys(inDeck).map((id) => db.byId.get(id)).filter((c) => c.isMonster).sort((x, y) => y.power - x.power)) {
-        const next = (stars[c.id] || 1) + 1;
-        if (next > STARS.max) continue;
-        // v9: cópia sobrando = 1 fragmento; estrela custa fragmentos + DP por cópia do deck (o sim usa 1 nível por id)
-        const spare = s.collection[c.id] - inDeck[c.id];
-        if (spare > 0) {
-          shards[c.id] = (shards[c.id] || 0) + spare;
-          s.collection[c.id] -= spare;
-        }
-        const n = inDeck[c.id];
-        const cost = starCost(c, next);
-        if ((shards[c.id] || 0) >= cost.shards * n && s.dp >= cost.dp * n + 200) {
-          shards[c.id] -= cost.shards * n;
-          s.dp -= cost.dp * n;
-          stars[c.id] = next;
         }
       }
       const top = Math.max(0, ...Object.keys(s.beaten).map(difficultyOf));

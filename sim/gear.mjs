@@ -13,11 +13,8 @@ import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 const DEF = { ...GEAR_RULES };
 export const SCENARIOS = {
   G0: { label: "Sem equipamentos (só saem do deck)", gear: false },
-  G1: { label: "Inventário ★1: 1 slot por monstro, ×1,6 (×1,5 afinidade)", gear: true, star: 1 },
-  G3: { label: "2 slots por monstro (★3)", gear: true, star: 3 },
-  G5: { label: "3 slots por monstro (★5)", gear: true, star: 5 },
-  G1x: { label: "1 slot, ×2,5", gear: true, star: 1, mult: 2.5 },
-  G5x: { label: "3 slots, ×2,5", gear: true, star: 5, mult: 2.5 },
+  G1: { label: "Equipamento: 1 furo por monstro (carta FOIL), ×1,6 (×1,5 afinidade)", gear: true, slots: 1 },
+  G1x: { label: "1 furo, ×2,5", gear: true, slots: 1, mult: 2.5 },
 };
 
 const WATCH = ["Efeitos baratos (poder ≤ 2600)", "Efeitos baratos (poder ≤ 3400)", "Toque Mortífero", "Reflexo", "Fúria", "Recrutar (cadeia)", "Valquírias", "Força bruta 15M+15Mg"];
@@ -37,8 +34,7 @@ async function main() {
     for (const key of only) {
       const sc = SCENARIOS[key];
       Object.assign(GEAR_RULES, DEF, sc.mult ? { mult: sc.mult } : {});
-      if (sc.star) GEAR_RULES.slotsByStar = () => (sc.star >= 5 ? 3 : sc.star >= 3 ? 2 : 1);
-      const roster = equipRoster(lab, buildRoster(lab, tier), tier, { gear: sc.gear, star: sc.star || 1 });
+      const roster = equipRoster(lab, buildRoster(lab, tier), tier, { gear: sc.gear, slots: sc.slots || 1 });
       const bad = roster.map(validateDeck).filter(Boolean);
       if (bad.length) throw new Error(bad.join(", "));
       const leak = roster.find((d) => d.ids.some((id) => db.byId.get(id)?.isGear));

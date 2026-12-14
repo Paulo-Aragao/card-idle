@@ -18,7 +18,7 @@
 
 import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
-import { RULES, synergyBonus, synergyPct, starMultiplier } from "./rulesData.js";
+import { RULES, synergyBonus, synergyPct } from "./rulesData.js";
 import { gearTotal } from "./gearData.js";
 import { FIELD_DEFS, fieldBonus, fieldKeywords, fieldCurse, fieldPurity, purityMult, affixLabel, levelMult } from "./fieldsData.js";
 
@@ -38,11 +38,11 @@ function shuffle(array, rng) {
 /** Embaralha a fila de cópias de cada carta (qual cópia sai primeiro do deck é sorte, como a ordem das cartas). */
 function shuffleCopies(copies, rng) {
   const out = {};
-  for (const [id, list] of Object.entries(copies || {})) out[id] = shuffle(list.map((x) => ({ star: x.star || 1, foil: !!x.foil, gear: [...(x.gear || [])] })), rng);
+  for (const [id, list] of Object.entries(copies || {})) out[id] = shuffle(list.map((x) => ({ foil: !!x.foil, gear: [...(x.gear || [])] })), rng);
   return out;
 }
 
-function createSide(deckIds, rng, field = null, relics = [], { stars = null, gear = null, foil = null, copies = null } = {}, fieldEq = null) {
+function createSide(deckIds, rng, field = null, relics = [], { gear = null, foil = null, copies = null } = {}, fieldEq = null) {
   const rel = {};
   for (const r of relics || []) if (RELICS[r?.id] && r.level > 0) rel[r.id] = Math.min(3, r.level);
   return {
@@ -63,10 +63,9 @@ function createSide(deckIds, rng, field = null, relics = [], { stars = null, gea
     synergyType: null,
     synergyTypePt: null,
     synergyCount: 0,
-    stars: stars || {}, // { id: [nível por cópia no deck] } — Estrelas por cópia (número = todas as cópias)
     foil: foil ? { ...foil } : {}, // { id: cópias FOIL do deck } — cosmético: só marca o monstro (mon.foil)
     gear: gear || {}, // { monsterId: [equipIds] } — Equipamentos de inventário (gearData.js)
-    copies: copies ? shuffleCopies(copies, rng) : null, // save v10: { id: [{ star, foil, gear }] } — cada cópia com o que é dela (vence stars/foil/gear)
+    copies: copies ? shuffleCopies(copies, rng) : null, // save v10: { id: [{ foil, gear }] } — cada cópia com o que é dela (vence foil/gear)
   };
 }
 
@@ -226,24 +225,19 @@ export class BattleEngine {
 
   createMonster(sideKey, card, bonusAtk = 0, bonusHp = 0, equips = []) {
     const side = this.state?.[sideKey];
-    let star;
     let foil;
     let gearSrc;
     const cq = side?.copies?.[card.id];
     if (cq) {
-      // save v10: a próxima cópia desta carta (estrela, foil e equipamentos dela); revividos/extras sem cópia = ★0 sem nada
-      const x = cq.shift() || { star: 1, foil: false, gear: [] };
-      star = x.star || 1;
+      // save v10/v11: a próxima cópia desta carta (foil e equipamentos dela); revividos/extras sem cópia = comum sem nada
+      const x = cq.shift() || { foil: false, gear: [] };
       foil = !!x.foil;
       gearSrc = x.gear;
     } else {
-      const sq = side?.stars?.[card.id];
-      star = Array.isArray(sq) ? sq.shift() || 1 : sq || 1; // fila por cópia (as melhores do deck saem primeiro)
       const fq = side?.foil;
-      foil = star === 1 && fq?.[card.id] > 0 ? (fq[card.id]--, true) : false; // as ★0 do deck que são foil
+      foil = fq?.[card.id] > 0 ? (fq[card.id]--, true) : false; // as cópias do deck que são foil
       gearSrc = side?.gear?.[card.id];
     }
-    const mult = starMultiplier(star);
     const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card)];
     // Equipamentos de inventário: já entram equipados (bônus plano, ×2 com Mestre de Armas)
     const gearIds = (gearSrc || []).filter((id) => this.cardDb.byId.get(id)?.isGear);
@@ -252,11 +246,10 @@ export class BattleEngine {
       uid: ++this.uidSeq,
       sideKey,
       card,
-      star,
       foil,
-      baseAtk: Math.round(card.atk * mult),
+      baseAtk: card.atk,
       bonusAtk: bonusAtk + g.atk,
-      baseMaxHp: Math.round(card.hp * mult) + bonusHp + g.hp,
+      baseMaxHp: card.hp + bonusHp + g.hp,
       gear: gearIds,
       gearAtk: g.atk,
       gearHp: g.hp,
@@ -274,7 +267,7 @@ export class BattleEngine {
   getStats(mon) {
     const synBonus = mon.synBonus || 0;
     const synPctAtk = mon.synPct ? Math.round((mon.baseAtk * mon.synPct) / 100) : 0;
-    const synPctHp = mon.synPct ? Math.round(((mon.card.hp * starMultiplier(mon.star)) * mon.synPct) / 100) : 0;
+    const synPctHp = mon.synPct ? Math.round((mon.card.hp * mon.synPct) / 100) : 0;
     let auraAtk = 0;
     let auraHp = 0;
     let dynamicAtk = 0;

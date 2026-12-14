@@ -52,8 +52,8 @@ export const FOIL_TYPES = HOLO_TYPES;
 
 export const FOIL_BY_ID = Object.fromEntries(FOIL_TYPES.map((f) => [f.id, f]));
 
-/** Prepara a carta: cores originais, luminância e máscaras (só a arte / carta toda sem contorno e estrelas). */
-export function makeBase(imgData, stars = 0) {
+/** Prepara a carta: cores originais, luminância e máscaras (só a arte / carta toda sem contorno). */
+export function makeBase(imgData) {
   const data = new Uint8ClampedArray(imgData.data);
   const lum = new Float32Array(W * H);
   const maskArt = new Uint8Array(W * H);
@@ -65,8 +65,7 @@ export function makeBase(imgData, stars = 0) {
     const y = (i / W) | 0;
     if (x >= 3 && x <= 24 && y >= 3 && y <= 24) maskArt[i] = 1;
     const outline = data[o] === OUTLINE[0] && data[o + 1] === OUTLINE[1] && data[o + 2] === OUTLINE[2];
-    const starZone = stars > 0 && y >= 25 && y <= 29;
-    if (!outline && !starZone && data[o + 3] > 0) maskAll[i] = 1;
+    if (!outline && data[o + 3] > 0) maskAll[i] = 1;
   }
   // pontos de centelha na moldura (anel de 1 texel + janela da arte + faixa de texto), fixos por carta
   // sorteio determinístico entre TODOS os texels da moldura, com distância mínima para espalhar pela carta toda
@@ -78,7 +77,7 @@ export function makeBase(imgData, stars = 0) {
     if (frameSites.length >= 20) break;
     if (frameSites.every((f) => Math.abs(f.x - c.x) + Math.abs(f.y - c.y) >= 6)) frameSites.push({ x: c.x, y: c.y, o: hash(c.x, c.y, 41) });
   }
-  return { data, lum, maskArt, maskAll, stars, frameSites };
+  return { data, lum, maskArt, maskAll, frameSites };
 }
 
 /** Desenha a carta com foil em `out` (ImageData 28×32). `type` null = sem foil. */

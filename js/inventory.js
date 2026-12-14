@@ -1,19 +1,18 @@
 /**
  * Cópias únicas (save v10) — lógica pura, sem DOM. Cada cópia de carta é uma instância própria:
  *
- *   save.cards   { uid: { id, star, foil, gear } }   ← fonte da verdade
- *                  star = nível interno 1..STARS.max (1 = ★0) · foil = cosmético · gear = [ids de Equip Spell] (só monstros)
+ *   save.cards   { uid: { id, foil, gear } }   ← fonte da verdade (v11: sem estrelas)
+ *                  foil = cosmético + 1 FURO · gear = [ids de Equip Spell] (só monstros; furos = foil ? 1 : 0)
  *   save.deck    [uid × 30] (deck ativo) · save.decks[i].uids (decks salvos; podem dividir as mesmas cópias)
  *   save.field   id da Magia de Campo (o nível é por carta em save.fields; prende 1 cópia)
  *
- * `collection` / `stars` / `foil` continuam no save, mas DERIVADOS (rebuildDerived) para quem só lê
+ * `collection` / `foil` continuam no save, mas DERIVADOS (rebuildDerived) para quem só lê
  * (Fichário, Conquistas, secretos, nuvem). Toda mudança passa por aqui ou por main.js, que reconstrói.
  * Equipamentos (as cartas Equip Spell) não têm atributos: as cópias usadas = soma de `gear` das instâncias.
  */
-import { starMultiplier, STARS } from "./rulesData.js";
 import { GEAR_RULES, gearBonus, gearTotal, isGearId } from "./gearData.js";
 
-export const MAX_GEAR = 3;
+export const MAX_GEAR = 1; // furos máximos de uma cópia (foil = 1)
 export const UID_RE = /^[a-z0-9]{1,12}$/;
 
 export function newUid(save) {
@@ -21,8 +20,8 @@ export function newUid(save) {
   return save.uidSeq.toString(36);
 }
 
-export function makeInst(id, { star = 1, foil = false, gear = [] } = {}) {
-  return { id: String(id), star: Math.max(1, Math.min(STARS.max, Math.floor(star) || 1)), foil: !!foil, gear: [...(gear || [])] };
+export function makeInst(id, { foil = false, gear = [] } = {}) {
+  return { id: String(id), foil: !!foil, gear: [...(gear || [])] };
 }
 
 export function addInst(save, id, opts) {
@@ -33,31 +32,27 @@ export function addInst(save, id, opts) {
 
 export const instOf = (save, uid) => save.cards?.[uid] || null;
 
-/** [{ uid, id, star, foil, gear }] de todas as cópias (ou só de `id`). */
+/** [{ uid, id, foil, gear }] de todas as cópias (ou só de `id`). */
 export function instList(save, id = null) {
   const out = [];
   for (const [uid, x] of Object.entries(save.cards || {})) if (id == null || x.id === id) out.push({ uid, ...x });
   return out;
 }
 
-/** Reconstrói collection {id:n}, stars {id:[níveis ≥2 desc]} e foil {id:n} a partir das instâncias. */
+/** Reconstrói collection {id:n} e foil {id:n} a partir das instâncias. */
 export function rebuildDerived(save) {
   const collection = {};
-  const stars = {};
   const foil = {};
   for (const x of Object.values(save.cards || {})) {
     collection[x.id] = (collection[x.id] || 0) + 1;
-    if (x.star > 1) (stars[x.id] ||= []).push(x.star);
     if (x.foil) foil[x.id] = (foil[x.id] || 0) + 1;
   }
-  for (const arr of Object.values(stars)) arr.sort((a, b) => b - a);
   save.collection = collection;
-  save.stars = stars;
   save.foil = foil;
   return save;
 }
 
-/** Cópias presas em algum deck (o ativo e os salvos): não vão ao Mercado nem à Forja. */
+/** Cópias presas em algum deck (o ativo e os salvos): não vão ao Mercado. */
 export function deckUidSet(save) {
   const set = new Set(save.deck || []);
   for (const d of save.decks || []) for (const u of d.uids || []) set.add(u);
@@ -73,13 +68,12 @@ export function equipUsed(save) {
 
 export const copiesOf = (save, id) => instList(save, id).length;
 
-/** Força da cópia (para escolher as melhores): ATK+HP com Estrela e Equipamentos. */
+/** Força da cópia (para escolher as melhores): ATK+HP com Equipamentos. */
 export function instScore(inst, card, byId) {
   if (!card) return 0;
   if (!card.isMonster) return card.power || 0;
-  const m = starMultiplier(inst.star);
   const g = inst.gear?.length ? gearTotal(inst.gear, card, byId) : { atk: 0, hp: 0 };
-  return Math.round(card.atk * m) + Math.round(card.hp * m) + g.atk + g.hp;
+  return card.atk + card.hp + g.atk + g.hp;
 }
 
 /** Melhores primeiro: força, depois foil, depois a mais antiga. */
@@ -87,7 +81,7 @@ export function bestFirst(list, byId) {
   return [...list].sort((a, b) => instScore(b, byId.get(b.id), byId) - instScore(a, byId.get(a.id), byId) || (b.foil ? 1 : 0) - (a.foil ? 1 : 0) || parseInt(a.uid, 36) - parseInt(b.uid, 36));
 }
 
-/** Piores primeiro (o que a Forja/Campo/Mercado gastam quando ninguém escolheu a cópia). */
+/** Piores primeiro (o que Campo/Mercado gastam quando ninguém escolheu a cópia). */
 export function worstFirst(list, byId) {
   return bestFirst(list, byId).reverse();
 }
@@ -130,18 +124,18 @@ export function deckIdsOf(save, uids = save.deck) {
   return (uids || []).map((u) => save.cards?.[u]?.id).filter(Boolean);
 }
 
-/** Formato do motor/poder: { id: [{ star, foil, gear }] } das cópias do deck. */
+/** Formato do motor/poder: { id: [{ foil, gear }] } das cópias do deck. */
 export function deckCopies(save, uids = save.deck) {
   const out = {};
   for (const u of uids || []) {
     const x = save.cards?.[u];
-    if (x) (out[x.id] ||= []).push({ star: x.star, foil: x.foil, gear: [...(x.gear || [])] });
+    if (x) (out[x.id] ||= []).push({ foil: x.foil, gear: [...(x.gear || [])] });
   }
   return out;
 }
 
-/** Slots de Equipamento de uma cópia (pela Estrela dela). */
-export const gearSlotsOf = (inst) => GEAR_RULES.slotsByStar(inst?.star || 1);
+/** Furos (slots de Equipamento) de uma cópia: FOIL = 1, comum = 0 (`data/gear.json`). */
+export const gearSlotsOf = (inst) => GEAR_RULES.slotsFor(!!inst?.foil);
 
 /**
  * Equipa sozinho as cópias `uids` (deck): tira os Equipamentos delas e redistribui todos os livres,
@@ -208,26 +202,26 @@ export function normalizeGearInsts(save, byId) {
 }
 
 /**
- * Migração v≤9 → v10: contagens + estrelas por cópia + foil (entre as ★0) + equipamento por id viram instâncias.
- * O equipamento (que valia para todas as cópias) fica na MELHOR cópia; os decks apontam para as melhores cópias,
- * como o motor escolhia antes (estreladas primeiro, depois as foil).
+ * Migração v≤9 → v10 (mantida para saves muito antigos): contagens + foil + equipamento por id viram instâncias.
+ * As estrelas antigas (`stars`) são ignoradas: o save v11 devolve DP por elas (storage.js). O equipamento (que valia para
+ * todas as cópias) fica na cópia FOIL (a única com furo; sem foil volta ao inventário); os decks apontam para as melhores cópias, como o motor escolhia antes.
  */
 export function migrateToInstances(save, { collection = {}, stars = {}, foil = {}, gear = {}, decks = [], deck = [] }) {
   save.cards = {};
   save.uidSeq = 0;
   const byIdUids = {};
   for (const [id, n] of Object.entries(collection)) {
-    const lv = (Array.isArray(stars[id]) ? stars[id] : []).slice(0, n).sort((a, b) => b - a);
-    let nf = Math.max(0, Math.min(Math.floor(foil[id] || 0), n - lv.length));
+    const lv = (Array.isArray(stars[id]) ? stars[id] : []).slice(0, n).length; // cópias que eram estreladas vêm primeiro
+    let nf = Math.max(0, Math.min(Math.floor(foil[id] || 0), n - lv));
     const uids = [];
     for (let k = 0; k < n; k++) {
-      const star = lv[k] || 1;
-      const isFoil = star === 1 && nf > 0 ? (nf--, true) : false;
-      uids.push(addInst(save, id, { star, foil: isFoil }));
+      const isFoil = k >= lv && nf > 0 ? (nf--, true) : false;
+      uids.push(addInst(save, id, { foil: isFoil }));
     }
-    byIdUids[id] = uids; // já na ordem das melhores (estrela desc, foil, comuns)
+    byIdUids[id] = uids;
     const g = gear[id];
-    if (Array.isArray(g) && g.length && uids[0]) save.cards[uids[0]].gear = g.slice(0, MAX_GEAR);
+    const tgt = uids.find((u) => save.cards[u].foil); // só carta FOIL tem furo
+    if (Array.isArray(g) && g.length && tgt) save.cards[tgt].gear = g.slice(0, MAX_GEAR);
   }
   const toUids = (ids) => {
     const take = {};

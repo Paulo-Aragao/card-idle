@@ -9,7 +9,6 @@ import { buildRoster, roundRobin } from "./tournament.mjs";
 import { nash, effectiveN, nearTop } from "./lib/meta.mjs";
 import { duelPair } from "./lib/duel.mjs";
 import { FIELD_DEFS, FIELD_RULES, AFFIXES, fieldMatch, levelMult, fieldPurity, purityMult } from "../js/fieldsData.js";
-import { STARS } from "../js/rulesData.js";
 import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 
 const DEFAULTS = { ...FIELD_RULES };
@@ -54,7 +53,6 @@ export const SCENARIOS = {
   F10: { label: "Pureza no deck 40%→80% (abaixo de 12 cartas = 0) + 50%/nível (Nv10 = 5,5×)", pool: ALL, level: 10, purity: 0.8, floor: 0.4, scope: "deck", perLevel: 0.5 },
   F10A: { label: "F10 + melhor efeito Lendário", pool: ALL, level: 10, purity: 0.8, floor: 0.4, scope: "deck", perLevel: 0.5, affix: "legend" },
   F5: { label: "F10 no Nv5 (3×)", pool: ALL, level: 5, purity: 0.8, floor: 0.4, scope: "deck", perLevel: 0.5 },
-  S5: { label: "P10 + todos os decks com as cartas em ★5", pool: ALL, level: 10, purity: 0.8, stars: 5 },
 };
 
 /** Cada deck testa os 7 efeitos contra um grupo fixo de rivais e fica com o melhor. */
@@ -74,12 +72,6 @@ function pickAffixes(db, roster, tier, games) {
     }
     return { ...d, field: d.field ? { ...d.field, affix: { key: best, tier } } : null, affixPick: best };
   });
-}
-
-function withStars(db, d, star) {
-  const stars = {};
-  for (const id of new Set(d.ids)) if (db.byId.get(id)?.isMonster) stars[id] = Math.min(STARS.max, star);
-  return { ...d, mods: { stars } };
 }
 
 async function main() {
@@ -107,7 +99,6 @@ async function main() {
       if (bad.length) throw new Error(bad.join(", "));
       const stop = timer(`${key} ${tier}`);
       if (sc.affix) roster = pickAffixes(db, roster, sc.affix, Math.max(8, games >> 2));
-      if (sc.stars) roster = roster.map((d) => withStars(db, d, sc.stars));
       const res = roundRobin(db, roster, games);
       stop();
       const x = nash(res.M);

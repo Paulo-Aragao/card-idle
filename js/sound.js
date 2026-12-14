@@ -423,20 +423,6 @@ class RetroSoundEngine {
     this.arp([76, 81, 84, 88, 93, 100], { type: "triangle", step: 0.07, duration: 0.3, gain: 0.22, delay: 0.1 });
     this.tone({ type: "sine", freq: NOTE(112), duration: 0.8, delay: 0.55, gain: 0.1 });
   }
-  /** Estrela subiu: fusão (varredura) + arpejo que sobe com o nível. */
-  playStarUp(level = 2) {
-    if (!this.canPlay("star-up")) return;
-    const root = 60 + Math.min(12, (level - 2) * 2);
-    this.noise({ duration: 0.5, gain: 0.2, filterFreq: 400, sweepTo: 5000 });
-    this.arp([root, root + 4, root + 7, root + 12, root + 16], { type: "triangle", step: 0.06, duration: 0.2, gain: 0.28, delay: 0.25 });
-    this.tone({ type: "square", freq: NOTE(root + 24), duration: 0.35, delay: 0.6, gain: 0.12 });
-  }
-  /** desmanche: estalo de vidro + faíscas descendo (mais notas com mais cópias) */
-  playShard(n = 1) {
-    if (!this.canPlay("shard")) return;
-    this.noise({ duration: 0.16, gain: 0.16, filterFreq: 3200, sweepTo: 900 });
-    this.arp([88, 84, 79, 76].slice(0, Math.min(4, 2 + Math.floor(n / 3))), { type: "triangle", step: 0.05, duration: 0.1, gain: 0.16, delay: 0.03 });
-  }
   /** Campo sobe de nível: zumbido grave que abre num acorde (mais agudo quanto maior o nível) */
   playFieldUp(level = 2) {
     if (!this.canPlay("field-up")) return;

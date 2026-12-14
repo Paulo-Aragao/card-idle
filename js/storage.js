@@ -1,4 +1,4 @@
-import { deckBlock, STARS } from "./rulesData.js";
+import { deckBlock, LEGACY_STARS } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, AFFIXES, AFFIX_TIERS } from "./fieldsData.js";
 import { isGearId } from "./gearData.js";
 import { addInst, rebuildDerived, migrateToInstances, MAX_GEAR, UID_RE } from "./inventory.js";
@@ -14,11 +14,13 @@ const SAVE_KEY = "sacred_cards_idle_save_v1";
 // v4: fases lineares → desafios `slug:nível` (duelistsData.js)
 // v5: elenco só Duel Monsters — chaves/revelações de duelistas removidos somem na sanitização (isValidKey/DUELIST_BY_SLUG);
 //     `autoAdvance` saiu da UI e da lógica (mantido no save só por compatibilidade, sempre false)
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 // v7: vários decks (decks/activeDeck) · v8: Estrelas por cópia (stars[id] vira lista)
 // v9: cofre de fragmentos `shards` ({ id: n }, por carta; a fusão de pares saiu — estrelas salvas ficam)
 // v10: CÓPIAS ÚNICAS — `cards { uid: { id, star, foil, gear } }` é a verdade (js/inventory.js); deck/decks guardam uids;
 //      collection/stars/foil viram derivados; `gear` por id some (o equipamento vai para a melhor cópia)
+// v11: SEM ESTRELAS/FRAGMENTOS/FORJA — `cards { uid: { id, foil, gear } }`; só carta FOIL tem furo (1 slot de Equipamento).
+//      Migração: devolve DP (LEGACY_STARS: % do DP gasto em estrelas + DP por fragmento) e descarta `stars`/`shards`.
 // v6: cartas personalizadas #901–#934/#962–#971 arquivadas (archive/); o id #901 agora é o Mundo Toon
 
 const DEFAULT_SETTINGS = {
@@ -42,7 +44,7 @@ export function createDefaultSave(starterDeckIds) {
     speed: 1,
     autoAdvance: false, // v5: sem auto-avançar (campo mantido só por compatibilidade)
     challengeRecord: {}, // histórico por desafio: { [chave]: { w, l, recent } }
-    cards: {}, // v10: CÓPIAS ÚNICAS { uid: { id, star, foil, gear } } — a verdade (js/inventory.js)
+    cards: {}, // v10/v11: CÓPIAS ÚNICAS { uid: { id, foil, gear } } — a verdade (js/inventory.js)
     uidSeq: 0, // contador dos uids (base 36)
     collection: {}, // derivado de `cards`: { id: cópias }
     seen: {},
@@ -52,8 +54,6 @@ export function createDefaultSave(starterDeckIds) {
     decks: [], // vários decks: [{ name, uids, field }] (o ativo espelha deck/field)
     activeDeck: 0,
     foil: {}, // derivado: { id: cópias foil }
-    stars: {}, // derivado: { id: [níveis internos ≥2 das cópias, desc] }
-    shards: {}, // v9: fragmentos POR CARTA (monstros): { id: n } — desmanchar cópia ★0 = +1; sobe estrelas (≠ relics.fragments)
     fields: {}, // Campos: { id: { level, affix } } — nível e efeito sorteado no drop
     gearInit: false, // já equipou sozinho uma vez (saves de antes dos Equipamentos)
     achievements: { claimed: {}, title: null }, // Conquistas/Coleções resgatadas (id → timestamp) + título ativo
@@ -87,22 +87,32 @@ function sanitizeDecks(raw, validCardIds, collection) {
   }));
 }
 
-/** v10: cópias { uid: { id, star 1..max, foil, gear } } — só ids conhecidos; estrela/foil/equipamento só em monstros. */
-function sanitizeCards(raw, rawSeq, validCardIds, monsterIds) {
+/** Quanto DP a cópia gastou subindo do nível interno 2 até `level` (tabela legada de Estrelas). */
+function legacyStarDp(rarity, level) {
+  let dp = 0;
+  for (let l = 2; l <= Math.min(6, level); l++) dp += (LEGACY_STARS.dp[rarity] ?? 100) * (LEGACY_STARS.dpLevelMult[l] ?? 1);
+  return dp;
+}
+
+/** v10/v11: cópias { uid: { id, foil, gear } } — só ids conhecidos; foil/equipamento só em monstros; equipamento só em cópia FOIL (1 furo).
+ *  `legacy` (save v10): soma em `refund` o DP gasto em estrelas (campo `star` antigo, descartado). */
+function sanitizeCards(raw, rawSeq, validCardIds, monsterIds, legacy = false, rarityOf = null) {
   const cards = {};
   let seq = int(rawSeq);
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { cards, uidSeq: seq };
+  let refund = 0;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { cards, uidSeq: seq, refund };
   for (const [uid, x] of Object.entries(raw)) {
     if (!UID_RE.test(uid) || !x || typeof x !== "object") continue;
     const id = String(x.id);
     if (!validCardIds.has(id)) continue;
     const isMon = monsterIds ? monsterIds.has(id) : !(FIELD_DEFS[id] || isGearId(id));
-    const star = isMon ? Math.max(1, Math.min(STARS.max, Math.floor(Number(x.star)) || 1)) : 1;
-    const gear = isMon && Array.isArray(x.gear) ? x.gear.filter((g) => typeof g === "string" && isGearId(g) && validCardIds.has(g)).slice(0, MAX_GEAR) : [];
-    cards[uid] = { id, star, foil: isMon && x.foil === true, gear };
+    const foil = isMon && x.foil === true;
+    const gear = foil && Array.isArray(x.gear) ? x.gear.filter((g) => typeof g === "string" && isGearId(g) && validCardIds.has(g)).slice(0, MAX_GEAR) : [];
+    cards[uid] = { id, foil, gear };
+    if (legacy && isMon) refund += legacyStarDp(rarityOf?.(id) || "common", Math.floor(Number(x.star)) || 1);
     seq = Math.max(seq, parseInt(uid, 36) || 0);
   }
-  return { cards, uidSeq: seq };
+  return { cards, uidSeq: seq, refund };
 }
 
 /** Lista de uids de deck: só cópias que existem, sem repetir, respeitando o limite por carta, até 30. */
@@ -118,14 +128,14 @@ function sanitizeDeckUids(raw, cards) {
   return out;
 }
 
-/** Estrelas por cópia: { id: [níveis internos 2..6, do maior ao menor] }. v≤7 guardava um número só (todas as cópias): vira 1 cópia estrelada. */
+/** (só migração) Estrelas por cópia: { id: [níveis internos 2..6, do maior ao menor] }. v≤7 guardava um número só (todas as cópias): vira 1 cópia estrelada. */
 function sanitizeStars(raw, validCardIds) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
   for (const [id, v] of Object.entries(raw)) {
     if (!validCardIds.has(id)) continue;
     const arr = (Array.isArray(v) ? v : [v])
-      .map((x) => Math.min(STARS.max, Math.floor(Number(x))))
+      .map((x) => Math.min(6, Math.floor(Number(x))))
       .filter((x) => x >= 2)
       .sort((a, b) => b - a);
     if (arr.length) out[id] = arr;
@@ -133,19 +143,12 @@ function sanitizeStars(raw, validCardIds) {
   return out;
 }
 
-/**
- * Fragmentos de carta: { id: 1..99999 }. Só monstros (fora Campo/Equipamento) de ids conhecidos; o resto é descartado.
- * `monsterIds` (opcional) = ids de monstros do banco; sem ele só filtra Campo/Equipamentos.
- */
-function sanitizeShards(raw, validCardIds, monsterIds) {
-  const out = {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  for (const [id, v] of Object.entries(raw)) {
-    if (!validCardIds.has(id) || FIELD_DEFS[id] || isGearId(id) || (monsterIds && !monsterIds.has(id))) continue;
-    const n = Math.min(99999, Math.floor(Number(v)));
-    if (n > 0) out[id] = n;
-  }
-  return out;
+/** (só migração) Quantos fragmentos antigos o save tinha: viram DP (`LEGACY_STARS.shardDp` cada). */
+function legacyShardCount(raw, validCardIds) {
+  let n = 0;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return 0;
+  for (const [id, v] of Object.entries(raw)) if (validCardIds.has(id)) n += Math.min(99999, Math.max(0, Math.floor(Number(v)) || 0));
+  return n;
 }
 
 /** Foil: { id: quantidade } (só ids conhecidos; nunca mais que as cópias que existem sem estrela). */
@@ -244,14 +247,19 @@ function sanitizeProgress(parsed) {
   return { challenge, beaten, revealed, challengeRecord: record };
 }
 
-function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
+function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null, rarityOf = null) {
   const base = createDefaultSave(starterDeckIds);
   if (!parsed || typeof parsed !== "object") return base;
 
   // ---- inventário: v10 lê as cópias; v≤9 migra contagens/estrelas/foil/equipamento por id ----
   const inv = { cards: {}, uidSeq: 0, deck: [], decks: [] };
+  let refund = 0; // v11: DP devolvido pelas Estrelas/Fragmentos que saíram
+  const oldSave = Number(parsed.version) < 11;
   if (Number(parsed.version) >= 10 && parsed.cards && typeof parsed.cards === "object") {
-    Object.assign(inv, sanitizeCards(parsed.cards, parsed.uidSeq, validCardIds, monsterIds));
+    const r = sanitizeCards(parsed.cards, parsed.uidSeq, validCardIds, monsterIds, oldSave, rarityOf);
+    refund += r.refund;
+    delete r.refund;
+    Object.assign(inv, r);
     inv.deck = sanitizeDeckUids(parsed.deck, inv.cards);
     inv.decks = (Array.isArray(parsed.decks) ? parsed.decks : []).slice(0, MAX_DECKS).map((d, i) => ({
       name: String(d?.name || `Deck ${i + 1}`).slice(0, 20),
@@ -278,8 +286,10 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
         counts[id] = (counts[id] || 0) + 1;
       }
     }
+    for (const [id, arr] of Object.entries(stars)) if (!monsterIds || monsterIds.has(id)) for (const lv of arr) refund += legacyStarDp(rarityOf?.(id) || "common", lv);
     migrateToInstances(inv, { collection, stars, foil, gear: sanitizeGear(parsed.gear, validCardIds), decks: sanitizeDecks(parsed.decks, validCardIds, collection), deck: legacyDeck });
   }
+  for (const x of Object.values(inv.cards)) if (!x.foil) x.gear = []; // v11: só carta FOIL tem furo
   if (!Object.keys(inv.cards).length) Object.assign(inv, { cards: base.cards, uidSeq: base.uidSeq, deck: [...base.deck], decks: [] });
 
   // 20–29 cartas (ex.: cópias acima do limite removidas): o main.js completa com a coleção; menos que isso → deck inicial
@@ -296,6 +306,8 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
   const fieldsIn = sanitizeFields(parsed.fields, validCardIds);
   const has = (id) => Object.values(inv.cards).some((x) => x.id === id);
   for (const id of Object.keys(fieldsIn).filter((k) => fieldsIn[k].level > 1)) if (!has(id)) addInst(inv, id);
+  if (oldSave) refund = Math.floor((refund * LEGACY_STARS.refundPct) / 100) + legacyShardCount(parsed.shards, validCardIds) * LEGACY_STARS.shardDp;
+  else refund = 0;
   const derived = rebuildDerived({ cards: inv.cards });
   const collection = derived.collection;
 
@@ -317,7 +329,8 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
   return {
     version: SAVE_VERSION,
     // v3: o Pó estelar acabou; o que sobrou vira DP 1:1
-    dp: int(parsed.dp) + int(parsed.starChips),
+    dp: int(parsed.dp) + int(parsed.starChips) + refund,
+    ...(refund > 0 ? { legacyRefund: refund } : {}), // v11: main.js mostra um aviso uma vez e apaga
     ...progress, // challenge, beaten, revealed, challengeRecord (main.js confere se o desafio está aberto)
     totalWins: int(parsed.totalWins),
     totalLosses: int(parsed.totalLosses),
@@ -331,8 +344,6 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
     seen,
     deck: finalDeck,
     relics: sanitizeRelics(parsed.relics),
-    stars: derived.stars,
-    shards: sanitizeShards(parsed.shards, validCardIds, monsterIds), // v8→v9: ausente = {}
     foil: derived.foil,
     fields: fieldsIn,
     gearInit: parsed.gearInit === true,
@@ -362,19 +373,19 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
   };
 }
 
-export function loadSave(validCardIds, starterDeckIds, monsterIds = null) {
+export function loadSave(validCardIds, starterDeckIds, monsterIds = null, rarityOf = null) {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return { save: createDefaultSave(starterDeckIds), isNew: true };
-    return { save: sanitizeSave(JSON.parse(raw), validCardIds, starterDeckIds, monsterIds), isNew: false };
+    return { save: sanitizeSave(JSON.parse(raw), validCardIds, starterDeckIds, monsterIds, rarityOf), isNew: false };
   } catch {
     return { save: createDefaultSave(starterDeckIds), isNew: true };
   }
 }
 
 /** Save vindo de fora (nuvem): mesma sanitização do localStorage. */
-export function sanitizeExternalSave(parsed, validCardIds, starterDeckIds, monsterIds = null) {
-  return sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds);
+export function sanitizeExternalSave(parsed, validCardIds, starterDeckIds, monsterIds = null, rarityOf = null) {
+  return sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds, rarityOf);
 }
 
 export function persistSave(state) {
@@ -400,7 +411,7 @@ export function exportSaveToBase64(state) {
   return btoa(binary);
 }
 
-export function importSaveFromBase64(b64String, validCardIds, starterDeckIds, monsterIds = null) {
+export function importSaveFromBase64(b64String, validCardIds, starterDeckIds, monsterIds = null, rarityOf = null) {
   const trimmed = (b64String || "").trim();
   if (!trimmed) throw new Error("Cole um código de save para importar.");
   let parsed;
@@ -413,7 +424,7 @@ export function importSaveFromBase64(b64String, validCardIds, starterDeckIds, mo
   if (!parsed || typeof parsed !== "object" || !(parsed.cards || parsed.collection)) {
     throw new Error("O código não contém uma coleção de cartas.");
   }
-  const clean = sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds);
+  const clean = sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds, rarityOf);
   persistSave(clean);
   return clean;
 }

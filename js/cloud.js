@@ -362,7 +362,7 @@ export class CloudSync {
   giveCopy(r) {
     const save = this.app.save;
     const had = save.collection[r.card_id] || 0;
-    if (r.uid) (save.cards ||= {})[r.uid] = { id: r.card_id, star: Math.max(1, Math.min(6, r.star || 1)), foil: !!r.foil, gear: [] };
+    if (r.uid) (save.cards ||= {})[r.uid] = { id: r.card_id, foil: !!r.foil, gear: [] };
     this.app.syncInventory();
     return had;
   }
@@ -391,13 +391,13 @@ export class CloudSync {
 
   openListings() {
     return this.api.select(
-      "listings?select=id,card_id,price,star,foil,created_at,seller,profiles!listings_seller_fkey(username)&status=eq.open&order=created_at.desc&limit=300",
+      "listings?select=id,card_id,price,foil,created_at,seller,profiles!listings_seller_fkey(username)&status=eq.open&order=created_at.desc&limit=300",
     );
   }
 
   myListings() {
     return this.api.select(
-      `listings?select=id,card_id,price,star,foil,status,created_at,closed_at,buyer:profiles!listings_buyer_fkey(username)&seller=eq.${this.userId}&order=created_at.desc&limit=60`,
+      `listings?select=id,card_id,price,foil,status,created_at,closed_at,buyer:profiles!listings_buyer_fkey(username)&seller=eq.${this.userId}&order=created_at.desc&limit=60`,
     );
   }
 }

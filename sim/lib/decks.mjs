@@ -113,10 +113,10 @@ export class DeckLab {
   }
 
   /** Equipamentos de inventário: cada deck recebe `copies` de cada Equipamento da raridade do tier, via autoGear. */
-  gearFor(ids, tier, { copies = 3, star = 1 } = {}) {
+  gearFor(ids, tier, { copies = 3, slots = 1 } = {}) {
     const owned = {};
     for (const c of this.list) if (c.isGear && this.allowed(c, tier)) owned[c.id] = copies;
-    return autoGear(ids, owned, this.db.byId, () => star);
+    return autoGear(ids, owned, this.db.byId, () => slots);
   }
 
   /** Monstros fracos (poder ≤ maxP) com keyword: a teoria "equipamento deixa bons efeitos viáveis". */

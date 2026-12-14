@@ -73,9 +73,9 @@ export function buildRoster(lab, tier) {
  * Equipamentos de inventário (o jogo de agora): cada deck recebe os Equipamentos do tier via autoGear.
  * Decks da IA usam o equipamento que a própria fase dá. `gear: false` = sem equipamentos (comparação).
  */
-export function equipRoster(lab, roster, tier, { gear = true, copies = 3, star = 1 } = {}) {
+export function equipRoster(lab, roster, tier, { gear = true, copies = 3, slots = 1 } = {}) {
   return roster.map((d) => {
-    const g = !gear ? {} : d.aiGear || lab.gearFor(d.ids, tier, { copies, star });
+    const g = !gear ? {} : d.aiGear || lab.gearFor(d.ids, tier, { copies, slots });
     return { ...d, mods: { ...(d.mods || {}), gear: g } };
   });
 }

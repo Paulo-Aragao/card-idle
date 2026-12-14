@@ -30,12 +30,11 @@ const refs = [
 ];
 {
   const r = refs[5];
-  r.mods = { stars: {}, gear: {} };
-  for (const id of r.ids) if (db.byId.get(id).isMonster) r.mods.stars[id] = 5;
-  r.mods.gear = lab.gearFor(r.ids, "end", { copies: 3, star: 5 });
+  r.mods = { gear: {} };
+  r.mods.gear = lab.gearFor(r.ids, "end", { copies: 3, slots: 1 });
   r.relics = [{ id: "rod", level: 3 }, { id: "ring", level: 3 }, { id: "puzzle", level: 3 }];
 }
-const myPower = refs.map((r) => deckPowerDetail(r.ids, db, { stars: r.mods?.stars || {}, gear: r.mods?.gear || {} }).power);
+const myPower = refs.map((r) => deckPowerDetail(r.ids, db, { gear: r.mods?.gear || {} }).power);
 const foe = Object.fromEntries(ALL.map((k) => [k, challengePower(k, db)]));
 
 const stop = timer("duelos");

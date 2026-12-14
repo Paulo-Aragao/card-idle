@@ -9,8 +9,7 @@ import { loadCardDatabase, buildStarterDeck, getDuelistInfo, rollDrops, RARITY, 
 import { RELICS, RELIC_REWARDS, relicSlotsFor, fragmentsForWin } from "./relicsData.js";
 import { LEVEL_FIRST_CLEAR, MAX_LEVEL, isOpen, nextChallenge, frontier, pendingReveals, parseKey, difficultyOf, challengeKey, BASE_DUELISTS } from "./duelistsData.js";
 import { loadPortraits } from "./portraits.js";
-import { deckBlock, starCount, starLevelsOf, FOIL, shardCount } from "./rulesData.js";
-import { shardOptionsOf, disenchantApply, starUpApply } from "./shards.js";
+import { deckBlock, FOIL } from "./rulesData.js";
 import { GEAR_RULES, gearTotal, isGearId } from "./gearData.js";
 import { addInst, instOf, instList, rebuildDerived, deckUidSet, equipUsed, bestFirst, worstFirst, freeInsts, deckIdsOf, deckCopies, gearSlotsOf, autoGearInsts, normalizeGearInsts } from "./inventory.js";
 import { FIELD_DEFS, FIELD_RULES, rollAffix, affixScore, affixLabel, tierInfo, levelMult } from "./fieldsData.js";
@@ -48,7 +47,7 @@ class SacredCardsIdleApp {
     this.validIds = new Set(this.cardDb.byId.keys());
     this.starter = buildStarterDeck(this.cardDb.list);
     this.monsterIds = new Set(this.cardDb.list.filter((c) => c.isMonster).map((c) => c.id));
-    const { save, isNew } = loadSave(this.validIds, this.starter, this.monsterIds);
+    const { save, isNew } = loadSave(this.validIds, this.starter, this.monsterIds, (id) => this.cardDb.byId.get(id)?.rarity);
     this.save = save;
     this.normalizeDeckAndField();
     this.normalizeGear();
@@ -109,6 +108,11 @@ class SacredCardsIdleApp {
     if (new URLSearchParams(location.search).has("debug")) window.sacredDebug = this;
 
     const offline = isNew ? null : this.computeOffline();
+    if (this.save.legacyRefund) {
+      const n = this.save.legacyRefund;
+      delete this.save.legacyRefund;
+      setTimeout(() => this.ui.toast(`Estrelas, Fragmentos e Forja saíram do jogo: você recebeu ${formatNum(n)} DP de volta. Só cartas FOIL têm furo de Equipamento agora.`, "good"), 2600);
+    }
     this.persist();
     this.hideLoading();
     this.startMatch();
@@ -182,7 +186,7 @@ class SacredCardsIdleApp {
     return this.copiesOf(id)[0] || null;
   }
 
-  /** Coleção mudou por fora do inventário (ou dentro dele): refaz collection/stars/foil. */
+  /** Coleção mudou por fora do inventário (ou dentro dele): refaz collection/foil. */
   syncInventory() {
     rebuildDerived(this.save);
   }
@@ -243,9 +247,9 @@ class SacredCardsIdleApp {
     this.collection?.renderPower?.();
   }
 
-  // ==================== ESTRELAS / CÓPIAS ====================
+  // ==================== CÓPIAS ====================
 
-  /** Cópias do deck no formato do motor: { id: [{ star, foil, gear }] } (cada cópia com o que é dela). */
+  /** Cópias do deck no formato do motor: { id: [{ foil, gear }] } (cada cópia com o que é dela). */
   playerMods() {
     return { copies: deckCopies(this.save) };
   }
@@ -310,90 +314,21 @@ class SacredCardsIdleApp {
     if (!this.save.gearInit) this.autoEquip();
   }
 
-  /** Cópias que a Forja/Campo podem gastar: as livres, mas a última cópia nunca é consumida. */
+  /** Cópias que o Campo pode gastar: as livres, mas a última cópia nunca é consumida. */
   fusibleCopies(id) {
     return Math.max(0, Math.min(this.spareCopies(id), (this.save.collection[id] || 0) - 1));
   }
 
-  /** Imagem da carta com as estrelas (nível interno `level`; padrão = a melhor cópia). Só monstros têm estrelas. */
-  cardImg(c, level = null, foil = false) {
-    return cardImage(c, c.isMonster ? starCount(level ?? this.starLevel(c.id)) : 0, foil && c.isMonster);
+  /** Imagem da carta (comum ou foil). Só monstros têm foil. */
+  cardImg(c, foil = false) {
+    return cardImage(c, foil && c.isMonster);
   }
 
-  /** Imagem de uma cópia específica (estrela e foil dela). */
+  /** Imagem de uma cópia específica (foil dela). */
   instImg(uid) {
     const x = this.inst(uid);
     const c = x && this.cardDb.byId.get(x.id);
-    return c ? this.cardImg(c, x.star, x.foil) : "";
-  }
-
-  /** Níveis internos das cópias com estrela de `id` (maior primeiro). */
-  starLevels(id) {
-    return starLevelsOf(this.save.stars, id);
-  }
-
-  /** Nível da MELHOR cópia (slots de equipamento, miniaturas, tags). */
-  starLevel(id) {
-    return this.starLevels(id)[0] || 1;
-  }
-
-  /** { nível: quantidade } de todas as cópias de `id`. */
-  levelCounts(id) {
-    const out = {};
-    for (const x of instList(this.save, id)) if (!x.foil) out[x.star] = (out[x.star] || 0) + 1; // foil é contado à parte
-    return out;
-  }
-
-  /**
-   * Painel de Fragmentos por carta (só monstros com cópia ou fragmentos). Lógica em `js/shards.js`.
-   * @returns {Array<{id:string, shards:number, disenchantable:number, levels:Object<number,number>,
-   *   steps:Array<{level:number, next:number, copies:number, shards:number, dp:number, ok:boolean, reason:?string}>}>}
-   *   `shards` = fragmentos da carta que você tem; `disenchantable` = cópias ★0 não-foil livres agora;
-   *   `levels` = { nível interno: cópias }; `steps` = degraus possíveis (uma cópia de `level` → `next`) com custo e `ok`.
-   */
-  shardOptions() {
-    return shardOptionsOf(this.save, this.cardDb.byId);
-  }
-
-  /** Fragmentos da carta `id` (`save.shards[id]`). */
-  shardsOf(id) {
-    return shardCount(this.save.shards, id);
-  }
-
-  /**
-   * Desmancha `qty` cópias ★0 não-foil livres de `id` (fora do deck salvo/Campo; a última cópia fica) → +1 fragmento cada.
-   * @param {string} id
-   * @param {number} [qty=1]
-   * @returns {{ok:boolean, reason?:string, gained:number, shards:number, max:number}}
-   */
-  disenchant(id, qty = 1) {
-    const card = this.cardDb.byId.get(id);
-    const res = disenchantApply(this.save, card, qty, this.cardDb.byId);
-    if (res.ok) this.afterShardChange();
-    return res;
-  }
-
-  /**
-   * Sobe UMA cópia de `id` de nível interno `level` para `level+1` gastando fragmentos da carta + DP (a cópia não some).
-   * `uid` escolhe a cópia; sem ele vai a melhor cópia daquele nível (a que tem mais equipamento / está no deck).
-   * @param {string} id
-   * @param {number} level nível interno atual da cópia (1 = ★0 … 5)
-   * @param {string} [uid]
-   * @returns {{ok:boolean, reason?:string, next?:number, shards?:number, dp?:number, left?:number, uid?:string}}
-   *   em sucesso: `shards`/`dp` = custo pago, `left` = fragmentos que sobraram, `uid` = a cópia que subiu.
-   */
-  starUp(id, level, uid = null) {
-    const card = this.cardDb.byId.get(id);
-    const res = starUpApply(this.save, card, level, uid, this.cardDb.byId);
-    if (res.ok) this.afterShardChange();
-    return res;
-  }
-
-  afterShardChange() {
-    this.syncInventory();
-    this.persist();
-    this.ui.renderHud();
-    this.refreshPower();
+    return c ? this.cardImg(c, x.foil) : "";
   }
 
   // ==================== RELÍQUIAS ====================
@@ -721,7 +656,7 @@ class SacredCardsIdleApp {
     persistSave(this.save);
   }
 
-  /** Decks salvos nunca apontam para cópias que saíram da coleção (Mercado, Forja, Campo). */
+  /** Decks salvos nunca apontam para cópias que saíram da coleção (Mercado, Campo). */
   pruneDecks() {
     const s = this.save;
     s.deck = s.deck.filter((u) => s.cards[u]);
@@ -745,7 +680,7 @@ class SacredCardsIdleApp {
 
   /** Save que veio da nuvem substitui o local; recarrega para todo módulo partir do mesmo estado. */
   adoptCloudSave(data, message) {
-    this.save = sanitizeExternalSave(data, this.validIds, this.starter, this.monsterIds);
+    this.save = sanitizeExternalSave(data, this.validIds, this.starter, this.monsterIds, (id) => this.cardDb.byId.get(id)?.rarity);
     this.normalizeDeckAndField();
     this.normalizeGear();
     persistSave(this.save);
@@ -819,7 +754,7 @@ class SacredCardsIdleApp {
   // ==================== SAVE ====================
 
   importSave(code) {
-    this.save = importSaveFromBase64(code, this.validIds, this.starter, this.monsterIds);
+    this.save = importSaveFromBase64(code, this.validIds, this.starter, this.monsterIds, (id) => this.cardDb.byId.get(id)?.rarity);
     this.normalizeDeckAndField();
     this.normalizeGear();
     this.ui.toast("Save carregado. Reiniciando…", "good");

@@ -545,7 +545,7 @@ export class GameUI {
   /** Clique numa carta da bolsa / do popup: Inspetor só de leitura (sem pôr no deck, Estrela ou Oficina), na cópia ★0 que cai. */
   inspectTile(e) {
     const t = e.target.closest(".dt[data-id]");
-    if (t) this.app.collection.inspect(t.dataset.id, { reveal: true, mode: "view", star: 1, foil: false }); // a carta que cai é ★0 e não foil
+    if (t) this.app.collection.inspect(t.dataset.id, { reveal: true, mode: "view", foil: false }); // a carta que cai nunca é foil
   }
 
   /** Chance legível: 0,05% … 12% */
@@ -554,11 +554,11 @@ export class GameUI {
   }
 
   /** Miniatura de carta com moldura de raridade, tag SR/UR… e (opcional) quantidade; a dica mostra nome e chance. */
-  /** Carta que cai do duelista: sempre a cópia ★0 (o drop não traz estrela; a estrela é por cópia, ver save.stars). */
+  /** Carta que cai do duelista: sempre a cópia comum (foil só sai de booster/sorteio). */
   dropTile(c, { tip, qty, owned = true, isNew = false } = {}) {
     const r = RARITY[c.rarity];
     return `<div class="dt r-${c.rarity}${owned ? "" : " unowned"}" tabindex="0" role="button" data-id="${c.id}" data-tip="${escapeHtml(tip || c.name)}" aria-label="${escapeHtml(tip || c.name)}">
-      <div class="dt-art rf rar-${c.rarity}"><img class="card-sprite" src="${this.app.cardImg(c, 1)}" alt="" draggable="false" /></div>
+      <div class="dt-art rf rar-${c.rarity}"><img class="card-sprite" src="${this.app.cardImg(c)}" alt="" draggable="false" /></div>
       <span class="dt-tag">${rarityIcon(c.rarity, r.label)}</span>${qty ? `<span class="dt-qty">×${qty}</span>` : ""}${isNew ? '<span class="dt-new">NOVA</span>' : ""}
     </div>`;
   }

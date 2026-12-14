@@ -91,32 +91,6 @@ function drawFrame(ctx, type) {
   }
 }
 
-const STAR_COLORS = ["#fff3a8", "#ffd23a", "#b8780c"]; // brilho · corpo · sombra
-
-/** Estrela 3×3 em losango (centro mais claro) na faixa inferior; `n` estrelas centradas, abrindo para os lados. */
-function drawStars(ctx, n) {
-  const step = 4;
-  const x0 = Math.floor((W - (n * step - 1)) / 2);
-  const y = 26;
-  // placa escura atrás das estrelas: a faixa de texto é xadrez e engolia o amarelo (ruim de ler nas molduras amarela e laranja)
-  ctx.fillStyle = OUTLINE;
-  ctx.fillRect(x0 - 1, y, n * step + 1, 4);
-  ctx.fillStyle = INNER;
-  ctx.fillRect(x0, y + 3, n * step - 1, 1);
-  for (let i = 0; i < n; i++) {
-    const x = x0 + i * step;
-    const px = (dx, dy, c) => {
-      ctx.fillStyle = c;
-      ctx.fillRect(x + dx, y + dy, 1, 1);
-    };
-    px(1, 0, STAR_COLORS[1]);
-    px(0, 1, STAR_COLORS[1]);
-    px(1, 1, STAR_COLORS[0]);
-    px(2, 1, STAR_COLORS[1]);
-    px(1, 2, STAR_COLORS[2]);
-  }
-}
-
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -130,33 +104,29 @@ function loadImage(src) {
  * Gera `card.image` (carta montada 28×32) e `card.artImage` (só a ilustração 22×22) para todas as cartas.
  * Se o atlas não carregar, mantém os PNGs originais com moldura do GBA.
  */
-let R = null; // estado do renderizador (atlas, canvas, molduras) para gerar a carta em qualquer Estrela
+let R = null; // estado do renderizador (atlas, canvas, molduras) para gerar a carta sob demanda (comum ou foil)
 
-export const STAR_MAX = 5;
-
-/** Carta montada 28×32 com `star` estrelas (0..5); gerada sob demanda e guardada em cache na própria carta. */
 /** Foil ESTÁTICO (listas, deck, arena): o tipo escolhido num quadro fixo + centelhas na moldura. O Inspetor anima por cima (js/foil.js). */
-function applyFoil(ctx, stars) {
+function applyFoil(ctx) {
   const type = FOIL_BY_ID[FOIL.type];
   if (!type) return;
-  const base = makeBase(ctx.getImageData(0, 0, W, H), stars);
+  const base = makeBase(ctx.getImageData(0, 0, W, H));
   const out = ctx.createImageData(W, H);
   renderFoil(base, type, 0.9, { intensity: 1, scope: "art" }, out);
   ctx.putImageData(out, 0, 0);
   frameSparks(ctx, base, 0.9, 1, type);
 }
 
-export function cardImage(card, star = 0, foil = false) {
+/** Carta montada 28×32 (comum ou foil); gerada sob demanda e guardada em cache na própria carta. */
+export function cardImage(card, foil = false) {
   if (!R) return card.image;
-  const lv = Math.max(0, Math.min(STAR_MAX, Math.floor(star) || 0));
   const cache = (card._imgs ||= {});
-  const key = foil ? `${lv}f` : lv;
+  const key = foil ? "f" : "n";
   if (cache[key]) return cache[key];
   const { ctx, atlas, templates } = R;
   const idx = Number(card.id) - 1;
   ctx.putImageData(templates[card.frame || frameTypeOf(card)], 0, 0);
   ctx.drawImage(atlas, (idx % ATLAS_COLS) * ART, Math.floor(idx / ATLAS_COLS) * ART, ART, ART, ART_X, ART_Y, ART, ART);
-  if (lv > 0) drawStars(ctx, lv);
   const corners = RARITY_CORNERS[card.rarity];
   if (corners) {
     [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].forEach(([x, y], i) => {
@@ -164,7 +134,7 @@ export function cardImage(card, star = 0, foil = false) {
       ctx.fillRect(x, y, 1, 1);
     });
   }
-  if (foil) applyFoil(ctx, lv);
+  if (foil) applyFoil(ctx);
   return (cache[key] = ctx.canvas.toDataURL("image/png"));
 }
 
@@ -205,7 +175,7 @@ export async function buildCardImages(cards, atlasSrc = "art/atlas.png") {
     card.frameInfo = FRAME_PALETTE[type];
     card.rawImage = card.image;
     card._imgs = {};
-    card.image = cardImage(card, 0);
+    card.image = cardImage(card);
 
     actx.clearRect(0, 0, ART, ART);
     actx.drawImage(atlas, sx, sy, ART, ART, 0, 0, ART, ART);

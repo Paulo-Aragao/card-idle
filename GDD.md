@@ -57,17 +57,16 @@
 ### 3.3 Sinergia de Tipo
 - Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** (**`+400`** com os 3 do mesmo Tipo) enquanto a sinergia estiver ativa.
 
-### 3.4 Estrelas (fragmentos)
-- **Estrelas são por cópia, não por carta.** Um Blue-Eyes ★2 é uma carta diferente de um ★1 e de um ★0: o Fichário mostra uma entrada para cada nível que você tem (ex.: 1×★2, 3×★1, 8×★0 = 3 slots), e é isso que alimenta o Mercado (carta já fundida vale mais).
-- **Forja de fragmentos** (janela ⚗ Forja, pelo botão no Fichário ou atalho no Inspetor; lógica em `js/shards.js`): **Desmanchar** uma cópia ★0, não-foil e livre (fora do deck/Campo; a última cópia nunca) dá **1 fragmento da carta**. **Melhorar** aplica fragmentos + DP numa cópia (ela vira o nível seguinte, não consome cópia): degraus `★1=2 · ★2=4 · ★3=8 · ★4=16 · ★5=32` fragmentos (62 até ★5), DP pela raridade (Comum 20 → Secreta 2.000, ×2 a cada nível, valores de `data/rules.json`; ainda a calibrar por simulação). A fusão de pares foi removida; estrelas antigas ficaram, sem reembolso.
-- Cada estrela dá **+5% do ATK e do HP base**. Só monstros têm estrelas (Magia/Armadilha/Campo não).
-- **No deck** a carta usa as **melhores cópias que você tem** (3 Blue-Eyes no deck = os 3 de maior estrela); sem cópia estrelada entra a de menos estrelas/sem estrela. Save: `stars[id]` = lista dos níveis internos (2..6) das cópias estreladas; o resto é ★0.
+### 3.4 Cópias, foil e furo (sem Estrelas)
+- **Estrelas, Fragmentos e Forja foram removidos (save v11).** Cada cópia é única (`save.cards[uid] = { id, foil, gear }`) e igual às outras do mesmo id, exceto por **foil** e pelo **Equipamento** que carrega.
+- **Foil = furo.** Só carta **FOIL** tem **1 furo** (1 slot de Equipamento); carta comum **não tem furo**. Qualquer Equipamento serve em qualquer carta (sem limite de ATK/raridade, como no YGO). Foil continua sendo drop raro (1/2.000 por carta) e é a única forma de ter slot.
+- Migração do save v10: as estrelas/fragmentos viram DP (10% do DP gasto em estrelas + 10 DP por fragmento, uma vez) e o Equipamento de cópia sem foil volta ao inventário.
 - O limite de 3 cópias por deck vale pelo **nome** (artes alternativas contam juntas).
 
 ### 3.4b Equipamentos de inventário (`js/gearData.js`)
 - As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos desta cópia) você equipa um Equipamento da coleção **numa cópia** (cada cópia é única: as outras não mudam) e ela já entra equipada no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
 - Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…); Mestre de Armas dobra. Bônus plano: ajuda mais monstros fracos com bons efeitos.
-- Slots: **1 no ★1, 2 no ★3, 3 no ★5**. Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
+- Furos: **1 na carta FOIL, 0 na comum** (`gear.json` `slotsFoil`/`slotsPlain`). Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
 - A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
 
 ### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`) — em aberto, ver "Por quê"
@@ -256,36 +255,34 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 
 - **Poses (estilo Duel Links):** no banner de fim de duelo aparece a pose do RIVAL (200×200; 100×100 no celular): `lose` quando você vence (desliza, treme, perde o brilho), `win` (ou `win2` sorteada) quando você perde (slam + tremor da mesa). Também: pose `win` na revelação de secreto (sai da silhueta). O cabeçalho da aba Duelo usa só o rosto. Duelista sem arquivo de pose ganha uma composta (rosto feliz/envergonhado sobre o corpo base do pacote); só o Torneio Infinito usa o emblema ∞. Movimento reduzido = estático; o duelo segue nos bastidores.
 - **Fundo do campo e apresentação (`js/backdrop.js`, `ui/duelists/art/`):** a arena tem como fundo a arte grande do rival (opacidade ~0,4 com máscara radial, tinta da cor dele, vinheta, respiração lenta e parallax mínimo; cartas e números seguem legíveis). A arte reage ao humor: feliz = mais brilho, bravo = tinta vermelha + tremor curto, derrotado = apaga/dessatura; movimento reduzido = estática. Só a arte do rival atual é carregada (lazy, crossfade). **Intro** a cada duelo/troca de rival (e na 1ª abertura, ~1,4 s escalado pela velocidade): faixa diagonal "Nome / Título — Nv N", a arte atravessa o campo, raios e flash na cor dele, e some deixando o fundo suave. **Fim do duelo em tela cheia:** você vence = pose `lose` do rival cai ocupando a altura da arena, a tela dessatura, cacos; você perde = pose `win` em slam gigante com tremor e tinta vermelha; depois a pose recua atrás do banner de Vitória/Derrota (DP). Todos os 34 têm arte; sem retrato só o Infinito (emblema ∞). Arquivos: `art/<slug>.webp` (busto), `art/<slug>.win|lose.webp` (pose grande, só no fim), gerados por `tools/build_backdrops.py`.
-- **Poder do deck** = (soma de ATK + soma de HP[DEF] dos monstros) ÷ 2. Rival: stats base + bônus fixo do desafio (`statBonus`, somado a ATK e HP de cada monstro) + Equipamentos da IA. Jogador: Estrelas + Equipamentos. Campo, Relíquias, Sinergia e Magias/Armadilhas ficam fora. Compatibilidade pela razão rival/você: ≤0,85 fácil, ≤1,15 parelho, ≤1,4 difícil, acima brutal. Aparece na faixa da arena, no cabeçalho/fichas/roleta da aba Duelo e no editor de Deck.
+- **Poder do deck** = (soma de ATK + soma de HP[DEF] dos monstros) ÷ 2. Rival: stats base + bônus fixo do desafio (`statBonus`, somado a ATK e HP de cada monstro) + Equipamentos da IA. Jogador: Equipamentos (só cartas FOIL têm furo). Campo, Relíquias, Sinergia e Magias/Armadilhas ficam fora. Compatibilidade pela razão rival/você: ≤0,85 fácil, ≤1,15 parelho, ≤1,4 difícil, acima brutal. Aparece na faixa da arena, no cabeçalho/fichas/roleta da aba Duelo e no editor de Deck.
 - **TODO(poder-magias):** somar o que cada Magia/Armadilha/Campo/Equipamento adiciona de poder ao deck (métrica por arquétipo em `spellProfile`).
 - **Calibração medida** (`node sim/power_check.mjs`, 8 decks × 175 desafios × 40 duelos): a razão prevê o win% (Spearman -0,79 geral; curva: ≤0,85 → 95–100%, 0,85–1,15 → ~55–83%, 1,15–1,4 → 19%, >1,4 → ~0%). Parelho real (win ~50%) em razão ≈ 1,09.
 
-## 11. Foil, Fragmentos e Mercado por variante
+## 11. Foil e Mercado
 
 **Implementado (MVP do foil):** o foil vencedor é o **Holo arco-íris** (`data/rules.json` → `foil.type = "holo"`), com **centelhas coloridas quase brancas na moldura**. Cada carta de monstro que cai (duelista ou booster-prêmio) tem **1 em 2.000** (`foil.dropRate = 0.0005`) de vir foil: `save.foil[id]` = nº de cópias foil (contam na coleção; entre as cópias ★0). Foil é só visual: aparece como entrada própria no Fichário (selo FOIL), no deck (as ★ vêm primeiro, depois as foil), na arena (`mon.foil`), nos drops (chip FOIL + toast + som `playFoil`) e **animado no Inspetor** (canvas, inclina com o mouse). Cópias foil **não entram na fusão e não vão ao Mercado** (ele ainda não conhece variantes). Os outros foils testados (Prata, Dourado, Cromado, Glitter, Secret Rare, Galáxia, Prisma, Eclipse e 6 shaders WebGL) foram **removidos**: o jogo tem só o Holo (`js/foil.js`); a página `dev-tools/foil-lab.html` serve para ajustar esse efeito. Versões descartadas estão no histórico do git (commit `bcd0acf`).
 
-**Implementado (fragmentos, save v9):** cofre `save.shards = {id: n}`, Forja (desmanchar/melhorar).
+**Removido (save v11):** fragmentos, Forja e Estrelas.
 
-**Implementado (cópias únicas, save v10):** no lugar do "save por variante" planejado, cada cópia virou uma **instância** (`save.cards[uid] = { id, star, foil, gear }`, `js/inventory.js`). Estrela, foil e Equipamentos são da cópia; o deck guarda as cópias (uids); o Fichário agrupa cópias iguais e cada slot abre uma delas; o Inspetor tem o seletor "Suas cópias" e tudo nele (equipar, pôr/tirar do deck, Forja, anunciar) vale para a cópia aberta. A Forja sobe a cópia escolhida (sem escolha: a melhor daquele nível, a do deck primeiro). O **Mercado vende uma cópia** (estrela e foil vão no anúncio; os Equipamentos dela ficam com o vendedor; cópias em qualquer deck não podem ser anunciadas) — funções novas em `supabase/schema.sql`. Migração v9→v10: conserva o total, o equipamento por id vai para a melhor cópia, os decks apontam para as melhores cópias.
+**Implementado (cópias únicas, save v10; sem estrelas desde a v11):** no lugar do "save por variante" planejado, cada cópia virou uma **instância** (`save.cards[uid] = { id, foil, gear }`, `js/inventory.js`). Estrela, foil e Equipamentos são da cópia; o deck guarda as cópias (uids); o Fichário agrupa cópias iguais e cada slot abre uma delas; o Inspetor tem o seletor "Suas cópias" e tudo nele (equipar, pôr/tirar do deck, Forja, anunciar) vale para a cópia aberta. A Forja sobe a cópia escolhida (sem escolha: a melhor daquele nível, a do deck primeiro). O **Mercado vende uma cópia** (estrela e foil vão no anúncio; os Equipamentos dela ficam com o vendedor; cópias em qualquer deck não podem ser anunciadas) — funções novas em `supabase/schema.sql`. Migração v9→v10: conserva o total, o equipamento por id vai para a melhor cópia, os decks apontam para as melhores cópias.
 
-**Ainda TODO (decisões fechadas, NÃO implementado):** taxa de 5% do Mercado, foil subindo de estrela (`TODO(foil-stars)`: cópias foil ainda não sobem nem são desmanchadas) e demais tipos de foil como drop.
+**Ainda TODO (decisões fechadas, NÃO implementado):** taxa de 5% do Mercado, demais tipos de foil como drop.
 
 **Foil (estilo shiny)**
 - Só cosmético (zero ATK/HP), atributo da **cópia**, raríssimo e caro (50–100× a normal). Chance base **1 em 2.000 por carta dropada**, igual para todas as raridades, sem garantia por azar (contador público de tentativas). Tipo sorteado depois (proposta: Prata 60%, Dourado 25%, Prisma 12%, Eclipse 3%).
 - Tipos se distinguem por **forma/movimento + glifo + selo de texto**, não só cor (Prata: faixa diagonal; Dourado: faíscas em cruz; Prisma: dither branco/ciano; Eclipse: inversão de paleta em meia-lua). Sem arco-íris (confunde com SEC). A **borda continua sendo a raridade**; o foil é um brilho de pixel dentro da arte, animado só no Inspetor/Forja (estático em listas/deck); some com `motion-reduced`. Só monstros no início. Sem foil consumível.
 - Revelação em tela cheia ao dropar; ao voltar do offline, banner fixo "foil encontrado" na bolsa de drops.
 
-**Fragmentos no lugar da fusão**
-- Desmanchar uma cópia **0★, não-foil e fora do deck/Campo** dá **1 fragmento da carta** (igual para toda raridade). Cofre **por carta**, preso à conta (não negociável).
-- Subir estrela = aplicar fragmentos **numa cópia escolhida** (a estrela é da cópia e viaja com ela no Mercado): degraus **2, 4, 8, 16, 32** (62 até 5★) + DP por degrau (valor a calibrar por simulação). Foil paga o mesmo custo e continua foil. A fusão atual é removida (estrelas já salvas ficam, sem reembolso de DP). Uma Secreta 5★ é o topo do min-max.
+**Fragmentos/Forja/Estrelas:** removidos no save v11 (ver §3.4). Os documentos de estudo (furador, slots, equipamentos por raridade) estão em `docs/`.
 
 **Mercado**
-- Venda por **variante** (carta, estrelas, tipo de foil), com snapshot do anúncio. **Taxa de venda de 5%** (sumidouro). **Sem limite diário e sem marca de "obtido por drop"**: posse é posse, comprado ou dropado.
-- Feito: o Mercado vende por cópia (estrela e foil no anúncio). Falta a taxa.
+- Venda por **variante** (carta, foil), com snapshot do anúncio. **Taxa de venda de 5%** (sumidouro). **Sem limite diário e sem marca de "obtido por drop"**: posse é posse, comprado ou dropado.
+- Feito: o Mercado vende por cópia (foil no anúncio). Falta a taxa.
 
 **Dados / segurança**
 - Save v10 (feito): cópias únicas em `save.cards`; migração idempotente com conferência de soma (`sim/instances_check.mjs`).
-- No protótipo (amigos, offline) o save segue editável no navegador. **No futuro o jogo terá conta e o servidor será a fonte da verdade** (posse, estrelas, fragmentos, foil; ledger de itens raros). Padrões de segurança serão definidos depois; foil negociável só com validação no servidor.
+- No protótipo (amigos, offline) o save segue editável no navegador. **No futuro o jogo terá conta e o servidor será a fonte da verdade** (posse, foil; ledger de itens raros). Padrões de segurança serão definidos depois; foil negociável só com validação no servidor.
 
 **Social/PVP (depois):** vitrine de 6 cartas (com opção de esconder), brilho do foil na arena, contador por tipo, medalhas nas Conquistas, cartão "achei um foil" sem preço.
 

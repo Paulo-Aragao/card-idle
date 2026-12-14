@@ -10,7 +10,6 @@ import { affixLabel, tierInfo } from "./fieldsData.js";
 import { ELEMENT_INFO, FIELD_SPELLS, hasElementalAdvantage, elementIcon } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { KEYWORD_META, formatEffectBadge, formatEffectTitle, formatEffectDesc } from "./effectsData.js";
-import { starMultiplier } from "./rulesData.js";
 import { cardImage } from "./cardFrame.js";
 import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
@@ -137,11 +136,10 @@ export class ArenaView {
       })
       .join("");
     const gearBadge = mon.gear?.length ? `<span class="unit-gear" title="Equipamentos: ${mon.gear.map((id) => this.engine?.cardDb?.byId.get(id)?.name || id).join(", ")} (+${mon.gearAtk} ATK / +${mon.gearHp} HP)">🗡${mon.gear.length > 1 ? mon.gear.length : ""}</span>` : "";
-    const starBadge = (mon.star || 1) > 1 ? `<span class="unit-star" title="${mon.star - 1}★: +${Math.round((starMultiplier(mon.star) - 1) * 100)}% ATK/HP base">★${mon.star - 1}</span>` : "";
     el.innerHTML = `
       <div class="unit-frame rf rar-${card.rarity}">
-        <img class="card-sprite" src="${mon.foil ? cardImage(card, 0, true) : card.image}" alt="" draggable="false" />
-        <div class="unit-flash"></div>${starBadge}${gearBadge}
+        <img class="card-sprite" src="${mon.foil ? cardImage(card, true) : card.image}" alt="" draggable="false" />
+        <div class="unit-flash"></div>${gearBadge}
         <div class="kw-row">${kw}</div>
         <div class="equip-row"></div>
         <span class="el-badge">${elementIcon(card.element)}</span>

@@ -16,14 +16,14 @@ function getBase(card, stars) {
       key,
       (async () => {
         const img = new Image();
-        img.src = cardImage(card, stars);
+        img.src = cardImage(card);
         await img.decode();
         const c = document.createElement("canvas");
         c.width = W;
         c.height = H;
         const x = c.getContext("2d");
         x.drawImage(img, 0, 0);
-        return makeBase(x.getImageData(0, 0, W, H), stars);
+        return makeBase(x.getImageData(0, 0, W, H));
       })()
     );
   }
