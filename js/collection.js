@@ -914,8 +914,8 @@ export class CollectionView {
   }
 
   /**
-   * Suas cópias desta carta (cada uma é única): uma ficha por variante (estrela, foil, equipamentos, no deck).
-   * Clicar troca a cópia aberta; equipar, estrela, deck e mercado valem só para ela.
+   * Suas cópias desta carta (cada uma é única): uma ficha por variante (foil, equipamentos, no deck).
+   * Clicar troca a cópia aberta; equipar, deck e mercado valem só para ela.
    */
   copyPickerHtml(c) {
     const list = this.app.copiesOf(c.id);

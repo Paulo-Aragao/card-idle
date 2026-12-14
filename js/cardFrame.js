@@ -5,7 +5,6 @@
  *   spell (verde-água) · trap (magenta)
  * Fusão/Ritual do TCG não têm moldura própria por enquanto (viram Normal ou Efeito) para não
  * sugerir uma mecânica que o jogo ainda não tem.
- * Faixa inferior: Estrelas 1..5 (só monstros fundidos; carta padrão não tem); a 1ª fica no meio e as próximas abrem para os lados.
  * O resultado continua sendo um PNG 28×32, então todo o pipeline Perfect Pixel segue igual.
  */
 

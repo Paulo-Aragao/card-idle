@@ -247,8 +247,8 @@ export class MarketView {
   }
 
   /**
-   * Anunciar UMA cópia: `uid` (a aberta no Inspetor) ou, sem ela, a cópia livre mais simples (★0, sem foil nem equipamento).
-   * Estrela e foil vão junto com a cópia; os Equipamentos dela voltam para o seu inventário.
+   * Anunciar UMA cópia: `uid` (a aberta no Inspetor) ou, sem ela, a cópia livre mais simples (sem foil nem equipamento).
+   * O foil vai junto com a cópia; os Equipamentos dela voltam para o seu inventário.
    */
   openSell(cardId, uid = null) {
     if (!this.cloud.loggedIn) return this.app.account.open("Entre na sua conta para anunciar cartas.");

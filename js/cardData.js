@@ -734,7 +734,7 @@ export function challengePower(challenge, cardDb) {
   return r;
 }
 
-/** Poder do deck do jogador (`save.deck`, Estrelas e Equipamentos do save). `incomplete` = menos de 30 cartas. */
+/** Poder do deck do jogador (`save.deck` e os Equipamentos do save). `incomplete` = menos de 30 cartas. */
 export function playerPower(save, cardDb) {
   const cards = save.cards || {};
   const ids = (save.deck || []).map((u) => cards[u]?.id).filter(Boolean);
@@ -763,7 +763,7 @@ export function formatPower(n) {
 
 /**
  * Equipamentos da IA: quantidade pela dificuldade (duelistsData.gearCountFor).
- * Sorteados entre as Equip Spells e distribuídos com autoGear (slots de ★1: 1 por monstro).
+ * Sorteados entre as Equip Spells e distribuídos com autoGear (1 furo por monstro).
  */
 function aiGear(n, deck, cardList, rng) {
   if (!n) return {};

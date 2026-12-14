@@ -81,7 +81,7 @@ export class BattleEngine {
   // ==================== CICLO DE VIDA ====================
 
   /** @param {string|null} playerFieldId carta do slot de Campo do jogador (fora dos 30) */
-  /** @param {{stars?:object}} playerMods Estrelas da coleção do jogador */
+  /** @param {{copies?:object}} playerMods cópias do deck do jogador: { id: [{ foil, gear }] } */
   /** @param {string|number} challenge desafio `slug:nível` / `inf:N` (número = fase antiga, para saves/simulações velhas) */
   startMatch(challenge, playerDeckIds, playerFieldId = null, playerRelics = [], playerMods = {}) {
     const waveCfg = getWaveConfig(challenge, this.cardDb.list);

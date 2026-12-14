@@ -206,7 +206,7 @@ export class GameUI {
   powerTip(foe, me, m = powerMatchup(foe?.power, me?.power)) {
     const lines = [
       "Poder do deck = (soma de ATK + soma de HP) dos monstros do deck ÷ 2. Magias, Armadilhas e Campo contam 0 por enquanto.",
-      "Rival: stats base + bônus fixo do desafio por monstro + Equipamentos da IA. Você: Estrelas e Equipamentos incluídos.",
+      "Rival: stats base + bônus fixo do desafio por monstro + Equipamentos da IA. Você: Equipamentos incluídos.",
       `Rival ${formatNum(foe.power)}${me ? ` ÷ você ${formatNum(me.power)}${me.incomplete ? " (deck incompleto)" : ""}` : ""}${m ? ` = ${m.ratio.toFixed(2)} (${m.label})` : ""}`,
     ];
     return lines.join("\n");
@@ -542,7 +542,7 @@ export class GameUI {
     this.renderBag();
   }
 
-  /** Clique numa carta da bolsa / do popup: Inspetor só de leitura (sem pôr no deck, Estrela ou Oficina), na cópia ★0 que cai. */
+  /** Clique numa carta da bolsa / do popup: Inspetor só de leitura (sem pôr no deck), na cópia comum que cai. */
   inspectTile(e) {
     const t = e.target.closest(".dt[data-id]");
     if (t) this.app.collection.inspect(t.dataset.id, { reveal: true, mode: "view", foil: false }); // a carta que cai nunca é foil

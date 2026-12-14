@@ -228,7 +228,7 @@ class SacredCardsIdleApp {
     return challengePower(key, this.cardDb);
   }
 
-  /** Poder do seu deck salvo (Estrelas e Equipamentos incluídos); recalcula só se deck/estrelas/equip mudaram. */
+  /** Poder do seu deck salvo (Equipamentos incluídos); recalcula só se deck/equip mudaram. */
   myPower() {
     const s = this.save;
     const sig = JSON.stringify(s.deck.map((u) => s.cards[u]));
@@ -239,7 +239,7 @@ class SacredCardsIdleApp {
     return this.powerMine;
   }
 
-  /** Deck, Estrelas ou Equipamentos mudaram: atualiza a faixa da arena, a campanha e o editor (nunca por tick). */
+  /** Deck ou Equipamentos mudaram: atualiza a faixa da arena, a campanha e o editor (nunca por tick). */
   refreshPower() {
     if (!this.ui) return;
     this.ui.renderPowerStrip();
@@ -280,7 +280,7 @@ class SacredCardsIdleApp {
     const eq = this.cardDb.byId.get(eqId);
     if (!mon?.isMonster || !eq?.isGear) return { ok: false, reason: "Só Equipamentos em monstros." };
     const slots = this.gearSlots(uid);
-    if (x.gear.length >= slots) return { ok: false, reason: `Sem slot livre (${x.gear.length}/${slots}). 2 estrelas dão 2 slots, 4 dão 3.` };
+    if (x.gear.length >= slots) return { ok: false, reason: `Sem slot livre (${x.gear.length}/${slots}). Só carta FOIL tem furo (1).` };
     if (this.gearFree(eqId) <= 0) return { ok: false, reason: "Todas as cópias deste Equipamento já estão equipadas." };
     x.gear = [...x.gear, eqId];
     this.persist();
@@ -511,7 +511,7 @@ class SacredCardsIdleApp {
     this.ui.renderHud();
   }
 
-  /** Coloca cartas na coleção: cada uma vira uma cópia nova (★0; foil com 1 em 2.000). */
+  /** Coloca cartas na coleção: cada uma vira uma cópia nova (comum; foil com 1 em 2.000). */
   addCards(cards) {
     const col = this.save.collection;
     const rolls = [];
