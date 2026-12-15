@@ -33,5 +33,6 @@
   "658": null,
   "668": {"element":"Light"},
   "900": {"type":"Machine"}
-}
+},
+"grants": {"301":[{"type":"first_strike"}],"302":[{"type":"deathtouch"}]}
 }

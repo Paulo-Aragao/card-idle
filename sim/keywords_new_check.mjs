@@ -103,6 +103,56 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const darks = 1 + 1; // Summoned Skull (campo) + Dark Chimera (GY)
   ok(e.getStats(d).atk === card(ID.slayerDark).atk + 250 * darks, `slayer Dark por elemento: ${e.getStats(d).atk}`);
 }
+// Magias novas (data/spells.json): burn em %, cura em %, time (keywords só no turno), Selo Anti-Magia
+{
+  const { e, put } = mk();
+  const f = put("enemy", 0, "832"); const f0 = e.getStats(f);
+  e.castSpell("player", 0, card("972")); // Chama Purificadora: -40% do HP máx.
+  ok(f.damageTaken === Math.round((f0.maxHp * 40) / 100), `burn_pct 40%: dano ${f.damageTaken} de ${f0.maxHp}`);
+}
+{
+  const { e, put } = mk();
+  const m = put("player", 0, "030"); m.damageTaken = 100000;
+  e.castSpell("player", 1, card("976")); // Bênção da Vida: 50% do HP máx.
+  const st = e.getStats(m);
+  ok(st.hp > 0 && m.damageTaken < 100000, "heal %: curou o time");
+}
+{
+  const { e, put } = mk();
+  const a = put("player", 0, "030"); const b = put("player", 1, "041");
+  e.castSpell("player", 2, card("977")); // Lâmina Vorpal: Toque Mortífero no time
+  ok(e.hasEffect(a, "deathtouch") && e.hasEffect(b, "deathtouch"), "team_buff dá keyword a todo o time");
+  e.endTurn();
+  ok(!e.hasEffect(a, "deathtouch") && !e.hasEffect(b, "deathtouch"), "team_buff some no fim do turno");
+  ok(e.hasEffect(put("player", 0, "120"), "deathtouch"), "keyword natural não é removida");
+}
+{
+  const { e, put } = mk();
+  const own = put("enemy", 0, "030");
+  e.castSpell("enemy", 1, card("980")); // Selo Anti-Magia (inimigo): anula as 2 próximas Magias do jogador
+  const t = put("enemy", 2, "832"); const t0 = e.getStats(t).hp;
+  e.castSpell("player", 0, card("337")); e.castSpell("player", 0, card("337"));
+  ok(e.getStats(t).hp === t0, "ward anula as 2 próximas Magias");
+  e.castSpell("player", 0, card("337"));
+  ok(e.getStats(t).hp < t0, "ward acaba depois de 2");
+}
+// Equipamento concede keyword; campo Toon dá Ataque Direto 2
+{
+  const eng2 = new BattleEngine(db, { rng: () => 0.5 });
+  eng2.startMatch("yugi-muto:1", buildStarterDeck(db.list), null, [], {});
+  eng2.state.player.gear = { "030": ["301"] };
+  const g = eng2.createMonster("player", card("030"));
+  ok(eng2.hasEffect(g, "first_strike"), "Legendary Sword concede Primeiro Golpe");
+  const plain = eng2.createMonster("player", card("041"));
+  ok(!eng2.hasEffect(plain, "first_strike"), "sem equipamento, sem keyword");
+}
+{
+  const e = new BattleEngine(db, { rng: () => 0.5 });
+  e.startMatch("yugi-muto:1", buildStarterDeck(db.list), "901", [], {});
+  const toon = e.createMonster("player", card("381"));
+  const dir = e.getEffects(toon).filter((x) => x.type === "direct_strike").map((x) => x.value || 1);
+  ok(Math.max(...dir) === 2, `campo Toon: Ataque Direto 2 (${dir})`);
+}
 // Dados: nenhuma keyword antiga sobrando e cartas atribuídas existem
 const KNOWN = new Set(["piercing","deathtouch","sturdy","reflect","fury","lifesteal","recruit","first_strike","rescue","direct_strike","aura","negate_traps","spellproof","grave_power","slayer","weaken","legacy","channel"]);
 for (const c of db.list) for (const ef of c.effects || []) ok(KNOWN.has(ef.type), `${c.id}: keyword desconhecida ${ef.type}`);
@@ -119,4 +169,4 @@ for (let g = 0; g < 40; g++) {
   ok(eng.isOver() && n < 3000, `duelo ${g} termina (${n})`);
 }
 if (errors.length) { console.error("FALHA:\n- " + errors.join("\n- ")); process.exit(1); }
-console.log(`OK: weaken, legacy, channel, rescue X, slayer X; ${withNew.length} cartas novas; maxSteps ${maxSteps}`);
+console.log(`OK: weaken, legacy, channel, rescue X, slayer X, Magias novas, gear com keyword, campo Toon; ${withNew.length} cartas novas; maxSteps ${maxSteps}`);

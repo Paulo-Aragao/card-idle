@@ -19,7 +19,7 @@
 import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
 import { RULES, synergyBonus, synergyPct } from "./rulesData.js";
-import { gearTotal } from "./gearData.js";
+import { gearTotal, gearEffects } from "./gearData.js";
 import { FIELD_DEFS, fieldBonus, fieldKeywords, fieldCurse, fieldPurity, purityMult, affixLabel, levelMult } from "./fieldsData.js";
 
 const TURN_HARD_CAP = 250; // rede de segurança; as regras anti-empate já encerram muito antes
@@ -49,6 +49,7 @@ function createSide(deckIds, rng, field = null, relics = [], { gear = null, foil
     deck: shuffle(deckIds, rng),
     relics: rel, // { id: nível } — Relíquias do Milênio equipadas
     eyeLeft: relicValue("eye", rel.eye || 0),
+    wardLeft: 0, // Selo Anti-Magia: Magias inimigas que ainda serão anuladas
     puzzleCount: 0,
     rodStacks: 0,
     field, // Magia de Campo do slot próprio (ativa desde o início) ou null
@@ -239,9 +240,9 @@ export class BattleEngine {
       foil = fq?.[card.id] > 0 ? (fq[card.id]--, true) : false; // as cópias do deck que são foil
       gearSrc = side?.gear?.[card.id];
     }
-    const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card)];
-    // Equipamentos de inventário: já entram equipados (bônus plano)
+    // Equipamentos de inventário: já entram equipados (bônus plano + keywords que o equipamento concede)
     const gearIds = (gearSrc || []).filter((id) => this.cardDb.byId.get(id)?.isGear);
+    const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card), ...gearEffects(gearIds)];
     const g = gearIds.length ? gearTotal(gearIds, card, this.cardDb.byId) : { atk: 0, hp: 0 };
     return {
       uid: ++this.uidSeq,
@@ -411,7 +412,7 @@ export class BattleEngine {
         bestSide.graveyard = Math.max(0, bestSide.graveyard - 1);
         side.pendingRecruit[lane] = best;
         side.pendingRescue[lane] = rescueEff.hp > 0 ? rescueEff.hp : true; // hp = % do HP máx. ao voltar (padrão: 1 HP)
-        this.emit({ ...base, card: best, found: true, text: `🚑 ${mon.card.name} resgatou ${best.name} do Cemitério: volta na zona ${lane + 1} com 1 HP no próximo turno.`, pop: `🚑 ${best.name}` });
+        this.emit({ ...base, card: best, found: true, text: `🚑 ${mon.card.name} resgatou ${best.name} do Cemitério: volta na zona ${lane + 1} com ${rescueEff.hp > 0 ? `${rescueEff.hp}% do HP` : "1 HP"} no próximo turno.`, pop: `🚑 ${best.name}` });
       } else {
         this.emit({ ...base, card: null, found: false, text: `🚑 ${mon.card.name} tentou resgatar, mas não há ${typePt} sem Resgate no Cemitério.`, pop: "🚑 ninguém" });
       }
@@ -621,6 +622,12 @@ export class BattleEngine {
       this.emitRelic(oppKey, "eye", { card, pop: "👁️ ANULADA", text: `👁️ Olho do Milênio previu e anulou ${isTrap ? "a armadilha" : "a magia"} ${card.name}.` });
       return;
     }
+    if (opp.wardLeft > 0) {
+      opp.wardLeft--;
+      own.graveyard++;
+      this.emitRelic(oppKey, "eye", { card, pop: "🛡️ ANULADA", text: `🛡️ Selo Anti-Magia anulou ${isTrap ? "a armadilha" : "a magia"} ${card.name}.` });
+      return;
+    }
     if (isTrap) {
       const jinzo = this.living(oppKey).find((s) => this.hasEffect(s.mon, "negate_traps"));
       if (jinzo) {
@@ -710,7 +717,7 @@ export class BattleEngine {
         break;
       }
       case "mind_control": {
-        const stolen = this.strongest(oppKey, (s) => !this.hasEffect(s.mon, "spellproof") && (!prof.maxAtk || this.getStats(s.mon).atk <= prof.maxAtk));
+        const stolen = this.strongest(oppKey, (s) => !this.hasEffect(s.mon, "spellproof"));
         if (stolen && !own.zones[lane]) {
           opp.zones[stolen.lane] = null;
           stolen.mon.sideKey = sideKey;
@@ -766,16 +773,17 @@ export class BattleEngine {
         const allies = this.living(sideKey);
         if (allies.length) {
           for (const a of allies) {
-            const healed = Math.min(a.mon.damageTaken, prof.heal);
+            const amount = prof.healPct ? Math.round((this.getStats(a.mon).maxHp * prof.healPct) / 100) : prof.heal;
+            const healed = Math.min(a.mon.damageTaken, amount);
             a.mon.damageTaken -= healed;
-            const overflow = healed < prof.heal ? Math.round((prof.heal - healed) * 0.4) : 0;
+            const overflow = healed < amount ? Math.round((amount - healed) * (prof.overflow ?? 0.4)) : 0;
             a.mon.baseMaxHp += overflow;
             push(sideKey, a.lane, a.mon, "heal", healed + overflow, `+${healed + overflow} HP`);
           }
         } else {
           laneBuff(own, sideKey, lane, 250, "Water", "+250 ATK");
         }
-        log = `💚 ${who} ${card.name} curou os aliados (+${prof.heal} HP).`;
+        log = `💚 ${who} ${card.name} curou os aliados (${prof.healPct ? `+${prof.healPct}% do HP` : `+${prof.heal} HP`}).`;
         break;
       }
       case "burn": {
@@ -786,6 +794,39 @@ export class BattleEngine {
         } else {
           millEnemy(1, "Fire");
           log = `🔥 ${who} ${card.name} queimou 1 carta do deck inimigo.`;
+        }
+        break;
+      }
+      case "ward": {
+        own.wardLeft += prof.count || 1;
+        log = `🛡️ ${who} ${card.name}: as próximas ${prof.count || 1} Magias/Armadilhas inimigas serão anuladas.`;
+        break;
+      }
+      case "burn_pct": {
+        // 🔥 Dano em % do HP máx. do inimigo mais forte: escala contra os grandões
+        const target = this.strongest(oppKey);
+        if (target) {
+          const dmg = Math.round((this.getStats(target.mon).maxHp * prof.pct) / 100);
+          hostileDamage(target, dmg);
+          log = `🔥 ${who} ${card.name} queimou ${target.mon.card.name} (-${prof.pct}% do HP: -${dmg}).`;
+        } else {
+          millEnemy(2, "Fire");
+          log = `🔥 ${who} ${card.name} queimou 2 cartas do deck inimigo.`;
+        }
+        break;
+      }
+      case "team_buff": {
+        // ⚔️ Dá keywords a TODO o seu time até o fim do turno (efeitos `temp`, removidos em endTurn)
+        const allies = this.living(sideKey);
+        if (allies.length) {
+          for (const a of allies) {
+            a.mon.allEffects = [...this.getEffects(a.mon).filter((e) => !prof.grants.some((g) => g.type === e.type && e.temp)), ...prof.grants.map((g) => ({ ...g, temp: true }))];
+            push(sideKey, a.lane, a.mon, "buff", 0, prof.tag || "⚔️ TIME");
+          }
+          log = `⚔️ ${who} ${card.name}: todo o time ganhou ${prof.grants.map((g) => g.type).join(" + ")} neste turno.`;
+        } else {
+          laneBuff(own, sideKey, lane, 300, "Neutral", "+300 ATK");
+          log = `⚔️ ${who} ${card.name} abençoou a zona ${lane + 1} (+300 ATK).`;
         }
         break;
       }
@@ -1009,7 +1050,7 @@ export class BattleEngine {
       card,
       source: rescued ? "rescue" : "recruit",
       hpPct: rescued && rescued !== true ? rescued : 0,
-      text: rescued ? `🚑 ${card.name} voltou do Cemitério na zona ${lane + 1} com 1 HP.` : `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
+      text: rescued ? `🚑 ${card.name} voltou do Cemitério na zona ${lane + 1} com ${rescued !== true ? `${rescued}% do HP` : "1 HP"}.` : `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
     });
     this.recalcSynergy(sideKey);
     return mon;
@@ -1153,6 +1194,9 @@ export class BattleEngine {
     const s = this.state;
     s.activeLane = null;
     this.payLegacies();
+    for (const sk of ["player", "enemy"]) {
+      for (const mon of s[sk].zones) if (mon?.allEffects?.some((e) => e.temp)) mon.allEffects = mon.allEffects.filter((e) => !e.temp);
+    }
     s.turn++;
     s.step = "TURN_BEGIN";
     if (s.turn > TURN_HARD_CAP) return this.forceDecision();
@@ -1221,8 +1265,9 @@ export class BattleEngine {
     const base = { attackerSide, defenderSide, lane, attackerUid: attacker.uid, defenderUid: defender.uid, firstStrike, counter, clash, recruit };
 
     if (this.hasEffect(attacker, "direct_strike") && s[defenderSide].deck.length > 0) {
-      const directEff = this.getEffect(attacker, "direct_strike");
-      const milled = this.millDeck(defenderSide, directEff.value > 1 ? directEff.value : 1);
+      // vários Ataque Direto (próprio + campo): vale o maior
+      const directN = Math.max(1, ...this.getEffects(attacker).filter((e) => e.type === "direct_strike").map((e) => e.value || 1));
+      const milled = this.millDeck(defenderSide, directN);
       this.emit({ type: "strike", ...base, dmg: 0, phantom: true, element: attacker.card.element });
       this.emit({
         type: "keyword",

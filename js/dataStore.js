@@ -6,7 +6,7 @@
  * No navegador usa `fetch` (precisa de servidor HTTP); no Node (sim/, dev-tools/) lê do disco.
  * Cada arquivo está descrito em `data/README.md`.
  */
-const FILES = ["effects", "gear", "fields", "rules", "taxonomy", "boosters", "achievements", "relics", "ladder"];
+const FILES = ["effects", "gear", "fields", "rules", "taxonomy", "boosters", "achievements", "relics", "ladder", "spells"];
 
 async function readJson(name) {
   const url = new URL(`../data/${name}.json`, import.meta.url);

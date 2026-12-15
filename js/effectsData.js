@@ -26,7 +26,7 @@
  *   { type: "slayer", targetElement: "Fire", value: 400 }    // 🎯 Caçador X (elemento)
  *   { type: "weaken", value: 10, trigger: "strike" }         // 📉 Enfraquecer X%: ao golpear ("strike") ou ao morrer ("death"), -X% do ATK atual do monstro oposto, para sempre
  *   { type: "legacy", atk: 50, hp: 50 }                      // 🕯️ Legado X/Y: ao morrer, X% do ATK e Y% do HP são divididos entre os sobreviventes do turno
- *   { type: "channel", pct: 45 }                             // 🔮 Canalizar X%: cada Magia/Armadilha dá +X% do ATK/HP atuais (juros)
+ *   { type: "channel", pct: 60 }                             // 🔮 Canalizar X%: cada Magia/Armadilha dá +X% do ATK/HP atuais (juros)
  *   { type: "channel", atk: 100, hp: 100 }                   // 🔮 Canalizar X/Y: cada Magia/Armadilha que você usa dá +X ATK / +Y HP permanentes
  */
 

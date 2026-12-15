@@ -4,11 +4,11 @@
  */
 
 import { DATA } from "./dataStore.js";
-import { getCardEffects } from "./effectsData.js";
+import { getCardEffects, KEYWORD_META } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
 import { maxCopies, deckBlock, registerCardGroups, registerSpellIds } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
-import { isGearId, autoGear, gearTotal } from "./gearData.js";
+import { isGearId, autoGear, gearTotal, GEAR_GRANTS } from "./gearData.js";
 import { BASE_DUELISTS, challengeConfig, challengeInfo, legacyWaveToKey } from "./duelistsData.js";
 
 /** Elementos (rótulo, ícone, css): `data/taxonomy.json` → elements. */
@@ -159,32 +159,36 @@ function classifySpellOrTrap(id, name, rawCat) {
   const n = (name || "").toLowerCase();
   const num = Number(id);
 
+  // 0. Magias novas do rebalance: perfil declarado em `data/spells.json` (kind, valores, badge, vfx, summary)
+  const custom = DATA.spells?.[String(id).padStart(3, "0")];
+  if (custom) {
+    const { name: _n, art: _a, ...profile } = custom;
+    return profile;
+  }
+
   // 1. Raigeki — Trovão destrói/electrocuta TODOS os inimigos
   if (num === 337 || n === "raigeki") {
     return {
       kind: "raigeki",
       badge: "⚡ RAIGEKI",
       vfx: "raigeki",
-      summary: "Raios atingem TODOS os inimigos (-500 HP)!",
-      power: 500,
+      summary: "Raios atingem TODOS os inimigos (-1400 HP)!",
+      power: 1400,
     };
   }
 
   // 2. Dark Hole / Final Destiny / Torrential Tribute — Board wipe dramático
   if (num === 336 || num === 893 || num === 897) {
     const isWater = num === 897;
-    const isHole = num === 336; // Dark Hole: rebalance (era 1200/550)
     return {
       kind: "board_wipe",
       badge: isWater ? "🌊 TORRENTE" : "🕳️ BURACO NEGRO",
       vfx: isWater ? "tsunami" : "dark_hole",
       summary: isWater
         ? "Onda gigante devasta o campo (-1100 HP inimigos / -500 aliados)!"
-        : isHole
-          ? "Vórtice negro suga o campo (-400 HP em todos, aliados e inimigos)!"
-          : "Vórtice negro suga o campo (-1200 HP inimigos / -550 aliados)!",
-      enemyDmg: isHole ? 400 : isWater ? 1100 : 1200,
-      allyDmg: isHole ? 400 : isWater ? 500 : 550,
+        : "Vórtice negro suga o campo (-1200 HP inimigos / -550 aliados)!",
+      enemyDmg: isWater ? 1100 : 1200,
+      allyDmg: isWater ? 500 : 550,
     };
   }
 
@@ -204,8 +208,7 @@ function classifySpellOrTrap(id, name, rawCat) {
       kind: "mind_control",
       badge: "💜 CONTROLE",
       vfx: "mind_control",
-      summary: "Toma o controle do monstro inimigo mais forte com até 1800 de ATK!",
-      maxAtk: 1800,
+      summary: "Toma o controle do monstro inimigo mais forte!",
     };
   }
 
@@ -288,7 +291,7 @@ function classifySpellOrTrap(id, name, rawCat) {
 
   // 10. Selos / Luz / Debuff em área (#348 Swords of Revealing Light, #349, #661 Crush Card, #669, #870, #891, #899)
   if ([348, 349, 661, 669, 870, 891, 899].includes(num)) {
-    const debuff = num === 661 ? 200 : 350;
+    const debuff = num === 661 ? 550 : 350;
     return {
       kind: "debuff_all",
       badge: num === 348 ? "⚔️ ESPADAS DE LUZ" : "🕸️ SELO",
@@ -365,6 +368,7 @@ const RARITY_OVERRIDE = DATA.taxonomy.rarityOverride;
 function computeRarity(card) {
   if (RARITY_OVERRIDE[card.id]) return RARITY_OVERRIDE[card.id];
   if (!card.isMonster) {
+    if (card.spellProfile?.rarity) return card.spellProfile.rarity;
     const k = card.spellProfile?.kind;
     if (["raigeki", "board_wipe", "reborn", "mind_control"].includes(k)) return "legend";
     if (["aoe_dmg", "trap_snipe", "debuff_all"].includes(k)) return "super";
@@ -471,6 +475,11 @@ export async function loadCardDatabase() {
     if (card.isGear) {
       spellProfile.badge = "🗡️ EQUIPAMENTO";
       spellProfile.summary = `Equipamento de inventário: equipe num monstro na coleção (+${spellProfile.atkBonus} ATK / +${spellProfile.hpBonus} HP ×1,6; ×1,5 se combinar). Não entra no deck.`;
+      const grants = (GEAR_GRANTS[card.id] || []).map((g) => KEYWORD_META[g.type]?.name || g.type);
+      if (grants.length) {
+        spellProfile.grants = GEAR_GRANTS[card.id];
+        spellProfile.summary += ` Concede ${grants.join(" + ")} ao monstro.`;
+      }
     }
     card.rarity = computeRarity(card);
     card.rarityInfo = RARITY[card.rarity];

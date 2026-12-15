@@ -13,34 +13,47 @@ import { pct, table, save, args, timer } from "./lib/util.mjs";
 const ids = (s) => s.split(/\s+/).filter(Boolean);
 const TOONS = ids("381 728 729 767 872");
 const LOWDIRECT = ids("024 009 104 135 050 102 719");
+const hasEff = (c, ...types) => c.effects.some((e) => types.includes(e.type));
 
 export function roster(lab, tier = "end") {
-  const m = (list) => list.map((id) => lab.card(id)).filter(Boolean);
+  // ids que não existem no jogo (ex.: Magias novas rodando no código original) são ignorados
+  const have = (list) => list.filter((id) => lab.card(id));
+  const m = (list) => have(list).map((id) => lab.card(id));
+  const take = (list, n) => have(list).slice(0, n);
   const R = [];
   R.push(lab.brute(tier, 0, 0), lab.brute(tier, 6, 0), lab.tribal(tier, "Dragon", 0, "Dragão"), lab.tribal(tier, "Dragon", 6, "Dragão"));
   R.push(lab.millDeck(tier));
-  // Spell lightning: carregadores de Canalizar + monstros de mago + muitas Magias (1 cópia cada)
-  R.push({ ...lab.make("spell_lightning", "Spell lightning (Canalizar + 14 Magias)", "Rebalance",
+  const add = (d) => R.push({ ...d, group: "Rebalance" });
+  // Spell lightning: carregadores de Canalizar + Magos + Magias (preferência: as novas de burn/cura entram se existirem)
+  add(lab.make("spell_lightning", "Spell lightning (Canalizar + Magias)", "Rebalance",
     m(ids("035 865 721 428 016 220 259 578 861 622 042")).concat(lab.byPower(lab.pool(tier, (c) => c.monsterType === "Spellcaster"), 0)),
-    [S.raigeki, S.darkHole, S.brainControl, S.changeOfHeart, S.reborn, S.pot, S.heavyStorm, S.acidRain, S.featherDuster, S.tremendousFire, S.ookazi, S.hinotama, S.crushCard, S.swordsLight].map(String),
-    { field: null }), group: "Rebalance" });
-  // Reanimar: Fadas com Resgate Zumbi + Zumbis de apoio + Monster Reborn/rituais
-  R.push({ ...lab.make("reanimar", "Reanimar (Fada→Zumbi)", "Rebalance",
+    take([S.raigeki, S.darkHole, S.brainControl, S.changeOfHeart, S.reborn, S.pot, S.heavyStorm, S.acidRain, S.featherDuster, S.tremendousFire, "972", "973", "974", "975", "976", S.ookazi, S.hinotama, S.crushCard, S.swordsLight], 16),
+    { field: null }));
+  // Reanimar: Fadas com Resgate + Zumbis de apoio + Monster Reborn/rituais
+  add(lab.make("reanimar", "Reanimar (Fada→Zumbi)", "Rebalance",
     m(ids("540 208 592 264 795 170 582 874 096 030 098 132 719 099 800 368")).concat(lab.byPower(lab.pool(tier, (c) => c.monsterType === "Zombie"), 0)),
-    [S.reborn, "699", "694", S.ritual, S.pot, S.raigeki],
-    { field: null }), group: "Rebalance" });
-  // Direto: Toons + comuns de ATK baixo com Ataque Direto + mill
-  R.push({ ...lab.make("direct", "Ataque Direto (Toons)", "Rebalance",
-    m([...TOONS, ...LOWDIRECT]).concat(lab.byPower(lab.pool(tier, (c) => c.effects.some((e) => e.type === "direct_strike")), 0)),
-    ["789", "788", "790", "896"], { field: null }), group: "Rebalance" });
-  // Controle: Toque Mortífero / Enfraquecer / Reflexo
-  R.push({ ...lab.make("control", "Controle (deathtouch/weaken/reflect)", "Rebalance",
-    m(ids("107 118 005 112 088 148 233 203 748 756 769 869 848 120 256 393")).concat(lab.byPower(lab.pool(tier, (c) => c.effects.some((e) => ["deathtouch", "weaken", "reflect"].includes(e.type))), 0)),
-    [S.raigeki, S.brainControl, S.changeOfHeart], { field: null }), group: "Rebalance" });
+    take([S.reborn, "699", "694", S.ritual, S.pot, S.raigeki], 6), { field: null }));
+  // Toons: campo Mundo Toon (#901) + Toons + comuns de ATK baixo com Ataque Direto + mill
+  add(lab.make("direct", "Ataque Direto (Toons + Mundo Toon)", "Rebalance",
+    m([...TOONS, ...LOWDIRECT]).concat(lab.byPower(lab.pool(tier, (c) => hasEff(c, "direct_strike")), 0)),
+    take(["789", "788", "790", "896"], 4), { field: "901" }));
+  // Controle: Toque Mortífero natural + Primeiro Golpe VINDO DE EQUIPAMENTO (301/312/327) + Magias de time (Vento Cortante/Lâmina Vorpal)
+  const dt = ids("736 120 256");
+  const assassin = lab.make("control", "Controle (Toque Mortífero + equip. Primeiro Golpe)", "Rebalance",
+    m([...dt, ...ids("393 394 399 410 501")]).concat(lab.byPower(lab.pool(tier, (c) => hasEff(c, "deathtouch", "reflect", "weaken")), 0)),
+    take([S.raigeki, S.brainControl, S.changeOfHeart, "978", "977", "980"], 6), { field: null });
+  assassin.aiGear = { [dt[0]]: ["301"], [dt[1]]: ["312"], [dt[2]]: ["327"] };
+  add(assassin);
+  // Assassino B: Primeiro Golpe natural + Toque Mortífero VINDO DE EQUIPAMENTO (302/310/321)
+  const fs = ids("415 829 015");
+  const assassinB = lab.make("assassin_b", "Duelista (Primeiro Golpe + equip. Toque Mortífero)", "Rebalance",
+    m([...fs, ...ids("066 262 293 299 469")]), take([S.raigeki, S.brainControl, S.changeOfHeart, "977", "980"], 5), { field: null });
+  assassinB.aiGear = { [fs[0]]: ["302"], [fs[1]]: ["310"], [fs[2]]: ["321"] };
+  add(assassinB);
   // Caçador de Dragão
-  R.push({ ...lab.make("slayer", "Caçador de Dragão (slayer)", "Rebalance",
-    m(ids("811 890 143 253 029 100 704 389")).concat(lab.byPower(lab.pool(tier, (c) => c.effects.some((e) => e.type === "slayer")), 0)),
-    [S.raigeki, S.brainControl], { field: null }), group: "Rebalance" });
+  add(lab.make("slayer", "Caçador de Dragão (slayer)", "Rebalance",
+    m(ids("811 890 143 253 029 100 704 389")).concat(lab.byPower(lab.pool(tier, (c) => hasEff(c, "slayer")), 0)),
+    take([S.raigeki, S.brainControl], 2), { field: null }));
   const seen = new Set();
   return R.filter((d) => (seen.has(d.key) ? false : seen.add(d.key)));
 }

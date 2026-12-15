@@ -1,37 +1,41 @@
-# Resultado do rebalance de efeitos (rodada 2: efeitos mais fortes + Magias)
+# Resultado do rebalance de efeitos — comparação com o ORIGINAL
 
-Ferramentas: `sim/meta_lab.mjs` (aplica uma variante em memória, sem tocar em `data/`) + `sim/meta_variants.mjs` (todas as variantes testadas) + `sim/meta_effects.mjs` (os 10 decks de arquétipo, ids fixos). `node sim/meta_lab.mjs --v=<nome> --games=200`.
+Original = commit `48c0aac` (antes de qualquer efeito novo da proposta). Mesmo roster de 11 decks nos dois lados (ids fixos; Magias/equipamentos novos simplesmente não existem no original), 200 duelos por confronto, 13.200 duelos cada, 0 decididos pelo limite de turnos.
+Ferramentas: `sim/meta_lab.mjs` (aplica variantes em memória), `sim/meta_variants.mjs` (todas as variantes testadas), `sim/meta_effects.mjs` (roster). `node sim/meta_lab.mjs --v=base --games=200`.
 
-## O que a medição ensinou
-1. **Efeitos de valor fixo não competem com stats.** Canalizar 250, 500 e até 800 fixo: Spell lightning seguia em ~20–26%. Os grandões têm 4000+ de ATK/HP; só efeito **percentual** escala junto (Canalizar 25% → 29%, **40% → 47%**, 40% + Primeiro Golpe → 82%).
-2. **Ataque Enfraquecer ao golpear não funciona em monstro fraco:** ele morre antes de golpear (o grandão bate primeiro). Só o gatilho "ao morrer" é garantido, e mesmo a 60% o Controle seguiu em 0%.
-3. **Primeiro Golpe + Toque Mortífero é a resposta real ao brute:** 1 carta = 26%, 3 cartas = 63%, 11 cartas = 100%. Por isso só 3 cartas (#107, #118, #120) têm o combo.
-4. **Ataque Direto precisa de volume:** mill 1 → Toons 16%; mill 2 → 42%; mill 3 → 53% (mas o deck Mill, que também usa esses monstros, sobe para 79%).
-5. **Reanimar só presta se reviver algo forte:** Resgate "do mesmo Tipo" (Zumbis de 1200–2200 ATK) fica em ~1–12% mesmo com HP cheio; **Resgate Qualquer (qualquer Tipo, inclusive o Cemitério inimigo) com HP cheio** → 47% (60% de HP → 38%).
-6. **As 6 Magias clássicas são o que faz o brute+Magias vencer o brute puro (90%).** Anular uma por vez quase não muda; só nerfar todas junto (Raigeki, Dark Hole, Controle Mental ×2, Crush Card; Reborn mantida) leva brute+6 de 89% para ~63%.
+## Decisões do criador aplicadas
+- **Primeiro Golpe + Toque Mortífero não existem juntos em carta nenhuma.** O combo vem de **Equipamento**: `#301 Legendary Sword` dá Primeiro Golpe, `#302 Sword of Dark Destruction` dá Toque Mortífero (`data/gear.json` → `grants`). Os 10 monstros com Toque Mortífero natural e os 8 com Primeiro Golpe natural ficam como estavam.
+- **Magias de poder voltaram ao original** (Raigeki, Dark Hole, Controle Mental, Crush Card: nenhuma mudança).
+- **Cartas novas (#972–#980, `data/spells.json`, arte gerada por `tools/gen_spell_art.py`, drops em `duelists.json`):** Chama Purificadora (-40% do HP máx. do mais forte), Tempestade Ígnea (-900 em todos), Inferno Final (-1800), Elixir do Milênio (cura 1500), Bênção da Vida (cura 50% do HP máx.), **Lâmina Vorpal** (time inteiro com Toque Mortífero no turno), **Vento Cortante** (time com Primeiro Golpe), Escudo Sagrado (time com Sobrevida) e **Selo Anti-Magia** (Armadilha: anula as próximas 2 Magias/Armadilhas inimigas).
+- **Mundo Toon (#901):** Ataque Direto 2 para os Toons + 600/600 (era 300/300). Os Toons em si voltam a ter só Ataque Direto 1.
 
-## Mudanças aplicadas
-- **Motor:** `rescue.hp` (% do HP ao voltar) e `monsterType: "Any"` (ambos os Cemitérios); `channel.pct` (juros); `direct_strike.value` (cartas por golpe); `mind_control` com `maxAtk`.
-- **Efeitos (`data/effects.json`):** Primeiro Golpe + Toque Mortífero em #107/#118/#120; Toons com `direct_strike` 2; 8 Fadas/Dark Witch com `rescue Any 100%`; 11 carregadores com `channel 45%`; Caçador de Dragão 800 em #029/#100/#143/#253.
-- **Magias (`js/cardData.js`):** Raigeki 1400 → 500, Dark Hole 1200/550 → 400/400, Controle Mental/Troca de Coração só tomam monstro com até 1800 ATK, Crush Card -550 → -200 ATK. A Magia deixa de ser a vitória do brute e passa a ser combustível do Canalizar.
+## O que mais mudou desde o original (da proposta/rodada 2, mantido)
+Canalizar em % (60% nos 11 carregadores), Resgate Qualquer (8 Fadas, HP cheio), Ataque Direto N (valor), Caçador de Dragão 800, nerf de Perfurante 2→1 nos grandões, Deuses sem `spellproof`, Sobrevida tirada de #371/#373, efeitos novos distribuídos (Enfraquecer, Legado, Canalizar, Aura) etc. (ver `docs/proposta-rebalance-efeitos.md`).
 
-## Matriz final (200 duelos por confronto; antes → depois, win% médio)
-| Deck | Antes | Depois |
+## Matriz: original → agora (win% médio)
+| Deck | Original | Agora |
 |---|---|---|
-| Tribal Dragão +6 Magias | 91% | 67% |
-| Força bruta 24 + 6 Magias | 90% | 62% |
-| Mill | 65% | 62% |
-| Tribal Dragão | 68% | 56% |
-| Controle (Primeiro Golpe + Toque Mortífero) | 21% | 55% |
-| Força bruta 30 monstros | 68% | 50% |
-| Spell lightning | 20% | 46% |
-| Caçador de Dragão | 49% | 35% |
-| Ataque Direto (Toons) | 16% | 33% |
-| Reanimar | 12% | 33% |
+| Força bruta 24 + 6 Magias | 89% | 79% |
+| Tribal Dragão + 6 Magias | 89% | 74% |
+| Tribal Dragão | 72% | 44% |
+| Força bruta 30 monstros | 71% | 47% |
+| Mill | 70% | 47% |
+| Caçador de Dragão | 49% | 43% |
+| Duelista (Primeiro Golpe natural + equip. Toque Mortífero) | 39% | 20% |
+| Controle (Toque Mortífero natural + equip. Primeiro Golpe) | 29% | 68% |
+| Ataque Direto (Toons + Mundo Toon) | 18% | 45% |
+| Spell lightning | 17% | 57% |
+| Reanimar | 6% | 26% |
 
-Faixa: 12–91% → 33–67%. Nenhum duelo chegou ao limite de turnos (0 / 11.000).
+Faixa: 6–89% → 20–79%.
+
+## O que os testes ensinaram desta vez
+- Sem nerfar as Magias de poder, **brute + 6 Magias** e **Dragão + 6 Magias** continuam no topo (74–79%): quem usa Raigeki/Controle Mental com monstro de 4000 ATK é o deck a bater. O que caiu foi a força bruta **pura** (71% → 47%).
+- **O equipamento é a alavanca mais forte:** 1 Legendary Sword em um monstro de Toque Mortífero natural já leva o Controle de 29% a ~60–70%. Com 3 equipamentos de Primeiro Golpe o Controle passa de 75% (por isso só 1 + 1).
+- **Campo Toon:** o que o viabiliza é Ataque Direto 2 (sem ele 22–44%); Sobrevida no campo faz o deck passar de 80% (forte demais); 600/600 de stat quase não muda.
+- **Um deck só de burn + cura não funciona (0–2%)**: as Magias são puxadas junto com os monstros, e Magia sem alvo (início do duelo) é desperdiçada; a cura não mata e o burn (500–1800) não alcança monstros de 4000 HP. As Magias novas de burn/cura valem como complemento do deck de Magias (Spell lightning subiu de 48% para 57% com elas) e não como deck próprio.
+- Selo Anti-Magia e as Magias de time mexem pouco no resultado (+5 pontos no Controle); servem mais de variedade.
 
 ## Em aberto
-- **Tribal Dragão +6 Magias (67%) e Força bruta +6 (62%) ainda lideram.** O que sobra é stat bruto (Blue-Eyes, Dragon Master Knight…); resolver exige mexer em stats/teto de deck ou mais contrajogo. O Caçador de Dragão (35%) pode subir (800 → ~1000 ou sturdy: com sturdy dá 77%).
-- Só o carregador do Canalizar a 45% foi interpolado entre 40% (testado) e 50% (testado): reconferir se mexer.
-- Retune da escada: ver `data/ladder.json` (bonusCurve).
+- Brute + Magias e Dragão + Magias (74–79%): sem nerfar as Magias, só um teto de stat/orçamento de deck ou mais contrajogo (ex.: equipamento que dá `spellproof`) resolve.
+- Controle (68%) está alto e o Duelista (20%) baixo: dá para ajustar quais monstros e quantos equipamentos de keyword existem.

@@ -879,6 +879,26 @@ export class ArenaView {
       case "mill":
         sound.playMill();
         break;
+      case "fire_storm":
+        targetEls.forEach((el, i) => setTimeout(() => {
+          const c = this.at(el);
+          this.vfx.pillar(c.x, c.y + (c.h || 60) / 2, { palette: ELEMENT_PALETTE.Fire, width: 52 });
+          this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Fire, count: 36, speed: 260 });
+        }, t(i * 90)));
+        this.vfx.flashScreen("#ff8a3c", 0.3, 0.25);
+        shake(this.mat, 6);
+        sound.playFireball();
+        break;
+      case "team_buff":
+        targetEls.forEach((el, i) => setTimeout(() => {
+          const c = this.at(el);
+          this.vfx.ring(c.x, c.y, { color: "#ffe27a", maxR: 58, life: 0.55, thickness: 2 });
+          this.vfx.rise(c.x, c.y + 30, 70, { palette: ELEMENT_PALETTE.Gold, count: 18 });
+          this.vfx.slash(c.x, c.y, { palette: ELEMENT_PALETTE.Gold, angle: -Math.PI / 4, length: 70 });
+        }, t(i * 70)));
+        this.vfx.flashScreen("#fff2b0", 0.18, 0.2);
+        sound.playTeamBuff();
+        break;
       case "light_swords":
       case "trap_wave":
         targetEls.forEach((el) => {

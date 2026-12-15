@@ -21,6 +21,12 @@ for (const [id, eff] of Object.entries(v.effects || {})) {
   if (eff === null) delete DATA.effects[k];
   else DATA.effects[k] = eff;
 }
+if (v.grants) {
+  for (const k of Object.keys(DATA.gear.grants)) delete DATA.gear.grants[k];
+  Object.assign(DATA.gear.grants, v.grants);
+}
+if (v.toonField) DATA.fields.defs["901"].keywords = v.toonField;
+if (v.toonStats) Object.assign(DATA.fields.defs["901"], v.toonStats);
 const db = await loadDb();
 for (const [id, patch] of Object.entries(v.spells || {})) {
   const c = db.byId.get(String(id).padStart(3, "0"));

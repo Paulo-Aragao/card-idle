@@ -24,6 +24,16 @@ export const GEAR_RULES = {
 /** Equip Spells do GBA (mesmos ids de classifySpellOrTrap) e com quem combinam: `data/gear.json` (`{type}`, `{element}` ou null). */
 export const GEAR_DEFS = DATA.gear.defs;
 
+/** Keywords que o equipamento dá ao monstro que o carrega (`data/gear.json` → `grants`): id → [{ type, ... }] */
+export const GEAR_GRANTS = DATA.gear.grants || {};
+
+/** Efeitos concedidos por uma lista de equipamentos (marcados `gear: true`). */
+export function gearEffects(equipIds) {
+  const out = [];
+  for (const id of equipIds || []) for (const e of GEAR_GRANTS[id] || []) out.push({ ...e, gear: true });
+  return out;
+}
+
 export const GEAR_IDS = new Set(Object.keys(GEAR_DEFS));
 
 export function isGearId(id) {

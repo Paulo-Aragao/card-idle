@@ -148,7 +148,14 @@ export function fieldBonus(f, mon, synergyOn = false) {
 
 /** Keywords que o efeito do campo dá aos monstros beneficiados. */
 export function fieldKeywords(f, card) {
-  if (!f?.def || !f.affix || fieldMatch(f.def, card) <= 0) return [];
+  if (!f?.def || fieldMatch(f.def, card) <= 0) return [];
+  // keywords fixas do próprio campo (ex.: Mundo Toon), além do efeito sorteado
+  const fixed = (f.def.keywords || []).map((k) => ({ ...k, field: true }));
+  if (!f.affix) return fixed;
+  return [...fixed, ...affixKeywords(f)];
+}
+
+function affixKeywords(f) {
   const x = affixValue(f.affix);
   switch (f.affix.key) {
     case "vampirico":

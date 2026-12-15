@@ -308,6 +308,12 @@ class RetroSoundEngine {
     if (!this.canPlay("fireball")) return;
     this.noise({ duration: 0.35, gain: 0.35, filterFreq: 400, sweepTo: 2600, filterType: "lowpass" });
   }
+  /** Magia de time (Lâmina Vorpal, Vento Cortante…): acorde ascendente com brilho de lâmina. */
+  playTeamBuff() {
+    if (!this.canPlay("teambuff")) return;
+    this.arp([60, 64, 67, 72, 76], { type: "sawtooth", step: 0.05, duration: 0.16, gain: 0.22 });
+    this.noise({ duration: 0.2, gain: 0.18, filterFreq: 2000, sweepTo: 6000, filterType: "highpass" });
+  }
   playHeal() {
     if (!this.canPlay("heal")) return;
     this.arp([72, 79, 84, 88], { type: "triangle", step: 0.07, duration: 0.18, gain: 0.3 });
