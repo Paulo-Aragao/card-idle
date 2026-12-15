@@ -65,18 +65,31 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const spell = db.list.find((c) => c.category === "Magic" && !c.offDeck && c.spellProfile?.kind === "heal") || db.list.find((c) => c.category === "Magic" && !c.offDeck && !c.isField);
   const a0 = e.getStats(m), o0 = e.getStats(o);
   e.castSpell("player", 0, spell);
-  ok(e.getStats(m).atk === a0.atk + 100 && e.getStats(m).maxHp >= a0.maxHp + 100, `channel: +100/+100 (${a0.atk}→${e.getStats(m).atk})`);
+  const pct = card(ID.channel).effects.find((x) => x.type === "channel").pct;
+  ok(e.getStats(m).atk === a0.atk + Math.round((a0.atk * pct) / 100) && e.getStats(m).maxHp >= a0.maxHp + Math.round((a0.maxHp * pct) / 100), `channel ${pct}%: ${a0.atk}→${e.getStats(m).atk}`);
   ok(e.getStats(o).atk === o0.atk, "channel: magia do outro lado não conta");
 }
-// Resgate X: revive do Tipo X (não do próprio)
+// Resgate Qualquer: revive o mais forte de QUALQUER Tipo, do Cemitério próprio ou inimigo, com o HP do efeito
 {
   const { e, ev, put } = mk();
-  const r = put("player", 0, ID.rescue); // Fada → Zumbi
+  const r = put("player", 0, ID.rescue);
   const side = e.state.player;
-  side.graveyardMonsters.push(card("030"), card("097"), card("041")); // Zombie 1200, Zombie 1600, Warrior
+  side.graveyardMonsters.push(card("030"), card("097")); // Zumbis fracos no meu Cemitério
+  e.state.enemy.graveyardMonsters.push(card("041")); // Guerreiro mais forte no Cemitério inimigo
+  const best = [card("030"), card("097"), card("041")].sort((x, y) => y.power - x.power)[0];
+  e.destroyMonster("player", 0, "combat");
+  ok(side.pendingRecruit[0]?.id === best.id && side.pendingRescue[0] === 100, `rescue Any revive o mais forte de qualquer cemitério (${side.pendingRecruit[0]?.name})`);
+  ok(ev.some((x) => x.keyword === "rescue" && x.found), "rescue emite evento");
+}
+// Resgate X (Tipo): só revive o Tipo pedido (efeito injetado, volta com 1 HP)
+{
+  const { e, put } = mk();
+  const r = put("player", 0, ID.rescue);
+  r.allEffects = [{ type: "rescue", monsterType: "Zombie" }];
+  const side = e.state.player;
+  side.graveyardMonsters.push(card("030"), card("097"), card("041"));
   e.destroyMonster("player", 0, "combat");
   ok(side.pendingRecruit[0]?.id === "097" && side.pendingRescue[0] === true, `rescue Zombie revive o mais forte Zumbi (${side.pendingRecruit[0]?.name})`);
-  ok(ev.some((x) => x.keyword === "rescue" && x.found), "rescue emite evento");
 }
 // Caçador X: por Tipo e por Elemento (campo + cemitério)
 {

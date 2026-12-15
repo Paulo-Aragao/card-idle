@@ -128,9 +128,9 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 | ☠️ | **Toque Mortífero** | `deathtouch` | Ao causar dano de combate a um monstro, destrói-o imediatamente (salvo por `Sobrevida`). |
 | 🛡️ | **Sobrevida** | `sturdy` | **Uma única vez por duelo**: ao levar golpe letal com `HP > 1`, resiste com **1 HP**. Depois de usada (ou com `1 HP`), morre normalmente. |
 | ⚡ | **Primeiro Golpe** | `first_strike` | Golpeia antes de receber dano, mesmo sem vantagem elemental; se abater o alvo, não leva contra-ataque. Se o rival também tem prioridade (elemento ou keyword), o golpe é simultâneo. |
-| 🚑 | **Resgate `X`** | `rescue` | `X` = Tipo (ex.: uma Fada que ressuscita um Zumbi). Ao morrer, ressuscita do Cemitério o **monstro mais forte do Tipo X sem Resgate**; ele volta no próximo turno com **1 HP**. Sem `X`, usa o próprio Tipo. |
+| 🚑 | **Resgate `X`** | `rescue` | `X` = Tipo (ex.: uma Fada que ressuscita um Zumbi). Ao morrer, ressuscita do Cemitério o **monstro mais forte do Tipo X sem Resgate**; ele volta no próximo turno com **1 HP**. **`Resgate Qualquer` (`monsterType: "Any"`, `hp: 100`)**: o mais forte de **qualquer Tipo, do Cemitério próprio ou inimigo**, voltando com `hp`% do HP (as 8 Fadas do arquétipo Reanimar). Sem `X`, usa o próprio Tipo. |
 | 📣 | **Recrutar (`Tipo`)** | `recruit` | Ao morrer, busca o **monstro mais forte do Tipo específico** no deck e o coloca na mesma zona **na hora**: o recrutado entra ainda neste turno e já golpeia, sem revide, quem abateu o recrutador |
-| 👻 | **Ataque Direto** | `direct_strike` | Ataca o deck rival diretamente (`-1 carta`), **não causa dano ao monstro oposto**, mas **leva o ataque dele normalmente** *(se deck rival = 0, combate normalmente)*. |
+| 👻 | **Ataque Direto** | `direct_strike` | Ataca o deck rival diretamente (`-1 carta`, ou `value` cartas: Toons = 2), **não causa dano ao monstro oposto**, mas **leva o ataque dele normalmente** *(se deck rival = 0, combate normalmente)*. |
 | 🪞 | **Reflexo `X%`** | `reflect` | Devolve `X%` do dano de combate recebido ao atacante. |
 | 🔥 | **Fúria `+X`** | `fury` | Ganha `+X ATK` permanente por turno (`trigger: "turn"`) ou por abate (`trigger: "kill"`). |
 | 🩸 | **Dreno `X%`** | `lifesteal` | Cura o próprio HP em `X%` do dano causado em combate. |
@@ -140,7 +140,7 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 | 🎯 | **Caçador `X`** | `slayer` | `X` = Tipo **ou** Elemento. Ganha `+value` ATK por monstro inimigo de X em campo ou no Cemitério (substitui o antigo Caça-Dragão). |
 | 📉 | **Enfraquecer `X`** | `weaken` | Ao golpear (`trigger: "strike"`) ou ao morrer (`trigger: "death"`), reduz **para sempre** `X%` do ATK atual do monstro oposto (acumula; piso de 100 ATK). |
 | 🕯️ | **Legado `X/Y`** | `legacy` | Ao morrer, `X%` do seu ATK e `Y%` do seu HP são **divididos entre os aliados que sobreviverem ao turno** (pago no fim do turno; sem sobreviventes, perde-se). |
-| 🔮 | **Canalizar `X/Y`** | `channel` | Sempre que você usa uma Magia ou Armadilha (não anulada), ganha `+X ATK` e `+Y HP` permanentes. |
+| 🔮 | **Canalizar `X/Y`** | `channel` | Sempre que você usa uma Magia ou Armadilha (não anulada), ganha `+X ATK` e `+Y HP` permanentes. **`Canalizar X%` (`pct`)**: ganha X% do ATK/HP **atuais** (acumula como juros; é o motor do arquétipo Spell Lightning, 45%). |
 
 O Mestre de Armas (`equip_master`) foi removido do jogo.
 

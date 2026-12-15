@@ -165,23 +165,26 @@ function classifySpellOrTrap(id, name, rawCat) {
       kind: "raigeki",
       badge: "⚡ RAIGEKI",
       vfx: "raigeki",
-      summary: "Raios atingem TODOS os inimigos (-1400 HP)!",
-      power: 1400,
+      summary: "Raios atingem TODOS os inimigos (-500 HP)!",
+      power: 500,
     };
   }
 
   // 2. Dark Hole / Final Destiny / Torrential Tribute — Board wipe dramático
   if (num === 336 || num === 893 || num === 897) {
     const isWater = num === 897;
+    const isHole = num === 336; // Dark Hole: rebalance (era 1200/550)
     return {
       kind: "board_wipe",
       badge: isWater ? "🌊 TORRENTE" : "🕳️ BURACO NEGRO",
       vfx: isWater ? "tsunami" : "dark_hole",
       summary: isWater
         ? "Onda gigante devasta o campo (-1100 HP inimigos / -500 aliados)!"
-        : "Vórtice negro suga o campo (-1200 HP inimigos / -550 aliados)!",
-      enemyDmg: isWater ? 1100 : 1200,
-      allyDmg: isWater ? 500 : 550,
+        : isHole
+          ? "Vórtice negro suga o campo (-400 HP em todos, aliados e inimigos)!"
+          : "Vórtice negro suga o campo (-1200 HP inimigos / -550 aliados)!",
+      enemyDmg: isHole ? 400 : isWater ? 1100 : 1200,
+      allyDmg: isHole ? 400 : isWater ? 500 : 550,
     };
   }
 
@@ -201,7 +204,8 @@ function classifySpellOrTrap(id, name, rawCat) {
       kind: "mind_control",
       badge: "💜 CONTROLE",
       vfx: "mind_control",
-      summary: "Toma o controle do monstro inimigo mais forte!",
+      summary: "Toma o controle do monstro inimigo mais forte com até 1800 de ATK!",
+      maxAtk: 1800,
     };
   }
 
@@ -284,7 +288,7 @@ function classifySpellOrTrap(id, name, rawCat) {
 
   // 10. Selos / Luz / Debuff em área (#348 Swords of Revealing Light, #349, #661 Crush Card, #669, #870, #891, #899)
   if ([348, 349, 661, 669, 870, 891, 899].includes(num)) {
-    const debuff = num === 661 ? 550 : 350;
+    const debuff = num === 661 ? 200 : 350;
     return {
       kind: "debuff_all",
       badge: num === 348 ? "⚔️ ESPADAS DE LUZ" : "🕸️ SELO",

@@ -389,23 +389,28 @@ export class BattleEngine {
     if (rescueEff && !side.pendingRecruit[lane]) {
       // 🚑 Resgate X: revive o mais forte do Tipo X (padrão: o próprio Tipo) no Cemitério que não tenha Resgate (volta com 1 HP)
       const rescueType = rescueEff.monsterType || mon.card.monsterType;
+      const anyType = rescueType === "Any"; // Resgate Qualquer: o mais forte de QUALQUER Tipo, também do Cemitério inimigo
       let best = null;
       let bestIdx = -1;
-      side.graveyardMonsters.forEach((c, i) => {
-        if (!c || c === mon.card || c.monsterType !== rescueType) return;
+      let bestSide = side;
+      const scan = (sd) => sd.graveyardMonsters.forEach((c, i) => {
+        if (!c || c === mon.card || (!anyType && c.monsterType !== rescueType)) return;
         if ((c.effects || []).some((ef) => ef.type === "rescue")) return;
         if (!best || c.power > best.power) {
           best = c;
           bestIdx = i;
+          bestSide = sd;
         }
       });
-      const typePt = TYPE_PT[rescueType] || rescueType;
+      scan(side);
+      if (anyType) scan(this.state[OTHER[sideKey]]);
+      const typePt = anyType ? "monstro" : TYPE_PT[rescueType] || rescueType;
       const base = { type: "keyword", keyword: "rescue", side: sideKey, lane, uid: mon.uid, sourceCard: mon.card, typePt };
       if (best) {
-        side.graveyardMonsters.splice(bestIdx, 1);
-        side.graveyard = Math.max(0, side.graveyard - 1);
+        bestSide.graveyardMonsters.splice(bestIdx, 1);
+        bestSide.graveyard = Math.max(0, bestSide.graveyard - 1);
         side.pendingRecruit[lane] = best;
-        side.pendingRescue[lane] = true;
+        side.pendingRescue[lane] = rescueEff.hp > 0 ? rescueEff.hp : true; // hp = % do HP máx. ao voltar (padrão: 1 HP)
         this.emit({ ...base, card: best, found: true, text: `🚑 ${mon.card.name} resgatou ${best.name} do Cemitério: volta na zona ${lane + 1} com 1 HP no próximo turno.`, pop: `🚑 ${best.name}` });
       } else {
         this.emit({ ...base, card: null, found: false, text: `🚑 ${mon.card.name} tentou resgatar, mas não há ${typePt} sem Resgate no Cemitério.`, pop: "🚑 ninguém" });
@@ -705,7 +710,7 @@ export class BattleEngine {
         break;
       }
       case "mind_control": {
-        const stolen = this.strongest(oppKey, (s) => !this.hasEffect(s.mon, "spellproof"));
+        const stolen = this.strongest(oppKey, (s) => !this.hasEffect(s.mon, "spellproof") && (!prof.maxAtk || this.getStats(s.mon).atk <= prof.maxAtk));
         if (stolen && !own.zones[lane]) {
           opp.zones[stolen.lane] = null;
           stolen.mon.sideKey = sideKey;
@@ -886,18 +891,26 @@ export class BattleEngine {
     for (const { mon, lane } of this.living(sideKey)) {
       const ch = this.getEffect(mon, "channel");
       if (!ch) continue;
-      mon.bonusAtk += ch.atk || 0;
-      mon.baseMaxHp += ch.hp || 0;
+      // pct = ganho em % do ATK/HP ATUAL (acumula como juros); atk/hp = ganho fixo
+      let dAtk = ch.atk || 0;
+      let dHp = ch.hp || 0;
+      if (ch.pct > 0) {
+        const st = this.getStats(mon);
+        dAtk += Math.round((st.atk * ch.pct) / 100);
+        dHp += Math.round((st.maxHp * ch.pct) / 100);
+      }
+      mon.bonusAtk += dAtk;
+      mon.baseMaxHp += dHp;
       this.emit({
         type: "keyword",
         keyword: "channel",
         side: sideKey,
         lane,
         uid: mon.uid,
-        atk: ch.atk || 0,
-        hp: ch.hp || 0,
-        pop: `🔮 +${ch.atk || 0}/${ch.hp || 0}`,
-        text: `🔮 Canalizar: ${mon.card.name} ganhou +${ch.atk || 0} ATK / +${ch.hp || 0} HP.`,
+        atk: dAtk,
+        hp: dHp,
+        pop: `🔮 +${dAtk}/${dHp}`,
+        text: `🔮 Canalizar: ${mon.card.name} ganhou +${dAtk} ATK / +${dHp} HP.`,
       });
     }
   }
@@ -984,7 +997,10 @@ export class BattleEngine {
     const rescued = side.pendingRescue[lane];
     side.pendingRescue[lane] = false;
     side.zones[lane] = mon;
-    if (rescued) mon.damageTaken = Math.max(0, this.getStats(mon).maxHp - 1);
+    if (rescued) {
+      const maxHp = this.getStats(mon).maxHp;
+      mon.damageTaken = rescued === true ? Math.max(0, maxHp - 1) : Math.max(0, Math.min(maxHp - 1, Math.round(maxHp * (1 - rescued / 100))));
+    }
     this.emit({
       type: "summon",
       side: sideKey,
@@ -992,6 +1008,7 @@ export class BattleEngine {
       uid: mon.uid,
       card,
       source: rescued ? "rescue" : "recruit",
+      hpPct: rescued && rescued !== true ? rescued : 0,
       text: rescued ? `🚑 ${card.name} voltou do Cemitério na zona ${lane + 1} com 1 HP.` : `📣 ${card.name} entrou na zona ${lane + 1} (recrutado).`,
     });
     this.recalcSynergy(sideKey);
@@ -1204,7 +1221,8 @@ export class BattleEngine {
     const base = { attackerSide, defenderSide, lane, attackerUid: attacker.uid, defenderUid: defender.uid, firstStrike, counter, clash, recruit };
 
     if (this.hasEffect(attacker, "direct_strike") && s[defenderSide].deck.length > 0) {
-      const milled = this.millDeck(defenderSide, 1);
+      const directEff = this.getEffect(attacker, "direct_strike");
+      const milled = this.millDeck(defenderSide, directEff.value > 1 ? directEff.value : 1);
       this.emit({ type: "strike", ...base, dmg: 0, phantom: true, element: attacker.card.element });
       this.emit({
         type: "keyword",
@@ -1212,7 +1230,7 @@ export class BattleEngine {
         side: attackerSide,
         lane,
         uid: attacker.uid,
-        pop: "👻 -1 DECK",
+        pop: `👻 -${milled.length || 1} DECK`,
         text: `👻 ${attacker.card.name} atravessou e descartou ${milled[0]?.name || "1 carta"}.`,
       });
       return;

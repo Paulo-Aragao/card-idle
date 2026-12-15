@@ -665,7 +665,7 @@ export class ArenaView {
       sound.playSummon(ev.card.rarity);
       if (ev.source === "rescue") {
         sound.playRecruitEnter();
-        this.procCallout({ side: found.side, lane: found.lane, card: ev.card, keyword: "rescue", line: "Resgatado: volta com 1 HP!", ms: 900 });
+        this.procCallout({ side: found.side, lane: found.lane, card: ev.card, keyword: "rescue", line: ev.hpPct ? `Resgatado: volta com ${ev.hpPct}% do HP!` : "Resgatado: volta com 1 HP!", ms: 900 });
       } else if (ev.source === "recruit") {
         sound.playRecruitEnter();
         this.procCallout({ side: found.side, lane: found.lane, card: ev.card, keyword: "recruit", line: "Recrutado: entrou em campo!", ms: 900 });

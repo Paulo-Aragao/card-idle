@@ -13,7 +13,9 @@
  *   { type: "lifesteal", value: 50 }                // 🩸 Dreno X%: cura X% do dano causado no próprio HP
  *   { type: "recruit", monsterType: "Fiend" }       // 📣 Recrutar: ao morrer, puxa o monstro mais forte desse Tipo do deck pro próximo turno
  *   { type: "first_strike" }                        // ⚡ Primeiro Golpe: sempre golpeia antes de receber dano
+ *   { type: "rescue", monsterType: "Any", hp: 100 }  // 🚑 Resgate Qualquer: o mais forte de QUALQUER Tipo (Cemitério próprio ou inimigo); hp = % do HP ao voltar
  *   { type: "rescue", monsterType: "Zombie" }       // 🚑 Resgate X: ao morrer, revive do Cemitério o mais forte do Tipo X (sem Resgate) com 1 HP
+ *   { type: "direct_strike", value: 2 }             // 👻 Ataque Direto N: tira N cartas (padrão 1)
  *   { type: "direct_strike" }                       // 👻 Ataque Direto: tira 1 carta do deck rival (não dá dano no monstro, mas leva o ataque)
  *   { type: "aura", targetElement: "Fire", atk: 350, hp: 0 }   // 🌟 Aura X (elemento)
  *   { type: "aura", targetType: "Dragon", atk: 300, hp: 200 }  // 🌟 Aura X (tipo)
@@ -24,12 +26,14 @@
  *   { type: "slayer", targetElement: "Fire", value: 400 }    // 🎯 Caçador X (elemento)
  *   { type: "weaken", value: 10, trigger: "strike" }         // 📉 Enfraquecer X%: ao golpear ("strike") ou ao morrer ("death"), -X% do ATK atual do monstro oposto, para sempre
  *   { type: "legacy", atk: 50, hp: 50 }                      // 🕯️ Legado X/Y: ao morrer, X% do ATK e Y% do HP são divididos entre os sobreviventes do turno
+ *   { type: "channel", pct: 45 }                             // 🔮 Canalizar X%: cada Magia/Armadilha dá +X% do ATK/HP atuais (juros)
  *   { type: "channel", atk: 100, hp: 100 }                   // 🔮 Canalizar X/Y: cada Magia/Armadilha que você usa dá +X ATK / +Y HP permanentes
  */
 
 import { DATA } from "./dataStore.js";
 
 const TYPE_LABELS_PT = {
+  Any: "Qualquer",
   Dragon: "Dragão",
   Spellcaster: "Mago",
   Warrior: "Guerreiro",
@@ -116,7 +120,7 @@ export const KEYWORD_META = {
     formatBadge: (eff) => `🚑${typeShort(eff)}`,
     formatTitle: (eff) => `Resgate ${typeShort(eff) || "(mesmo Tipo)"}`,
     formatDesc: (eff) =>
-      `Ao morrer, ressuscita do Cemitério o monstro mais forte do tipo ${eff.monsterType ? TYPE_LABELS_PT[eff.monsterType] || eff.monsterType : "igual ao seu"} que não tenha Resgate. Ele volta no próximo turno com apenas 1 de HP.`,
+      `Ao morrer, ressuscita ${eff.monsterType === "Any" ? "o monstro mais forte de qualquer Tipo, do seu Cemitério ou do inimigo," : `do Cemitério o monstro mais forte do tipo ${eff.monsterType ? TYPE_LABELS_PT[eff.monsterType] || eff.monsterType : "igual ao seu"}`} que não tenha Resgate. Ele volta no próximo turno ${eff.hp > 0 ? `com ${eff.hp}% do HP` : "com apenas 1 de HP"}.`,
   },
   reflect: {
     id: "reflect",
@@ -163,9 +167,9 @@ export const KEYWORD_META = {
     icon: "👻",
     name: "Ataque Direto",
     css: "kw-direct",
-    formatBadge: () => "👻",
-    formatTitle: () => "Ataque Direto",
-    formatDesc: () => "Ataca o deck inimigo diretamente (-1 carta) sem causar dano ao monstro oposto, mas sofre o ataque inimigo.",
+    formatBadge: (eff) => (eff.value > 1 ? `👻${eff.value}` : "👻"),
+    formatTitle: (eff) => (eff.value > 1 ? `Ataque Direto ${eff.value}` : "Ataque Direto"),
+    formatDesc: (eff) => `Ataca o deck inimigo diretamente (-${eff.value > 1 ? eff.value : 1} carta${eff.value > 1 ? "s" : ""}) sem causar dano ao monstro oposto, mas sofre o ataque inimigo.`,
   },
   aura: {
     id: "aura",
@@ -243,9 +247,12 @@ export const KEYWORD_META = {
     icon: "🔮",
     name: "Canalizar",
     css: "kw-channel",
-    formatBadge: (eff) => `🔮${eff.atk}/${eff.hp}`,
-    formatTitle: (eff) => `Canalizar ${eff.atk}/${eff.hp}`,
-    formatDesc: (eff) => `Sempre que você usa uma Magia ou Armadilha, ganha +${eff.atk} ATK e +${eff.hp} HP permanentes.`,
+    formatBadge: (eff) => (eff.pct ? `🔮${eff.pct}%` : `🔮${eff.atk}/${eff.hp}`),
+    formatTitle: (eff) => (eff.pct ? `Canalizar ${eff.pct}%` : `Canalizar ${eff.atk}/${eff.hp}`),
+    formatDesc: (eff) =>
+      eff.pct
+        ? `Sempre que você usa uma Magia ou Armadilha, ganha +${eff.pct}% do ATK e do HP atuais, permanentemente (cresce como juros).`
+        : `Sempre que você usa uma Magia ou Armadilha, ganha +${eff.atk} ATK e +${eff.hp} HP permanentes.`,
   },
 };
 

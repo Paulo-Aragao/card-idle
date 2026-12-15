@@ -66,4 +66,4 @@ async function main() {
   console.log(res.rows.map((x, k) => `${k + 1}. ${x.deck.name.padEnd(42)} ${pct(x.avg, 1)}  pior ${pct(x.worst)} vs ${x.worstVs}`).join("\n"));
   console.log("forçados", res.forced, "/", res.total);
 }
-main();
+if (process.argv[1]?.endsWith("meta_effects.mjs")) main();

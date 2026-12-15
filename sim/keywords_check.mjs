@@ -19,16 +19,20 @@ const decks = [
 ];
 for (let d = 0; d < decks.length; d++) for (let wave = 1; wave <= 14; wave++) for (let g = 0; g < 15; g++) {
   const used = new Map();
+  const rescueHpPct = {};
   const eng = new BattleEngine(db, { rng: createRng(d * 9973 + wave * 131 + g), onEvent: (e, st) => {
     if (e.type === "keyword") {
-      if (e.keyword === "rescue") { ev.rescue++; if (e.found) ev.rescueFound++; }
+      if (e.keyword === "rescue") { ev.rescue++; if (e.found) { ev.rescueFound++; rescueHpPct[e.side + e.lane] = (e.sourceCard.effects.find((x) => x.type === "rescue") || {}).hp || 0; } }
       if (e.keyword === "sturdy") { ev.sturdy++; if (used.get(e.uid)) sturdyTwice++; used.set(e.uid, true); }
       if (e.keyword === "piercing") ev.pierce++;
     }
     if (e.type === "summon" && e.source === "rescue") {
       ev.rescueSummon++;
       const m = st[e.side].zones[e.lane];
-      if (eng.getStats(m).hp !== 1) rescueBad++; else rescueHp++;
+      const pct = rescueHpPct[e.side + e.lane] || 0;
+      const sm = eng.getStats(m);
+      const okHp = pct ? sm.hp === Math.max(1, Math.min(sm.maxHp - 1, Math.round(sm.maxHp * (pct / 100)))) || sm.hp >= sm.maxHp - 1 : sm.hp === 1;
+      if (!okHp) rescueBad++; else rescueHp++;
     }
     if (e.type === "combat_calc" && e.firstStrike) ev.first++;
   } });
