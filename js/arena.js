@@ -1105,7 +1105,7 @@ export class ArenaView {
       case "rescue":
         return ev.found ? `Resgata ${ev.card.name} do Cemitério` : `Nenhum ${ev.typePt} sem Resgate no Cemitério`;
       case "weaken":
-        return `${ev.cause === "death" ? "Ao morrer" : "Golpe"}: -${ev.amount} ATK no oposto, para sempre`;
+        return `${ev.cause === "death" ? "Ao morrer" : "Golpe"}: -${ev.amount} ATK (-${ev.pct}%) no oposto, para sempre`;
       case "legacy":
         return `Deixa +${ev.atk} ATK / +${ev.hp} HP para quem sobreviveu`;
       case "channel":

@@ -22,7 +22,7 @@
  *   { type: "grave_power", value: 200, filterType: "Spellcaster" } // ⚰️ +ATK por monstro (ou Tipo) no seu Cemitério
  *   { type: "slayer", targetType: "Dragon", value: 600 }     // 🎯 Caçador X (tipo): +ATK por inimigo desse Tipo (campo + GY)
  *   { type: "slayer", targetElement: "Fire", value: 400 }    // 🎯 Caçador X (elemento)
- *   { type: "weaken", value: 200, trigger: "strike" }        // 📉 Enfraquecer X: ao golpear ("strike") ou ao morrer ("death"), -X ATK permanente no monstro oposto
+ *   { type: "weaken", value: 10, trigger: "strike" }         // 📉 Enfraquecer X%: ao golpear ("strike") ou ao morrer ("death"), -X% do ATK atual do monstro oposto, para sempre
  *   { type: "legacy", atk: 50, hp: 50 }                      // 🕯️ Legado X/Y: ao morrer, X% do ATK e Y% do HP são divididos entre os sobreviventes do turno
  *   { type: "channel", atk: 100, hp: 100 }                   // 🔮 Canalizar X/Y: cada Magia/Armadilha que você usa dá +X ATK / +Y HP permanentes
  */
@@ -225,9 +225,9 @@ export const KEYWORD_META = {
     icon: "📉",
     name: "Enfraquecer",
     css: "kw-weaken",
-    formatBadge: (eff) => `📉${eff.value}`,
-    formatTitle: (eff) => `Enfraquecer ${eff.value}`,
-    formatDesc: (eff) => `${eff.trigger === "death" ? "Ao morrer" : "Ao golpear"}, reduz permanentemente em ${eff.value} o ATK do monstro oposto.`,
+    formatBadge: (eff) => `📉${eff.value}%`,
+    formatTitle: (eff) => `Enfraquecer ${eff.value}%`,
+    formatDesc: (eff) => `${eff.trigger === "death" ? "Ao morrer" : "Ao golpear"}, reduz permanentemente em ${eff.value}% o ATK atual do monstro oposto (acumula a cada vez).`,
   },
   legacy: {
     id: "legacy",

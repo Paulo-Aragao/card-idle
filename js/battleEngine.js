@@ -467,14 +467,13 @@ export class BattleEngine {
     }
   }
 
-  /** 📉 Enfraquecer X: reduz para sempre o ATK do monstro oposto (piso de 100 ATK em getStats). */
+  /** 📉 Enfraquecer X%: reduz para sempre X% do ATK atual do monstro oposto (acumula; piso de 100 ATK em getStats). */
   applyWeaken(sourceSide, lane, source, eff, cause) {
     const foeSide = OTHER[sourceSide];
     const foe = this.state[foeSide].zones[lane];
     if (!foe || foe.dead) return;
-    const amount = eff.value || 200;
     const before = this.getStats(foe).atk;
-    foe.bonusAtk -= amount;
+    foe.bonusAtk -= Math.round((before * (eff.value || 10)) / 100);
     const lost = before - this.getStats(foe).atk;
     this.emit({
       type: "keyword",
@@ -484,6 +483,7 @@ export class BattleEngine {
       uid: source.uid,
       targetUid: foe.uid,
       amount: lost,
+      pct: eff.value || 10,
       cause,
       pop: `📉 -${lost}`,
       text: `📉 Enfraquecer: ${source.card.name} reduziu ${foe.card.name} em ${lost} ATK para sempre.`,

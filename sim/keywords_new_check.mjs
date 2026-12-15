@@ -24,8 +24,11 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const a = put("player", 0, ID.weakenStrike); const d = put("enemy", 0, "034"); // Saggi 600/1500 sobrevive
   const before = e.getStats(d).atk;
   e.executeStrike("player", 0);
-  ok(e.getStats(d).atk === Math.max(100, before - 150), `weaken strike: ATK ${before} → ${e.getStats(d).atk}`);
-  ok(ev.some((x) => x.keyword === "weaken" && x.amount === Math.min(150, before - 100)), "weaken strike emite evento");
+  const cut = Math.round(before * 0.1);
+  ok(e.getStats(d).atk === Math.max(100, before - cut), `weaken strike: ATK ${before} → ${e.getStats(d).atk} (-10%)`);
+  ok(ev.some((x) => x.keyword === "weaken" && x.pct === 10 && x.amount === Math.min(cut, before - 100)), "weaken strike emite evento");
+  const mid = e.getStats(d).atk; e.executeStrike("player", 0);
+  ok(e.getStats(d).atk < mid, "weaken acumula (10% do ATK atual de novo)");
   e.executeStrike("player", 0); e.executeStrike("player", 0);
   ok(e.getStats(d).atk >= 100, "weaken respeita o piso de 100 ATK");
 }
@@ -34,7 +37,7 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const a = put("player", 1, ID.weakenDeath); const d = put("enemy", 1, "022");
   const before = e.getStats(d).atk;
   e.destroyMonster("player", 1, "combat");
-  ok(e.getStats(d).atk === before - 300, `weaken death: ${before} → ${e.getStats(d).atk}`);
+  ok(e.getStats(d).atk === before - Math.round(before * 0.25), `weaken death: ${before} → ${e.getStats(d).atk} (-25%)`);
 }
 // Legado: divide X%/Y% entre os sobreviventes do turno, só no fim do turno
 {

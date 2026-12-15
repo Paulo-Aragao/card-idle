@@ -138,7 +138,7 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 | 🚫 / ✨ | **Anula Armadilhas / Imune** | `negate_traps` / `spellproof` | `Jinzo` anula todas as Armadilhas inimigas; `Imune` ignora dano/debuff de Magias e Armadilhas rivais. |
 | ⚰️ | **Poder Sombrio** | `grave_power` | Ganha ATK por monstro (ou por Tipo) no seu Cemitério. |
 | 🎯 | **Caçador `X`** | `slayer` | `X` = Tipo **ou** Elemento. Ganha `+value` ATK por monstro inimigo de X em campo ou no Cemitério (substitui o antigo Caça-Dragão). |
-| 📉 | **Enfraquecer `X`** | `weaken` | Ao golpear (`trigger: "strike"`) ou ao morrer (`trigger: "death"`), reduz **para sempre** em `X` o ATK do monstro oposto (piso de 100 ATK). |
+| 📉 | **Enfraquecer `X`** | `weaken` | Ao golpear (`trigger: "strike"`) ou ao morrer (`trigger: "death"`), reduz **para sempre** `X%` do ATK atual do monstro oposto (acumula; piso de 100 ATK). |
 | 🕯️ | **Legado `X/Y`** | `legacy` | Ao morrer, `X%` do seu ATK e `Y%` do seu HP são **divididos entre os aliados que sobreviverem ao turno** (pago no fim do turno; sem sobreviventes, perde-se). |
 | 🔮 | **Canalizar `X/Y`** | `channel` | Sempre que você usa uma Magia ou Armadilha (não anulada), ganha `+X ATK` e `+Y HP` permanentes. |
 
