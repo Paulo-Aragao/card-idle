@@ -10,24 +10,27 @@ Ferramentas: `sim/meta_lab.mjs` (aplica variantes em memória), `sim/meta_varian
 - **Mundo Toon (#901):** Ataque Direto 2 para os Toons + 600/600 (era 300/300). Os Toons em si voltam a ter só Ataque Direto 1.
 
 ## O que mais mudou desde o original (da proposta/rodada 2, mantido)
-Canalizar em % (60% nos 11 carregadores), Resgate Qualquer (8 Fadas, HP cheio), Ataque Direto N (valor), Caçador de Dragão 800, nerf de Perfurante 2→1 nos grandões, Deuses sem `spellproof`, Sobrevida tirada de #371/#373, efeitos novos distribuídos (Enfraquecer, Legado, Canalizar, Aura) etc. (ver `docs/proposta-rebalance-efeitos.md`).
+Canalizar em % (15% nos 11 carregadores, recalibrado após o standby), Resgate Qualquer (8 Fadas, HP cheio), Ataque Direto N (valor), Caçador de Dragão 800, nerf de Perfurante 2→1 nos grandões, Deuses sem `spellproof`, Sobrevida tirada de #371/#373, efeitos novos distribuídos (Enfraquecer, Legado, Canalizar, Aura) etc. (ver `docs/proposta-rebalance-efeitos.md`).
 
-## Matriz: original → agora (win% médio)
-| Deck | Original | Agora |
-|---|---|---|
-| Força bruta 24 + 6 Magias | 89% | 79% |
-| Tribal Dragão + 6 Magias | 89% | 74% |
-| Tribal Dragão | 72% | 44% |
-| Força bruta 30 monstros | 71% | 47% |
-| Mill | 70% | 47% |
-| Caçador de Dragão | 49% | 43% |
-| Duelista (Primeiro Golpe natural + equip. Toque Mortífero) | 39% | 20% |
-| Controle (Toque Mortífero natural + equip. Primeiro Golpe) | 29% | 68% |
-| Ataque Direto (Toons + Mundo Toon) | 18% | 45% |
-| Spell lightning | 17% | 57% |
-| Reanimar | 6% | 26% |
+## Regra nova do motor: Magia em standby
+Magia/Armadilha comprada com alguma zona vazia **fica na mão** (`side.hand`, evento `spell_hold`); a vaga continua precisando de monstro. Com as 3 zonas ocupadas o motor usa uma Magia da mão por batida (`RULES.spellStandby` em `data/rules.json`). Efeito colateral medido: as Magias deixam de ser desperdiçadas no começo e disparam em rajada com o campo cheio, então **Canalizar explodiu** (60% → Spell lightning 87%) e foi recalibrado para **15%** (20% = 64%, 30% = 80%, 15% = 43%).
 
-Faixa: 6–89% → 20–79%.
+## Matriz: original → agora (win% médio, 200 duelos por confronto)
+| Deck | Original | Antes do standby | Agora (standby + Canalizar 15%) |
+|---|---|---|---|
+| Força bruta 24 + 6 Magias | 89% | 79% | 67% |
+| Tribal Dragão + 6 Magias | 89% | 74% | 61% |
+| Tribal Dragão | 72% | 44% | 55% |
+| Força bruta 30 monstros | 71% | 47% | 59% |
+| Mill | 70% | 47% | 56% |
+| Caçador de Dragão | 49% | 43% | 44% |
+| Duelista (Primeiro Golpe natural + Toque Mortífero de equip.) | 39% | 20% | 17% |
+| Controle (Toque Mortífero natural + Primeiro Golpe de equip.) | 29% | 68% | 72% |
+| Ataque Direto (Toons + Mundo Toon) | 18% | 45% | 47% |
+| Spell lightning | 17% | 57% | 46% |
+| Reanimar | 6% | 26% | 28% |
+
+Faixa: 6–89% → 17–72%. O brute + Magias caiu 22 pontos em relação ao original: o standby tira o poder de abrir o duelo com Raigeki/Dark Hole antes de haver alvo e de ter o time em campo.
 
 ## O que os testes ensinaram desta vez
 - Sem nerfar as Magias de poder, **brute + 6 Magias** e **Dragão + 6 Magias** continuam no topo (74–79%): quem usa Raigeki/Controle Mental com monstro de 4000 ATK é o deck a bater. O que caiu foi a força bruta **pura** (71% → 47%).

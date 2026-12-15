@@ -13,6 +13,7 @@
   "alternatePriority": true,
   "limited": true,
   "spellCopies": 1,
+  "spellStandby": true,
   "equipMult": 1.6
  },
  "limited": {

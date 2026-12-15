@@ -188,6 +188,11 @@ class RetroSoundEngine {
       this.tone({ type: "sawtooth", freq: NOTE(38), duration: 0.9, gain: 0.18, delay: 0.1 });
     }
   }
+  playHold() {
+    if (!this.canPlay("hold")) return;
+    this.arp([64, 59], { type: "triangle", step: 0.05, duration: 0.07, gain: 0.16 });
+  }
+
   playSpell() {
     if (!this.canPlay("spell")) return;
     this.arp([72, 76, 79, 84], { type: "triangle", step: 0.05, duration: 0.12, gain: 0.4 });

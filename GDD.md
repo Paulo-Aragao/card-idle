@@ -44,7 +44,7 @@
    - Se a zona possuir um monstro agendado por **`📣 Recrutar`**, ele entra diretamente nessa zona.
    - Caso contrário, compra do topo do deck:
      - **Monstro:** entra na zona recebendo eventuais buffs/equipamentos pendentes naquela coluna.
-     - **Magia / Ritual / Armadilha:** voa do deck ao centro, ativa seu efeito assinatura com cut-in + VFX e vai ao Cemitério (exceto Equipamentos acoplados, que acompanham o monstro até sua morte), continuando a compra até preencher a zona com um monstro ou acabar o deck.
+     - **Magia / Ritual / Armadilha:** com alguma zona vazia fica em *standby* na mão (`spell_hold`) e só é usada com as 3 zonas ocupadas; ao ser usada voa do deck ao centro, ativa seu efeito assinatura com cut-in + VFX e vai ao Cemitério (exceto Equipamentos acoplados, que acompanham o monstro até sua morte), continuando a compra até preencher a zona com um monstro ou acabar o deck.
 3. **Fase de Combate (`COMBAT_CALC` → `COMBAT_STRIKE` por coluna `0 → 1 → 2`):**
    - **Tempo 1 (Cálculo Elemental):** Destaca a coluna ativa, ilumina os elementos e exibe o banner de vantagem (`VENCE ▶ INICIATIVA` ou `NEUTRO • SIMULTÂNEO`).
    - **Tempo 2 (Impacto):**
@@ -140,7 +140,7 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 | 🎯 | **Caçador `X`** | `slayer` | `X` = Tipo **ou** Elemento. Ganha `+value` ATK por monstro inimigo de X em campo ou no Cemitério (substitui o antigo Caça-Dragão). |
 | 📉 | **Enfraquecer `X`** | `weaken` | Ao golpear (`trigger: "strike"`) ou ao morrer (`trigger: "death"`), reduz **para sempre** `X%` do ATK atual do monstro oposto (acumula; piso de 100 ATK). |
 | 🕯️ | **Legado `X/Y`** | `legacy` | Ao morrer, `X%` do seu ATK e `Y%` do seu HP são **divididos entre os aliados que sobreviverem ao turno** (pago no fim do turno; sem sobreviventes, perde-se). |
-| 🔮 | **Canalizar `X/Y`** | `channel` | Sempre que você usa uma Magia ou Armadilha (não anulada), ganha `+X ATK` e `+Y HP` permanentes. **`Canalizar X%` (`pct`)**: ganha X% do ATK/HP **atuais** (acumula como juros; é o motor do arquétipo Spell Lightning, 60%). |
+| 🔮 | **Canalizar `X/Y`** | `channel` | Sempre que você usa uma Magia ou Armadilha (não anulada), ganha `+X ATK` e `+Y HP` permanentes. **`Canalizar X%` (`pct`)**: ganha X% do ATK/HP **atuais** (acumula como juros; é o motor do arquétipo Spell Lightning, 15%). |
 
 O Mestre de Armas (`equip_master`) foi removido do jogo.
 

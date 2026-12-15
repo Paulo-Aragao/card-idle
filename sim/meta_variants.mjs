@@ -43,3 +43,12 @@ Object.assign(VARIANTS, {
   B1: { ...VARIANTS.H2, label: "burn forte", spells: BIG },
   B2: { ...VARIANTS.H2, label: "burn forte + cartas clássicas de burn x2", spells: { ...BIG, 343: { dmg: 700 }, 344: { dmg: 1000 }, 345: { dmg: 1200 }, 346: { dmg: 1400 }, 347: { dmg: 1700 } } },
 });
+Object.assign(VARIANTS, {
+  C30: { label: "channel 30%", effects: chp(30) },
+  C45: { label: "channel 45%", effects: chp(45) },
+});
+Object.assign(VARIANTS, {
+  C10: { label: "channel 10%", effects: chp(10) },
+  C20: { label: "channel 20%", effects: chp(20) },
+});
+VARIANTS.C15 = { label: "channel 15%", effects: chp(15) };

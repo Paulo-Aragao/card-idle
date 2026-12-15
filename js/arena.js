@@ -426,6 +426,8 @@ export class ArenaView {
         return this.onSummon(ev, state);
       case "spell_cast":
         return this.onSpell(ev, state);
+      case "spell_hold":
+        return this.onSpellHold(ev);
       case "combat_calc":
         return this.onCalc(ev, state);
       case "strike":
@@ -743,6 +745,13 @@ export class ArenaView {
   }
 
   // ---------- magias ----------
+
+  /** Magia comprada sem as 3 zonas ocupadas: fica em standby na mão (carta voa para a pilha do deck e some). */
+  onSpellHold(ev) {
+    const pile = this.piles[ev.side].deck;
+    this.pop(pile, `🃏 standby ×${ev.held}`, "info", 0, { rise: 26 });
+    sound.playHold?.();
+  }
 
   onSpell(ev, state) {
     const isTrap = ev.isTrap;

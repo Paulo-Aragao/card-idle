@@ -153,6 +153,26 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const dir = e.getEffects(toon).filter((x) => x.type === "direct_strike").map((x) => x.value || 1);
   ok(Math.max(...dir) === 2, `campo Toon: Ataque Direto 2 (${dir})`);
 }
+// Standby: Magia comprada sem as 3 zonas ocupadas fica na mão e só é usada com as 3 ocupadas
+{
+  const e = new BattleEngine(db, { rng: () => 0.5 });
+  const ev = [];
+  e.onEvent = (x) => ev.push(x);
+  const mons = ["030", "041", "044"], sp = "337";
+  e.startMatch("yugi-muto:1", buildStarterDeck(db.list), null, [], {});
+  e.state.player.deck = [sp, mons[0], mons[1], mons[2]]; // Magia primeiro
+  e.state.player.zones = [null, null, null];
+  e.state.enemy.deck = [];
+  ev.length = 0;
+  let n = 0;
+  while (n++ < 12 && !e.state.player.zones.every(Boolean)) e.stepDraw();
+  ok(ev.some((x) => x.type === "spell_hold"), "Magia sem 3 monstros vai para standby");
+  ok(!ev.some((x) => x.type === "spell_cast" && x.side === "player"), "Magia não foi usada antes das 3 zonas");
+  ok(e.state.player.zones.every(Boolean), "as 3 zonas foram preenchidas");
+  e.stepDraw();
+  ok(ev.some((x) => x.type === "spell_cast" && x.side === "player"), "com 3 zonas ocupadas a Magia da mão é usada");
+  ok(e.state.player.hand.length === 0, "mão esvazia");
+}
 // Dados: nenhuma keyword antiga sobrando e cartas atribuídas existem
 const KNOWN = new Set(["piercing","deathtouch","sturdy","reflect","fury","lifesteal","recruit","first_strike","rescue","direct_strike","aura","negate_traps","spellproof","grave_power","slayer","weaken","legacy","channel"]);
 for (const c of db.list) for (const ef of c.effects || []) ok(KNOWN.has(ef.type), `${c.id}: keyword desconhecida ${ef.type}`);

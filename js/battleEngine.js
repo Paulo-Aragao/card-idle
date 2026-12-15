@@ -49,6 +49,7 @@ function createSide(deckIds, rng, field = null, relics = [], { gear = null, foil
     deck: shuffle(deckIds, rng),
     relics: rel, // { id: nível } — Relíquias do Milênio equipadas
     eyeLeft: relicValue("eye", rel.eye || 0),
+    hand: [], // Magias/Armadilhas compradas em standby: só entram quando as 3 zonas estão ocupadas
     wardLeft: 0, // Selo Anti-Magia: Magias inimigas que ainda serão anuladas
     puzzleCount: 0,
     rodStacks: 0,
@@ -1087,6 +1088,17 @@ export class BattleEngine {
     for (const sideKey of order) {
       const side = s[sideKey];
       const extraInf = sideKey === "enemy" ? s.infiniteBonus : 0;
+      // 🃏 Standby: com as 3 zonas ocupadas, usa uma Magia da mão por batida
+      if (RULES.spellStandby && side.hand.length && side.zones.every(Boolean)) {
+        const hid = side.hand.shift();
+        const hcard = this.cardDb.byId.get(hid);
+        if (hcard) {
+          this.emit({ type: "spell_draw", side: sideKey, lane: 1, card: hcard, fromHand: true });
+          this.castSpell(sideKey, 1, hcard);
+          if (this.checkMatchOver()) return 2400;
+          return 1050;
+        }
+      }
       for (let lane = 0; lane < 3; lane++) {
         if (side.zones[lane]) continue;
 
@@ -1127,6 +1139,19 @@ export class BattleEngine {
           return 340;
         }
 
+        if (RULES.spellStandby && !side.zones.every(Boolean)) {
+          // zonas vazias: a Magia fica na mão (standby) e a vaga continua precisando de monstro
+          side.hand.push(card.id);
+          this.emit({
+            type: "spell_hold",
+            side: sideKey,
+            lane,
+            card,
+            held: side.hand.length,
+            text: `🃏 ${sideKey === "player" ? "Você guardou" : "Oponente guardou"} ${card.name} na mão (standby ${side.hand.length}) — só entra com as 3 zonas ocupadas.`,
+          });
+          return 420;
+        }
         this.emit({ type: "spell_draw", side: sideKey, lane, card });
         this.castSpell(sideKey, lane, card);
         if (this.checkMatchOver()) return 2400;
