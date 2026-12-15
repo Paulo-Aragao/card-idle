@@ -19,7 +19,7 @@ export const SAVE_VERSION = 11;
 // v9: cofre de fragmentos `shards` ({ id: n }, por carta; a fusão de pares saiu — estrelas salvas ficam)
 // v10: CÓPIAS ÚNICAS — `cards { uid: { id, star, foil, gear } }` é a verdade (js/inventory.js); deck/decks guardam uids;
 //      collection/stars/foil viram derivados; `gear` por id some (o equipamento vai para a melhor cópia)
-// v11: SEM ESTRELAS/FRAGMENTOS/FORJA — `cards { uid: { id, foil, gear } }`; só carta FOIL tem furo (1 slot de Equipamento).
+// v11: SEM ESTRELAS/FRAGMENTOS/FORJA — `cards { uid: { id, foil, gear } }`; comum = 1 furo, FOIL = 2 (Equipamento).
 //      Migração: devolve DP (LEGACY_STARS: % do DP gasto em estrelas + DP por fragmento) e descarta `stars`/`shards`.
 // v6: cartas personalizadas #901–#934/#962–#971 arquivadas (archive/); o id #901 agora é o Mundo Toon
 
@@ -94,7 +94,7 @@ function legacyStarDp(rarity, level) {
   return dp;
 }
 
-/** v10/v11: cópias { uid: { id, foil, gear } } — só ids conhecidos; foil/equipamento só em monstros; equipamento só em cópia FOIL (1 furo).
+/** v10/v11: cópias { uid: { id, foil, gear } } — só ids conhecidos; foil/equipamento só em monstros; equipamento até o nº de furos (comum 1, foil 2).
  *  `legacy` (save v10): soma em `refund` o DP gasto em estrelas (campo `star` antigo, descartado). */
 function sanitizeCards(raw, rawSeq, validCardIds, monsterIds, legacy = false, rarityOf = null) {
   const cards = {};
@@ -107,7 +107,7 @@ function sanitizeCards(raw, rawSeq, validCardIds, monsterIds, legacy = false, ra
     if (!validCardIds.has(id)) continue;
     const isMon = monsterIds ? monsterIds.has(id) : !(FIELD_DEFS[id] || isGearId(id));
     const foil = isMon && x.foil === true;
-    const gear = foil && Array.isArray(x.gear) ? x.gear.filter((g) => typeof g === "string" && isGearId(g) && validCardIds.has(g)).slice(0, MAX_GEAR) : [];
+    const gear = isMon && Array.isArray(x.gear) ? x.gear.filter((g) => typeof g === "string" && isGearId(g) && validCardIds.has(g)).slice(0, foil ? MAX_GEAR : 1) : [];
     cards[uid] = { id, foil, gear };
     if (legacy && isMon) refund += legacyStarDp(rarityOf?.(id) || "common", Math.floor(Number(x.star)) || 1);
     seq = Math.max(seq, parseInt(uid, 36) || 0);
@@ -289,7 +289,6 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null, r
     for (const [id, arr] of Object.entries(stars)) if (!monsterIds || monsterIds.has(id)) for (const lv of arr) refund += legacyStarDp(rarityOf?.(id) || "common", lv);
     migrateToInstances(inv, { collection, stars, foil, gear: sanitizeGear(parsed.gear, validCardIds), decks: sanitizeDecks(parsed.decks, validCardIds, collection), deck: legacyDeck });
   }
-  for (const x of Object.values(inv.cards)) if (!x.foil) x.gear = []; // v11: só carta FOIL tem furo
   if (!Object.keys(inv.cards).length) Object.assign(inv, { cards: base.cards, uidSeq: base.uidSeq, deck: [...base.deck], decks: [] });
 
   // 20–29 cartas (ex.: cópias acima do limite removidas): o main.js completa com a coleção; menos que isso → deck inicial

@@ -12,7 +12,7 @@
  */
 import { GEAR_RULES, gearBonus, gearTotal, isGearId } from "./gearData.js";
 
-export const MAX_GEAR = 1; // furos máximos de uma cópia (foil = 1)
+export const MAX_GEAR = 2; // furos máximos de uma cópia (foil = 2, comum = 1)
 export const UID_RE = /^[a-z0-9]{1,12}$/;
 
 export function newUid(save) {
@@ -220,8 +220,8 @@ export function migrateToInstances(save, { collection = {}, stars = {}, foil = {
     }
     byIdUids[id] = uids;
     const g = gear[id];
-    const tgt = uids.find((u) => save.cards[u].foil); // só carta FOIL tem furo
-    if (Array.isArray(g) && g.length && tgt) save.cards[tgt].gear = g.slice(0, MAX_GEAR);
+    const tgt = uids.find((u) => save.cards[u].foil) || uids[0]; // prefere a cópia foil (2 furos)
+    if (Array.isArray(g) && g.length && tgt) save.cards[tgt].gear = g.slice(0, GEAR_RULES.slotsFor(!!save.cards[tgt].foil));
   }
   const toUids = (ids) => {
     const take = {};

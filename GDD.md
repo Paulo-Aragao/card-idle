@@ -59,14 +59,14 @@
 
 ### 3.4 Cópias, foil e furo (sem Estrelas)
 - **Estrelas, Fragmentos e Forja foram removidos (save v11).** Cada cópia é única (`save.cards[uid] = { id, foil, gear }`) e igual às outras do mesmo id, exceto por **foil** e pelo **Equipamento** que carrega.
-- **Foil = furo.** Só carta **FOIL** tem **1 furo** (1 slot de Equipamento); carta comum **não tem furo**. Qualquer Equipamento serve em qualquer carta (sem limite de ATK/raridade, como no YGO). Foil continua sendo drop raro (1/2.000 por carta) e é a única forma de ter slot.
-- Migração do save v10: as estrelas/fragmentos viram DP (10% do DP gasto em estrelas + 10 DP por fragmento, uma vez) e o Equipamento de cópia sem foil volta ao inventário.
+- **Foil = furo.** Carta comum tem **1 furo** (1 slot de Equipamento) e carta **FOIL** tem **2**. Qualquer Equipamento serve em qualquer carta (sem limite de ATK/raridade, como no YGO). Foil continua sendo drop raro (1/2.000 por carta) e dá o 2º slot.
+- Migração do save v10: as estrelas/fragmentos viram DP (10% do DP gasto em estrelas + 10 DP por fragmento, uma vez) e o Equipamento fica na cópia.
 - O limite de 3 cópias por deck vale pelo **nome** (artes alternativas contam juntas).
 
 ### 3.4b Equipamentos de inventário (`js/gearData.js`)
 - As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos desta cópia) você equipa um Equipamento da coleção **numa cópia** (cada cópia é única: as outras não mudam) e ela já entra equipada no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
 - Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…); Mestre de Armas dobra. Bônus plano: ajuda mais monstros fracos com bons efeitos.
-- Furos: **1 na carta FOIL, 0 na comum** (`gear.json` `slotsFoil`/`slotsPlain`). Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
+- Furos: **2 na carta FOIL, 1 na comum** (`gear.json` `slotsFoil`/`slotsPlain`). Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
 - A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
 
 ### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`) — em aberto, ver "Por quê"

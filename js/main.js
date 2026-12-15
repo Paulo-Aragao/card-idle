@@ -111,7 +111,7 @@ class SacredCardsIdleApp {
     if (this.save.legacyRefund) {
       const n = this.save.legacyRefund;
       delete this.save.legacyRefund;
-      setTimeout(() => this.ui.toast(`Estrelas, Fragmentos e Forja saíram do jogo: você recebeu ${formatNum(n)} DP de volta. Só cartas FOIL têm furo de Equipamento agora.`, "good"), 2600);
+      setTimeout(() => this.ui.toast(`Estrelas, Fragmentos e Forja saíram do jogo: você recebeu ${formatNum(n)} DP de volta. Agora toda carta tem 1 furo de Equipamento (foil tem 2).`, "good"), 2600);
     }
     this.persist();
     this.hideLoading();
@@ -280,7 +280,7 @@ class SacredCardsIdleApp {
     const eq = this.cardDb.byId.get(eqId);
     if (!mon?.isMonster || !eq?.isGear) return { ok: false, reason: "Só Equipamentos em monstros." };
     const slots = this.gearSlots(uid);
-    if (x.gear.length >= slots) return { ok: false, reason: `Sem slot livre (${x.gear.length}/${slots}). Só carta FOIL tem furo (1).` };
+    if (x.gear.length >= slots) return { ok: false, reason: `Sem slot livre (${x.gear.length}/${slots}). Comum tem 1 furo, foil tem 2.` };
     if (this.gearFree(eqId) <= 0) return { ok: false, reason: "Todas as cópias deste Equipamento já estão equipadas." };
     x.gear = [...x.gear, eqId];
     this.persist();

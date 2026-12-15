@@ -17,7 +17,7 @@ export const GEAR_RULES = {
   mult: DATA.gear.rules.mult,
   /** bônus extra quando o Tipo/Atributo do monstro bate com a afinidade do equipamento */
   affinityMult: DATA.gear.rules.affinityMult,
-  /** furos (slots de Equipamento) de uma cópia: FOIL = `slotsFoil` (1), comum = `slotsPlain` (0). Qualquer equipamento em qualquer carta. */
+  /** furos (slots de Equipamento) de uma cópia: FOIL = `slotsFoil` (2), comum = `slotsPlain` (1). Qualquer equipamento em qualquer carta. */
   slotsFor: (foil) => (foil ? DATA.gear.rules.slotsFoil : DATA.gear.rules.slotsPlain),
 };
 

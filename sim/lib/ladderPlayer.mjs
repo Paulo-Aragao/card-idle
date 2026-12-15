@@ -37,7 +37,7 @@ export function simulatePlayer(db, { seed = 1, hours = 40, maxMatches = 40000, s
     deck.field = autoPickField(deck.ids, s.collection, db.byId);
     const owned = {};
     for (const [id, n] of Object.entries(s.collection)) if (db.byId.get(id)?.isGear) owned[id] = n;
-    deck.mods.gear = autoGear(deck.ids, owned, db.byId, () => 0);
+    deck.mods.gear = autoGear(deck.ids, owned, db.byId, () => 1);
   };
   const equipRelics = () => {
     deck.relics = relics.equipped.slice(0, relicSlotsFor(s.beaten)).map((id) => ({ id, level: relics.owned[id] }));
