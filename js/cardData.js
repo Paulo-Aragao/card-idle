@@ -763,7 +763,7 @@ export function formatPower(n) {
 
 /**
  * Equipamentos da IA: quantidade pela dificuldade (duelistsData.gearCountFor).
- * Sorteados entre as Equip Spells e distribuídos com autoGear (1 furo por monstro).
+ * Sorteados entre as Equip Spells e distribuídos com autoGear (1 slot por monstro).
  */
 function aiGear(n, deck, cardList, rng) {
   if (!n) return {};

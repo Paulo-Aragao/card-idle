@@ -863,8 +863,7 @@ export class CollectionView {
     };
     this.$("inspect-stats").innerHTML = c.isMonster
       ? `<dt>ATK</dt><dd>${total(c.atk, sAtk, gb.atk)}</dd><dt>HP</dt><dd>${total(c.hp, sHp, gb.hp, c.def === 0 ? " <small>(piso)</small>" : "")}</dd>
-         <dt>Poder</dt><dd>${total(c.atk + c.hp, sAtk + sHp, gb.atk + gb.hp)}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>
-         <dt>Furo</dt><dd>${this.inspectFoil ? "2 (foil)" : "1 (carta comum; foil tem 2)"}</dd>`
+         <dt>Poder</dt><dd>${total(c.atk + c.hp, sAtk + sHp, gb.atk + gb.hp)}</dd><dt>Vence</dt><dd>${beats ? `${elementIcon(beats.key)} ${beats.label}${beatsNote}` : "—"}</dd>`
       : c.isField && FIELD_DEFS[c.id]
         ? this.fieldStatsHtml(c)
         : `<dt>Tipo</dt><dd>${CAT_PT[c.category]}</dd><dt>Efeito</dt><dd>${escapeHtml(c.spellProfile?.badge || "—")}</dd>`;
@@ -933,7 +932,7 @@ export class CollectionView {
       const parts = [x.foil ? "✦ FOIL" : "Normal"];
       if (x.gear.length) parts.push(`🗡${x.gear.length}`);
       if (deck) parts.push("⚔");
-      const tip = [x.foil ? "FOIL (2 furos)" : "Normal (1 furo)", x.gear.length ? `Equip.: ${x.gear.map((g) => this.cardById(g)?.name || g).join(", ")}` : "sem equipamento", deck ? "no deck" : "fora do deck"].filter(Boolean).join(" · ");
+      const tip = [x.foil ? "FOIL" : "Normal", x.gear.length ? `Equip.: ${x.gear.map((g) => this.cardById(g)?.name || g).join(", ")}` : "sem equipamento", deck ? "no deck" : "fora do deck"].filter(Boolean).join(" · ");
       return `<button class="copy-chip${on ? " on" : ""}" data-act="copy" data-uid="${on ? this.inspectUid : uids[0]}" aria-pressed="${on}" title="${escapeHtml(tip)}">${parts.join(" ")}${uids.length > 1 ? ` <small>×${uids.length}</small>` : ""}</button>`;
     }).join("");
     return `<div class="copy-picker" role="group" aria-label="Suas cópias"><p class="forge-title">🃏 Suas cópias <small>cada uma é única: escolha qual editar</small></p><div class="copy-chips">${chips}</div></div>`;
@@ -997,12 +996,7 @@ export class CollectionView {
       return `<button class="gear-slot filled${b.affinity ? " aff" : ""}" data-act="gear-slot" data-idx="${i}" title="${escapeHtml(eq.name)} · +${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}${b.affinity ? " ⚡" : ""} · clique para trocar ou tirar">
         <img class="card-sprite" src="${eq.artImage || eq.image}" alt="" draggable="false" /><small>+${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}</small></button>`;
     }).join("");
-    if (!slots) {
-      return `<div class="forge gear-box" role="group" aria-label="Equipamentos">
-      <p class="forge-title">🗡 Equipamento <small>sem furo</small></p>
-      <p class="muted gear-info">Só monstros recebem Equipamento.</p>
-    </div>`;
-    }
+    if (!slots) return ""; // só mostra o que pode ser usado
     return `<div class="forge gear-box" role="group" aria-label="Equipamentos">
       <p class="forge-title">🗡 Equipamentos desta cópia <small>${list.length}/${slots}${tot.atk ? ` · total +${tot.atk} ATK / +${tot.hp} HP` : ""}${master ? " · Mestre de Armas ×2" : ""}</small></p>
       <div class="gear-slots">${boxes}</div>

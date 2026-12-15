@@ -1,7 +1,6 @@
 /**
  * Valida as cópias únicas (save v11, sem estrelas): migração v9 → v11 (conserva totais, foil por cópia, equipamento na
- * cópia foil, devolução de DP pelas estrelas/fragmentos), idempotência, sanitização, equipamento POR CÓPIA (comum 1 furo,
- * foil 2), motor/poder por cópia e trava de Mercado para cópias em qualquer deck.
+ * cópia foil, devolução de DP pelas estrelas/fragmentos), idempotência, sanitização, equipamento POR CÓPIA (1 slot), motor/poder por cópia e trava de Mercado para cópias em qualquer deck.
  * Uso: node sim/instances_check.mjs
  */
 import { loadDb } from "./lib/load.mjs";
@@ -54,7 +53,7 @@ const moths = instList(s, MOTH.id);
 ok(moths.length === 4, "4 Moths viraram 4 cópias");
 ok(moths.filter((x) => x.foil).length === 1, "1 foil entre as cópias");
 const geared = moths.filter((x) => x.gear.length);
-ok(geared.length === 1 && geared[0].foil && geared[0].gear[0] === SWORD, "o equipamento foi para UMA cópia (a FOIL, a única com furo), não para todas");
+ok(geared.length === 1 && geared[0].foil && geared[0].gear[0] === SWORD, "o equipamento foi para UMA cópia (a foil, preferida), não para todas");
 ok(!("gear" in s), "save.gear por id não existe mais");
 ok(s.deck.length === 30 && new Set(s.deck).size === 30 && s.deck.every((u) => s.cards[u]), "deck = 30 uids distintos e válidos");
 ok(JSON.stringify(deckIdsOf(s).sort()) === JSON.stringify([...starter].sort()), "deck migrado tem as mesmas cartas");
@@ -72,7 +71,7 @@ const base10 = v10.dp;
 const m10 = load(v10);
 const exp10 = Math.floor(((LEGACY_STARS.dp[MOTH.rarity] ?? 100) * 7 * LEGACY_STARS.refundPct) / 100) + 3 * LEGACY_STARS.shardDp;
 ok(m10.version === 11 && m10.dp === base10 + exp10, `v10 → v11: devolve ${exp10} DP (deu ${m10.dp - base10})`);
-ok(!("star" in m10.cards[mu]) && m10.cards[mu].gear.length === 1, "v10 → v11: sem estrela; cópia comum mantém o equipamento (1 furo)");
+ok(!("star" in m10.cards[mu]) && m10.cards[mu].gear.length === 1, "v10 → v11: sem estrela; cópia comum mantém o equipamento (1 slot)");
 
 // idempotência: v11 → v11 não muda nada (e não devolve DP de novo)
 const again = load(s);
@@ -89,8 +88,8 @@ dirty.cards.zz3 = { id: SWORD, foil: true, gear: [SWORD] };
 dirty.deck = [...dirty.deck, "naoexiste", dirty.deck[0]];
 const cl = load(dirty);
 ok(!cl.cards["ZZ!"] && !cl.cards.zz1, "uid inválido e carta desconhecida saem");
-ok(cl.cards.zz2.foil === false && cl.cards.zz2.gear.length === 1, "foil só vale se for booleano true; comum tem 1 furo");
-ok(cl.cards.zz4.foil === true && cl.cards.zz4.gear.length === 2 && cl.cards.zz4.gear.every((g) => g === SWORD), "carta FOIL: 2 furos, só equipamento válido");
+ok(cl.cards.zz2.foil === false && cl.cards.zz2.gear.length === 1, "foil só vale se for booleano true; 1 slot");
+ok(cl.cards.zz4.foil === true && cl.cards.zz4.gear.length === 1 && cl.cards.zz4.gear[0] === SWORD, "carta FOIL: 1 slot, só equipamento válido");
 ok(!cl.cards.zz3.foil && !cl.cards.zz3.gear.length, "Equipamento (não-monstro) não tem foil/gear");
 ok(cl.deck.length === 30 && new Set(cl.deck).size === 30, "deck sem uid inexistente nem repetido");
 ok(cl.uidSeq >= parseInt("zz3", 36), "uidSeq passa do maior uid (nada colide)");
@@ -172,4 +171,4 @@ if (errors.length) {
   console.error("FALHA:\n- " + errors.join("\n- "));
   process.exit(1);
 }
-console.log("OK: cópias únicas (migração v9→v11 com devolução de DP, idempotência, sanitização, comum 1 furo / foil 2, motor/poder, trava de deck)");
+console.log("OK: cópias únicas (migração v9→v11 com devolução de DP, idempotência, sanitização, 1 slot por carta, motor/poder, trava de deck)");

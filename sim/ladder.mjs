@@ -61,9 +61,9 @@ const refs = [
   { ...lab.brute("mid", 3, 0), name: "Coleção média (até SR)" },
   { ...lab.brute("late", 6, 0), name: "Coleção forte (até UR)" },
   { ...lab.brute("end", 9, 0), name: "Endgame" },
-  { ...lab.brute("end", 9, 0), name: "Endgame + equip. (todos FOIL: 1 furo)", mods: { gear: {} } },
+  { ...lab.brute("end", 9, 0), name: "Endgame + equip. (1 slot)", mods: { gear: {} } },
 ];
-// Endgame com equipamentos (1 furo por monstro = todas as cartas FOIL: o teto real do jogador)
+// Endgame com equipamentos (1 slot por monstro)
 {
   const r = refs[5];
   r.mods.gear = lab.gearFor(r.ids, "end", { copies: 3, slots: 1 });

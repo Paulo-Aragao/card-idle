@@ -57,16 +57,16 @@
 ### 3.3 Sinergia de Tipo
 - Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** (**`+400`** com os 3 do mesmo Tipo) enquanto a sinergia estiver ativa.
 
-### 3.4 Cópias, foil e furo (sem Estrelas)
+### 3.4 Cópias e foil (sem Estrelas)
 - **Estrelas, Fragmentos e Forja foram removidos (save v11).** Cada cópia é única (`save.cards[uid] = { id, foil, gear }`) e igual às outras do mesmo id, exceto por **foil** e pelo **Equipamento** que carrega.
-- **Foil = furo.** Carta comum tem **1 furo** (1 slot de Equipamento) e carta **FOIL** tem **2**. Qualquer Equipamento serve em qualquer carta (sem limite de ATK/raridade, como no YGO). Foil continua sendo drop raro (1/2.000 por carta) e dá o 2º slot.
+- **Foil é só estético por enquanto.** Toda carta de monstro tem **1 slot de Equipamento**, qualquer equipamento serve (sem limite de ATK/raridade, como no YGO). Foil continua sendo drop raro (1/2.000 por carta).
 - Migração do save v10: as estrelas/fragmentos viram DP (10% do DP gasto em estrelas + 10 DP por fragmento, uma vez) e o Equipamento fica na cópia.
 - O limite de 3 cópias por deck vale pelo **nome** (artes alternativas contam juntas).
 
 ### 3.4b Equipamentos de inventário (`js/gearData.js`)
 - As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos desta cópia) você equipa um Equipamento da coleção **numa cópia** (cada cópia é única: as outras não mudam) e ela já entra equipada no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
 - Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…); Mestre de Armas dobra. Bônus plano: ajuda mais monstros fracos com bons efeitos.
-- Furos: **2 na carta FOIL, 1 na comum** (`gear.json` `slotsFoil`/`slotsPlain`). Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
+- Slot: **1 por carta** (`gear.json` `slots`). Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
 - A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
 
 ### 3.5 Campos: nível, pureza e efeito sorteado (`js/fieldsData.js`) — em aberto, ver "Por quê"
@@ -255,7 +255,7 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 
 - **Poses (estilo Duel Links):** no banner de fim de duelo aparece a pose do RIVAL (200×200; 100×100 no celular): `lose` quando você vence (desliza, treme, perde o brilho), `win` (ou `win2` sorteada) quando você perde (slam + tremor da mesa). Também: pose `win` na revelação de secreto (sai da silhueta). O cabeçalho da aba Duelo usa só o rosto. Duelista sem arquivo de pose ganha uma composta (rosto feliz/envergonhado sobre o corpo base do pacote); só o Torneio Infinito usa o emblema ∞. Movimento reduzido = estático; o duelo segue nos bastidores.
 - **Fundo do campo e apresentação (`js/backdrop.js`, `ui/duelists/art/`):** a arena tem como fundo a arte grande do rival (opacidade ~0,4 com máscara radial, tinta da cor dele, vinheta, respiração lenta e parallax mínimo; cartas e números seguem legíveis). A arte reage ao humor: feliz = mais brilho, bravo = tinta vermelha + tremor curto, derrotado = apaga/dessatura; movimento reduzido = estática. Só a arte do rival atual é carregada (lazy, crossfade). **Intro** a cada duelo/troca de rival (e na 1ª abertura, ~1,4 s escalado pela velocidade): faixa diagonal "Nome / Título — Nv N", a arte atravessa o campo, raios e flash na cor dele, e some deixando o fundo suave. **Fim do duelo em tela cheia:** você vence = pose `lose` do rival cai ocupando a altura da arena, a tela dessatura, cacos; você perde = pose `win` em slam gigante com tremor e tinta vermelha; depois a pose recua atrás do banner de Vitória/Derrota (DP). Todos os 34 têm arte; sem retrato só o Infinito (emblema ∞). Arquivos: `art/<slug>.webp` (busto), `art/<slug>.win|lose.webp` (pose grande, só no fim), gerados por `tools/build_backdrops.py`.
-- **Poder do deck** = (soma de ATK + soma de HP[DEF] dos monstros) ÷ 2. Rival: stats base + bônus fixo do desafio (`statBonus`, somado a ATK e HP de cada monstro) + Equipamentos da IA. Jogador: Equipamentos (só cartas FOIL têm furo). Campo, Relíquias, Sinergia e Magias/Armadilhas ficam fora. Compatibilidade pela razão rival/você: ≤0,85 fácil, ≤1,15 parelho, ≤1,4 difícil, acima brutal. Aparece na faixa da arena, no cabeçalho/fichas/roleta da aba Duelo e no editor de Deck.
+- **Poder do deck** = (soma de ATK + soma de HP[DEF] dos monstros) ÷ 2. Rival: stats base + bônus fixo do desafio (`statBonus`, somado a ATK e HP de cada monstro) + Equipamentos da IA. Jogador: Equipamentos. Campo, Relíquias, Sinergia e Magias/Armadilhas ficam fora. Compatibilidade pela razão rival/você: ≤0,85 fácil, ≤1,15 parelho, ≤1,4 difícil, acima brutal. Aparece na faixa da arena, no cabeçalho/fichas/roleta da aba Duelo e no editor de Deck.
 - **TODO(poder-magias):** somar o que cada Magia/Armadilha/Campo/Equipamento adiciona de poder ao deck (métrica por arquétipo em `spellProfile`).
 - **Calibração medida** (`node sim/power_check.mjs`, 8 decks × 175 desafios × 40 duelos): a razão prevê o win% (Spearman -0,79 geral; curva: ≤0,85 → 95–100%, 0,85–1,15 → ~55–83%, 1,15–1,4 → 19%, >1,4 → ~0%). Parelho real (win ~50%) em razão ≈ 1,09.
 

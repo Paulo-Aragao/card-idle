@@ -6,7 +6,7 @@
  * Bônus plano: ajuda mais os monstros fracos com bons efeitos do que as bombas.
  *
  *   GEAR_DEFS    id → afinidade (Tipo ou Atributo; null = serve igual em qualquer um)
- *   GEAR_RULES   multiplicadores, furos (slots) por cópia: foil = 1, comum = 0
+ *   GEAR_RULES   multiplicadores e slots de Equipamento por carta (1)
  *   save.cards[uid].gear  [equipId, ...] — cada cópia de equipamento fica presa a 1 cópia de monstro
  */
 
@@ -17,8 +17,8 @@ export const GEAR_RULES = {
   mult: DATA.gear.rules.mult,
   /** bônus extra quando o Tipo/Atributo do monstro bate com a afinidade do equipamento */
   affinityMult: DATA.gear.rules.affinityMult,
-  /** furos (slots de Equipamento) de uma cópia: FOIL = `slotsFoil` (2), comum = `slotsPlain` (1). Qualquer equipamento em qualquer carta. */
-  slotsFor: (foil) => (foil ? DATA.gear.rules.slotsFoil : DATA.gear.rules.slotsPlain),
+  /** slots de Equipamento de uma carta (`data/gear.json` `slots`, hoje 1). Foil é só estético. Qualquer equipamento em qualquer monstro. */
+  slotsFor: () => DATA.gear.rules.slots,
 };
 
 /** Equip Spells do GBA (mesmos ids de classifySpellOrTrap) e com quem combinam: `data/gear.json` (`{type}`, `{element}` ou null). */
@@ -72,7 +72,7 @@ export function affinityLabel(equipId, typePt = (t) => t, elPt = (e) => e) {
  * @param {string[]} deckIds deck de 30
  * @param {Record<string, number>} owned equipamentos disponíveis { id: cópias }
  * @param {Map} byId banco
- * @param {(id) => number} slotsOf furos do monstro (padrão 1)
+ * @param {(id) => number} slotsOf slots do monstro (padrão 1)
  * @returns {Record<string, string[]>} { monsterId: [equipIds] }
  */
 export function autoGear(deckIds, owned, byId, slotsOf = () => 1) {

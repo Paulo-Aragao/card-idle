@@ -13,8 +13,8 @@ import { pct, num, table, save, args, timer } from "./lib/util.mjs";
 const DEF = { ...GEAR_RULES };
 export const SCENARIOS = {
   G0: { label: "Sem equipamentos (só saem do deck)", gear: false },
-  G1: { label: "Equipamento: 1 furo por monstro (carta FOIL), ×1,6 (×1,5 afinidade)", gear: true, slots: 1 },
-  G1x: { label: "1 furo, ×2,5", gear: true, slots: 1, mult: 2.5 },
+  G1: { label: "Equipamento: 1 slot por monstro, ×1,6 (×1,5 afinidade)", gear: true, slots: 1 },
+  G1x: { label: "1 slot, ×2,5", gear: true, slots: 1, mult: 2.5 },
 };
 
 const WATCH = ["Efeitos baratos (poder ≤ 2600)", "Efeitos baratos (poder ≤ 3400)", "Toque Mortífero", "Reflexo", "Fúria", "Recrutar (cadeia)", "Valquírias", "Força bruta 15M+15Mg"];

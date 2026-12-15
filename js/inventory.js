@@ -2,7 +2,7 @@
  * Cópias únicas (save v10) — lógica pura, sem DOM. Cada cópia de carta é uma instância própria:
  *
  *   save.cards   { uid: { id, foil, gear } }   ← fonte da verdade (v11: sem estrelas)
- *                  foil = cosmético + 1 FURO · gear = [ids de Equip Spell] (só monstros; furos = foil ? 1 : 0)
+ *                  foil = só estético · gear = [ids de Equip Spell] (só monstros; 1 slot)
  *   save.deck    [uid × 30] (deck ativo) · save.decks[i].uids (decks salvos; podem dividir as mesmas cópias)
  *   save.field   id da Magia de Campo (o nível é por carta em save.fields; prende 1 cópia)
  *
@@ -12,7 +12,7 @@
  */
 import { GEAR_RULES, gearBonus, gearTotal, isGearId } from "./gearData.js";
 
-export const MAX_GEAR = 2; // furos máximos de uma cópia (foil = 2, comum = 1)
+export const MAX_GEAR = 1; // slots de Equipamento por carta
 export const UID_RE = /^[a-z0-9]{1,12}$/;
 
 export function newUid(save) {
@@ -134,7 +134,7 @@ export function deckCopies(save, uids = save.deck) {
   return out;
 }
 
-/** Furos (slots de Equipamento) de uma cópia: FOIL = 1, comum = 0 (`data/gear.json`). */
+/** Slots de Equipamento de uma carta (`data/gear.json`). */
 export const gearSlotsOf = (inst) => GEAR_RULES.slotsFor(!!inst?.foil);
 
 /**
@@ -204,7 +204,7 @@ export function normalizeGearInsts(save, byId) {
 /**
  * Migração v≤9 → v10 (mantida para saves muito antigos): contagens + foil + equipamento por id viram instâncias.
  * As estrelas antigas (`stars`) são ignoradas: o save v11 devolve DP por elas (storage.js). O equipamento (que valia para
- * todas as cópias) fica na cópia FOIL (a única com furo; sem foil volta ao inventário); os decks apontam para as melhores cópias, como o motor escolhia antes.
+ * todas as cópias) fica na primeira cópia (prefere a foil); os decks apontam para as melhores cópias, como o motor escolhia antes.
  */
 export function migrateToInstances(save, { collection = {}, stars = {}, foil = {}, gear = {}, decks = [], deck = [] }) {
   save.cards = {};
@@ -220,7 +220,7 @@ export function migrateToInstances(save, { collection = {}, stars = {}, foil = {
     }
     byIdUids[id] = uids;
     const g = gear[id];
-    const tgt = uids.find((u) => save.cards[u].foil) || uids[0]; // prefere a cópia foil (2 furos)
+    const tgt = uids.find((u) => save.cards[u].foil) || uids[0]; // prefere a cópia foil
     if (Array.isArray(g) && g.length && tgt) save.cards[tgt].gear = g.slice(0, GEAR_RULES.slotsFor(!!save.cards[tgt].foil));
   }
   const toUids = (ids) => {

@@ -4,7 +4,7 @@
  *
  *   RULES           chaves gerais (sinergia por quantidade, Sobrevida 1x, iniciativa alternada, limites)
  *   LIMITED         cartas limitadas a 1 cópia por deck (Armadilhas-bomba; toda Magia já é 1 cópia, ver `spellCopies`)
- *   FOIL            foil: cosmético + 2 furos de Equipamento (comum tem 1)
+ *   FOIL            foil: só estético
  */
 
 /** Valores em `data/rules.json` (`rules`): cada chave tem o comentário no README de data/. */
@@ -70,8 +70,8 @@ export function maxCopies(id) {
 
 // ------------------------------------------------------------------ foil
 /**
- * Foil (cosmético + furo): `save.foil[id]` = cópias foil (derivado de save.cards). Chance por carta que cai em `FOIL.dropRate`;
- * o visual é o tipo `FOIL.type` (js/foil.js). Carta comum tem 1 furo de Equipamento, FOIL tem 2 (qualquer equipamento em qualquer carta).
+ * Foil (só estético): `save.foil[id]` = cópias foil (derivado de save.cards). Chance por carta que cai em `FOIL.dropRate`;
+ * o visual é o tipo `FOIL.type` (js/foil.js).
  * (O sistema de Estrelas/Fragmentos/Forja foi removido no save v11.)
  */
 export const FOIL = DATA.rules.foil;

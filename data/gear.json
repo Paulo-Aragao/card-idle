@@ -1,5 +1,5 @@
 {
-"rules": {"mult":1.6,"affinityMult":1.5,"slotsFoil":2,"slotsPlain":1},
+"rules": {"mult":1.6,"affinityMult":1.5,"slots":1},
 "defs": {
   "301": {"type":"Warrior"},
   "302": {"element":"Dark"},
