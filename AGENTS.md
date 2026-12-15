@@ -119,7 +119,9 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
   - ✅ **`Sobrevida` (`sturdy`)** — só protege se `hpBefore > 1` (deixando em exatamente `1 HP`); se `hpBefore === 1`, o monstro morre normalmente. **Dispara só 1 vez por monstro** (`RULES.sturdyOnce`): Sobrevida + Dreno (Revival Jam) criava empate infinito.
   - ✅ **`Perfurante` (`piercing`)** — só dispara se venceu a batalha (abateu e sobreviveu): marca `pendingPierce` no golpe e resolve em `resolvePierce()` no `stepResolve`.
   - ✅ **`Primeiro Golpe` (`first_strike`)** — dá prioridade de ataque; prioridade dos dois lados = simultâneo.
-  - ✅ **`Resgate` (`rescue`)** — ao morrer revive do Cemitério o mais forte do mesmo Tipo sem Resgate via `pendingRecruit` + `pendingRescue`, entrando com 1 HP.
+  - ✅ **`Resgate X` (`rescue`, `monsterType`)** — ao morrer revive do Cemitério o mais forte do Tipo X (padrão: o próprio Tipo) sem Resgate via `pendingRecruit` + `pendingRescue`, entrando com 1 HP.
+  - ✅ **`Aura X` (`aura`)** e **`Caçador X` (`slayer`)** — X é `targetType` **ou** `targetElement`. `equip_master` e `dragon_slayer` foram removidos.
+  - ✅ **`Enfraquecer X` (`weaken`, `trigger` strike|death)** — `bonusAtk -= X` permanente no monstro oposto (piso 100 ATK em `getStats`). **`Legado X/Y` (`legacy`)** — ao morrer enfileira `side.pendingLegacy`; `payLegacies()` (em `endTurn`) divide X% do ATK e Y% do HP entre os sobreviventes. **`Canalizar X/Y` (`channel`)** — `channelSpell()` ao fim de cada `castSpell` não anulado. Valide com `node sim/keywords_new_check.mjs`.
 - **Keywords efetivas de um monstro** = próprias (`CARD_EFFECTS`) + efeito sorteado do campo (se o campo beneficia o monstro). No motor use sempre `getEffects(mon)`/`hasEffect`, nunca `mon.card.effects`.
 - **Estrelas, Fragmentos e Forja foram REMOVIDOS (save v11).** Não reintroduza multiplicador de ATK/HP por cópia. A migração (`storage.js`) devolve DP: `LEGACY_STARS.refundPct`% do DP gasto em estrelas + `shardDp` por fragmento (aviso único via `save.legacyRefund`). Propostas descartadas/em estudo estão em `docs/` (furador, slots, relatórios).
 
@@ -163,7 +165,7 @@ Antes de concluir qualquer alteração em JS/HTML/CSS, execute:
 3. **Simulação Headless do Motor:** Rodar partidas simuladas em Node.js (importando `js/cardData.js` e `js/battleEngine.js`) garantindo que:
    - Decks inicial e de ondas têm exatamente `30` cartas (máx. 3 cópias).
    - Partidas terminam sem loop infinito (`< 3000` ticks).
-   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/instances_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs`.
+   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/keywords_new_check.mjs`, `sim/instances_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs`.
    - Keywords críticas (`sturdy`, `deathtouch`, `piercing`, `direct_strike`, `recruit`, `negate_traps`) passam nos cenários de borda.
 
 ## Campos (Magias de Campo) — trabalho em aberto

@@ -13,15 +13,18 @@
  *   { type: "lifesteal", value: 50 }                // 🩸 Dreno X%: cura X% do dano causado no próprio HP
  *   { type: "recruit", monsterType: "Fiend" }       // 📣 Recrutar: ao morrer, puxa o monstro mais forte desse Tipo do deck pro próximo turno
  *   { type: "first_strike" }                        // ⚡ Primeiro Golpe: sempre golpeia antes de receber dano
- *   { type: "rescue" }                              // 🚑 Resgate: ao morrer, revive do Cemitério um monstro do mesmo Tipo (sem Resgate) com 1 HP
- *   { type: "direct_strike" }                     // 👻 Ataque Direto: tira 1 carta do deck rival (não dá dano no monstro, mas leva o ataque)
- *   { type: "aura", targetElement: "Fire", atk: 350, hp: 0 }   // 🌟 Aura por Elemento
- *   { type: "aura", targetType: "Dragon", atk: 300, hp: 200 }  // 🌟 Aura por Tipo
+ *   { type: "rescue", monsterType: "Zombie" }       // 🚑 Resgate X: ao morrer, revive do Cemitério o mais forte do Tipo X (sem Resgate) com 1 HP
+ *   { type: "direct_strike" }                       // 👻 Ataque Direto: tira 1 carta do deck rival (não dá dano no monstro, mas leva o ataque)
+ *   { type: "aura", targetElement: "Fire", atk: 350, hp: 0 }   // 🌟 Aura X (elemento)
+ *   { type: "aura", targetType: "Dragon", atk: 300, hp: 200 }  // 🌟 Aura X (tipo)
  *   { type: "negate_traps" }                        // 🚫 Anula Armadilhas inimigas enquanto vivo
  *   { type: "spellproof" }                          // ✨ Imune a efeitos negativos de Magias/Armadilhas inimigas
  *   { type: "grave_power", value: 200, filterType: "Spellcaster" } // ⚰️ +ATK por monstro (ou Tipo) no seu Cemitério
- *   { type: "dragon_slayer", value: 600 }           // 🐉 +ATK por Dragão inimigo (campo + GY)
- *   { type: "equip_master" }                        // ⚔️ Dobra bônus de Equipamentos acoplados
+ *   { type: "slayer", targetType: "Dragon", value: 600 }     // 🎯 Caçador X (tipo): +ATK por inimigo desse Tipo (campo + GY)
+ *   { type: "slayer", targetElement: "Fire", value: 400 }    // 🎯 Caçador X (elemento)
+ *   { type: "weaken", value: 200, trigger: "strike" }        // 📉 Enfraquecer X: ao golpear ("strike") ou ao morrer ("death"), -X ATK permanente no monstro oposto
+ *   { type: "legacy", atk: 50, hp: 50 }                      // 🕯️ Legado X/Y: ao morrer, X% do ATK e Y% do HP são divididos entre os sobreviventes do turno
+ *   { type: "channel", atk: 100, hp: 100 }                   // 🔮 Canalizar X/Y: cada Magia/Armadilha que você usa dá +X ATK / +Y HP permanentes
  */
 
 import { DATA } from "./dataStore.js";
@@ -59,6 +62,14 @@ const EL_LABELS_PT = {
   Dark: "Trevas",
   Neutral: "Neutro",
 };
+
+/** Nome curto do alvo de um efeito (tipo ou elemento): usado por Aura, Caçador e Resgate. */
+function targetShort(eff) {
+  if (eff.targetElement) return EL_LABELS_PT[eff.targetElement] || eff.targetElement;
+  const ty = eff.targetType || eff.monsterType;
+  return ty ? TYPE_LABELS_PT[ty] || ty : "";
+}
+const typeShort = targetShort;
 
 export const KEYWORD_META = {
   piercing: {
@@ -102,10 +113,10 @@ export const KEYWORD_META = {
     icon: "🚑",
     name: "Resgate",
     css: "kw-rescue",
-    formatBadge: () => "🚑",
-    formatTitle: () => "Resgate",
-    formatDesc: () =>
-      "Ao morrer, ressuscita do Cemitério o monstro mais forte do mesmo Tipo que não tenha Resgate. Ele volta no próximo turno com apenas 1 de HP.",
+    formatBadge: (eff) => `🚑${typeShort(eff)}`,
+    formatTitle: (eff) => `Resgate ${typeShort(eff) || "(mesmo Tipo)"}`,
+    formatDesc: (eff) =>
+      `Ao morrer, ressuscita do Cemitério o monstro mais forte do tipo ${eff.monsterType ? TYPE_LABELS_PT[eff.monsterType] || eff.monsterType : "igual ao seu"} que não tenha Resgate. Ele volta no próximo turno com apenas 1 de HP.`,
   },
   reflect: {
     id: "reflect",
@@ -161,21 +172,13 @@ export const KEYWORD_META = {
     icon: "🌟",
     name: "Aura",
     css: "kw-aura",
-    formatBadge: (eff) => `🌟+${eff.atk || eff.hp}`,
-    formatTitle: (eff) => {
-      const target = eff.targetElement
-        ? EL_LABELS_PT[eff.targetElement] || eff.targetElement
-        : TYPE_LABELS_PT[eff.targetType] || eff.targetType;
-      return `Aura ${target}`;
-    },
+    formatBadge: (eff) => `🌟${targetShort(eff)}`,
+    formatTitle: (eff) => `Aura ${targetShort(eff)}`,
     formatDesc: (eff) => {
-      const target = eff.targetElement
-        ? `aliados de ${EL_LABELS_PT[eff.targetElement] || eff.targetElement}`
-        : `aliados do tipo ${TYPE_LABELS_PT[eff.targetType] || eff.targetType}`;
       const parts = [];
       if (eff.atk) parts.push(`+${eff.atk} ATK`);
       if (eff.hp) parts.push(`+${eff.hp} HP`);
-      return `Enquanto vivo em campo, concede ${parts.join(" e ")} para todos os ${target}.`;
+      return `Enquanto vivo em campo, concede ${parts.join(" e ")} a todos os aliados ${eff.targetElement ? "do elemento" : "do tipo"} ${targetShort(eff)}.`;
     },
   },
   negate_traps: {
@@ -208,23 +211,41 @@ export const KEYWORD_META = {
         ? `Ganha +${eff.value} ATK por cada ${TYPE_LABELS_PT[eff.filterType] || eff.filterType} no seu Cemitério.`
         : `Ganha +${eff.value} ATK por cada monstro no seu Cemitério.`,
   },
-  dragon_slayer: {
-    id: "dragon_slayer",
-    icon: "🐉",
-    name: "Caça-Dragão",
+  slayer: {
+    id: "slayer",
+    icon: "🎯",
+    name: "Caçador",
     css: "kw-grave",
-    formatBadge: (eff) => `🐉+${eff.value}`,
-    formatTitle: (eff) => `Caça-Dragão (+${eff.value})`,
-    formatDesc: (eff) => `Ganha +${eff.value} ATK por cada Dragão inimigo em campo ou no Cemitério.`,
+    formatBadge: (eff) => `🎯${targetShort(eff)}`,
+    formatTitle: (eff) => `Caçador ${targetShort(eff)} (+${eff.value})`,
+    formatDesc: (eff) => `Ganha +${eff.value} ATK por cada monstro ${eff.targetElement ? "do elemento" : "do tipo"} ${targetShort(eff)} inimigo em campo ou no Cemitério.`,
   },
-  equip_master: {
-    id: "equip_master",
-    icon: "⚔️",
-    name: "Mestre Equip.",
-    css: "kw-fury",
-    formatBadge: () => "⚔️2x",
-    formatTitle: () => "Mestre de Equipamentos",
-    formatDesc: () => "Dobra o bônus de ATK e HP de qualquer carta de Equipamento acoplada.",
+  weaken: {
+    id: "weaken",
+    icon: "📉",
+    name: "Enfraquecer",
+    css: "kw-weaken",
+    formatBadge: (eff) => `📉${eff.value}`,
+    formatTitle: (eff) => `Enfraquecer ${eff.value}`,
+    formatDesc: (eff) => `${eff.trigger === "death" ? "Ao morrer" : "Ao golpear"}, reduz permanentemente em ${eff.value} o ATK do monstro oposto.`,
+  },
+  legacy: {
+    id: "legacy",
+    icon: "🕯️",
+    name: "Legado",
+    css: "kw-legacy",
+    formatBadge: (eff) => `🕯️${eff.atk}/${eff.hp}`,
+    formatTitle: (eff) => `Legado ${eff.atk}%/${eff.hp}%`,
+    formatDesc: (eff) => `Ao morrer, ${eff.atk}% do seu ATK e ${eff.hp}% do seu HP são divididos entre os aliados que sobreviverem ao turno.`,
+  },
+  channel: {
+    id: "channel",
+    icon: "🔮",
+    name: "Canalizar",
+    css: "kw-channel",
+    formatBadge: (eff) => `🔮${eff.atk}/${eff.hp}`,
+    formatTitle: (eff) => `Canalizar ${eff.atk}/${eff.hp}`,
+    formatDesc: (eff) => `Sempre que você usa uma Magia ou Armadilha, ganha +${eff.atk} ATK e +${eff.hp} HP permanentes.`,
   },
 };
 

@@ -988,17 +988,16 @@ export class CollectionView {
     const list = app.gearOf(uid);
     const slots = app.gearSlots(uid);
     const tot = app.gearBonusOf(uid);
-    const master = c.effects.some((e) => e.type === "equip_master");
     const boxes = Array.from({ length: slots }, (_, i) => {
       const eq = list[i] ? this.cardById(list[i]) : null;
       if (!eq) return `<button class="gear-slot" data-act="gear-slot" data-idx="${i}" title="Slot livre: clique para equipar"><span class="gs-plus">＋</span></button>`;
       const b = gearBonus(eq, c);
-      return `<button class="gear-slot filled${b.affinity ? " aff" : ""}" data-act="gear-slot" data-idx="${i}" title="${escapeHtml(eq.name)} · +${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}${b.affinity ? " ⚡" : ""} · clique para trocar ou tirar">
-        <img class="card-sprite" src="${eq.artImage || eq.image}" alt="" draggable="false" /><small>+${b.atk * (master ? 2 : 1)}/+${b.hp * (master ? 2 : 1)}</small></button>`;
+      return `<button class="gear-slot filled${b.affinity ? " aff" : ""}" data-act="gear-slot" data-idx="${i}" title="${escapeHtml(eq.name)} · +${b.atk}/+${b.hp}${b.affinity ? " ⚡" : ""} · clique para trocar ou tirar">
+        <img class="card-sprite" src="${eq.artImage || eq.image}" alt="" draggable="false" /><small>+${b.atk}/+${b.hp}</small></button>`;
     }).join("");
     if (!slots) return ""; // só mostra o que pode ser usado
     return `<div class="forge gear-box" role="group" aria-label="Equipamentos">
-      <p class="forge-title">🗡 Equipamentos desta cópia <small>${list.length}/${slots}${tot.atk ? ` · total +${tot.atk} ATK / +${tot.hp} HP` : ""}${master ? " · Mestre de Armas ×2" : ""}</small></p>
+      <p class="forge-title">🗡 Equipamentos desta cópia <small>${list.length}/${slots}${tot.atk ? ` · total +${tot.atk} ATK / +${tot.hp} HP` : ""}</small></p>
       <div class="gear-slots">${boxes}</div>
     </div>`;
   }
@@ -1008,8 +1007,6 @@ export class CollectionView {
     const app = this.app;
     const uid = this.inspectUid;
     const cur = app.gearOf(uid)[idx] ? this.cardById(app.gearOf(uid)[idx]) : null;
-    const master = c.effects.some((e) => e.type === "equip_master");
-    const k = master ? 2 : 1;
     const aff = (eq) => affinityLabel(eq.id, (t) => TYPE_PT[t] || t, (e) => ELEMENT_INFO[e]?.label || e);
     const free = Object.keys(app.save.collection)
       .map((id) => this.cardById(id))
@@ -1018,7 +1015,7 @@ export class CollectionView {
       .sort((x, y) => y.b.atk + y.b.hp - (x.b.atk + x.b.hp));
     const row = ({ eq, b }, btn) => `<li class="gp-row${b.affinity ? " aff" : ""}">
         <span class="gp-art"><img class="card-sprite" src="${eq.artImage || eq.image}" alt="" /></span>
-        <span class="gp-main"><b>${escapeHtml(eq.name)}</b><span class="gp-gain"><span class="gp-atk">+${b.atk * k} <i>ATK</i></span><span class="gp-hp">+${b.hp * k} <i>HP</i></span>${b.affinity ? `<span class="gp-aff">⚡ afinidade</span>` : ""}</span><small>combina com ${escapeHtml(aff(eq))}</small></span>${btn}</li>`;
+        <span class="gp-main"><b>${escapeHtml(eq.name)}</b><span class="gp-gain"><span class="gp-atk">+${b.atk} <i>ATK</i></span><span class="gp-hp">+${b.hp} <i>HP</i></span>${b.affinity ? `<span class="gp-aff">⚡ afinidade</span>` : ""}</span><small>combina com ${escapeHtml(aff(eq))}</small></span>${btn}</li>`;
     this.gearPick = { monId: c.id, uid, idx };
     this.$("gear-modal-body").innerHTML = `
       <h3 id="gear-modal-title">🗡 Slot ${idx + 1} · ${escapeHtml(c.name)}</h3>

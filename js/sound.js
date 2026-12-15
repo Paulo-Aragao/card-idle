@@ -253,8 +253,10 @@ class RetroSoundEngine {
       aura: [[76, 83], "triangle"],
       spellproof: [[69, 76], "square"],
       grave_power: [[52, 59], "sawtooth"],
-      dragon_slayer: [[62, 74], "sawtooth"],
-      equip_master: [[74, 81], "triangle"],
+      slayer: [[62, 74], "sawtooth"],
+      weaken: [[72, 55], "sawtooth"],
+      legacy: [[64, 71, 79], "triangle"],
+      channel: [[79, 84, 88], "square"],
     };
     const [notes, type] = map[kw] || [[72, 76], "square"];
     this.arp(notes, { type, step: 0.06, duration: 0.09, gain: type === "sawtooth" ? 0.16 : 0.26 });

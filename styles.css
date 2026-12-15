@@ -1410,6 +1410,12 @@ body.is-paused .mat::after {
 .proc-callout.kw-recruit .callout-title { color: #a6f0ff; }
 .proc-callout.kw-rescue { border-color: #ff6a5c; box-shadow: 0 0 0 2px var(--well-deep), 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 16px rgba(255, 110, 90, 0.5); }
 .proc-callout.kw-rescue .callout-title { color: #ffc2b8; }
+.proc-callout.kw-weaken { border-color: #9a6cff; box-shadow: 0 0 0 2px var(--well-deep), 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 16px rgba(154, 108, 255, 0.5); }
+.proc-callout.kw-weaken .callout-title { color: #d6c2ff; }
+.proc-callout.kw-legacy { border-color: #ffcf4a; box-shadow: 0 0 0 2px var(--well-deep), 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 16px rgba(255, 207, 74, 0.5); }
+.proc-callout.kw-legacy .callout-title { color: #ffe9a6; }
+.proc-callout.kw-channel { border-color: #2fe0a6; box-shadow: 0 0 0 2px var(--well-deep), 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 16px rgba(47, 224, 166, 0.5); }
+.proc-callout.kw-channel .callout-title { color: #b6ffe8; }
 .proc-callout.kw-first_strike { border-color: #ffe14a; box-shadow: 0 0 0 2px var(--well-deep), 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 16px rgba(255, 225, 74, 0.5); }
 .proc-callout.kw-first_strike .callout-title { color: #fff3a8; }
 .proc-callout.kw-negate_traps, .proc-callout.kw-deathtouch { border-color: #ff5a4f; }

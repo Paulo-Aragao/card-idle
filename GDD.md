@@ -65,7 +65,7 @@
 
 ### 3.4b Equipamentos de inventário (`js/gearData.js`)
 - As **Equip Spells não entram no deck**: no Inspetor de um monstro (🗡 Equipamentos desta cópia) você equipa um Equipamento da coleção **numa cópia** (cada cópia é única: as outras não mudam) e ela já entra equipada no duelo (chip do equipamento na carta, brilho de aço e tinido na entrada).
-- Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…); Mestre de Armas dobra. Bônus plano: ajuda mais monstros fracos com bons efeitos.
+- Bônus = ATK/HP da carta × 1,6, **×1,5 com afinidade** (Tipo/Atributo do jogo original: Legendary Sword → Guerreiro, Dragon Treasure → Dragão…). Bônus plano: ajuda mais monstros fracos com bons efeitos.
 - Slot: **1 por carta** (`gear.json` `slots`). Cada cópia de Equipamento fica presa a 1 monstro (não pode ser vendida enquanto equipada). Botão **🗡 Equipar automático** no editor.
 - A IA ganha equipamentos com o avanço (1 a cada 4 fases; no Infinito 2 + 1 a cada 3 fases, até 9).
 
@@ -128,15 +128,21 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 | ☠️ | **Toque Mortífero** | `deathtouch` | Ao causar dano de combate a um monstro, destrói-o imediatamente (salvo por `Sobrevida`). |
 | 🛡️ | **Sobrevida** | `sturdy` | **Uma única vez por duelo**: ao levar golpe letal com `HP > 1`, resiste com **1 HP**. Depois de usada (ou com `1 HP`), morre normalmente. |
 | ⚡ | **Primeiro Golpe** | `first_strike` | Golpeia antes de receber dano, mesmo sem vantagem elemental; se abater o alvo, não leva contra-ataque. Se o rival também tem prioridade (elemento ou keyword), o golpe é simultâneo. |
-| 🚑 | **Resgate** | `rescue` | Ao morrer, ressuscita do Cemitério o **monstro mais forte do mesmo Tipo sem Resgate**; ele volta no próximo turno com **1 HP**. Todos os Rescue-ACE (#935–#944) têm Resgate. |
+| 🚑 | **Resgate `X`** | `rescue` | `X` = Tipo (ex.: uma Fada que ressuscita um Zumbi). Ao morrer, ressuscita do Cemitério o **monstro mais forte do Tipo X sem Resgate**; ele volta no próximo turno com **1 HP**. Sem `X`, usa o próprio Tipo. |
 | 📣 | **Recrutar (`Tipo`)** | `recruit` | Ao morrer, busca o **monstro mais forte do Tipo específico** no deck e o coloca na mesma zona **na hora**: o recrutado entra ainda neste turno e já golpeia, sem revide, quem abateu o recrutador |
 | 👻 | **Ataque Direto** | `direct_strike` | Ataca o deck rival diretamente (`-1 carta`), **não causa dano ao monstro oposto**, mas **leva o ataque dele normalmente** *(se deck rival = 0, combate normalmente)*. |
 | 🪞 | **Reflexo `X%`** | `reflect` | Devolve `X%` do dano de combate recebido ao atacante. |
 | 🔥 | **Fúria `+X`** | `fury` | Ganha `+X ATK` permanente por turno (`trigger: "turn"`) ou por abate (`trigger: "kill"`). |
 | 🩸 | **Dreno `X%`** | `lifesteal` | Cura o próprio HP em `X%` do dano causado em combate. |
-| 🌟 | **Aura** | `aura` | Enquanto vivo, buffa aliados do mesmo Elemento ou Tipo (`+atk`/`+hp`). |
+| 🌟 | **Aura `X`** | `aura` | `X` = Tipo **ou** Elemento. Enquanto vivo, buffa aliados desse Tipo/Elemento (`+atk`/`+hp`). |
 | 🚫 / ✨ | **Anula Armadilhas / Imune** | `negate_traps` / `spellproof` | `Jinzo` anula todas as Armadilhas inimigas; `Imune` ignora dano/debuff de Magias e Armadilhas rivais. |
-| ⚰️ / 🐉 / ⚔️ | **Escala Especial** | `grave_power` / `dragon_slayer` / `equip_master` | Ganha ATK por Cemitério, por Dragões inimigos ou dobra bônus de Equipamentos. |
+| ⚰️ | **Poder Sombrio** | `grave_power` | Ganha ATK por monstro (ou por Tipo) no seu Cemitério. |
+| 🎯 | **Caçador `X`** | `slayer` | `X` = Tipo **ou** Elemento. Ganha `+value` ATK por monstro inimigo de X em campo ou no Cemitério (substitui o antigo Caça-Dragão). |
+| 📉 | **Enfraquecer `X`** | `weaken` | Ao golpear (`trigger: "strike"`) ou ao morrer (`trigger: "death"`), reduz **para sempre** em `X` o ATK do monstro oposto (piso de 100 ATK). |
+| 🕯️ | **Legado `X/Y`** | `legacy` | Ao morrer, `X%` do seu ATK e `Y%` do seu HP são **divididos entre os aliados que sobreviverem ao turno** (pago no fim do turno; sem sobreviventes, perde-se). |
+| 🔮 | **Canalizar `X/Y`** | `channel` | Sempre que você usa uma Magia ou Armadilha (não anulada), ganha `+X ATK` e `+Y HP` permanentes. |
+
+O Mestre de Armas (`equip_master`) foi removido do jogo.
 
 ---
 

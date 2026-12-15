@@ -13,7 +13,7 @@
  * (inclusive quando troca de lado no Controle Mental).
  *
  * Keywords (declaradas em effectsData.js): rescue, first_strike, piercing, deathtouch, sturdy, reflect, fury, lifesteal,
- * recruit, direct_strike, aura, negate_traps, spellproof, grave_power, dragon_slayer, equip_master.
+ * recruit, direct_strike, aura, negate_traps, spellproof, grave_power, slayer, weaken, legacy, channel.
  */
 
 import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
@@ -55,6 +55,7 @@ function createSide(deckIds, rng, field = null, relics = [], { gear = null, foil
     fieldEq, // { def, level, affix, purity } — nível e efeito sorteado do campo (fieldsData.js)
     zones: [null, null, null],
     pendingRecruit: [null, null, null],
+    pendingLegacy: [], // 🕯️ Legado: heranças de quem morreu no turno (pagas aos sobreviventes no fim dele)
     pendingRescue: [false, false, false], // a vaga recebe um monstro resgatado (volta com 1 HP)
     laneBuffs: [0, 0, 0],
     laneEquips: [[], [], []],
@@ -239,7 +240,7 @@ export class BattleEngine {
       gearSrc = side?.gear?.[card.id];
     }
     const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card)];
-    // Equipamentos de inventário: já entram equipados (bônus plano, ×2 com Mestre de Armas)
+    // Equipamentos de inventário: já entram equipados (bônus plano)
     const gearIds = (gearSrc || []).filter((id) => this.cardDb.byId.get(id)?.isGear);
     const g = gearIds.length ? gearTotal(gearIds, card, this.cardDb.byId) : { atk: 0, hp: 0 };
     return {
@@ -303,9 +304,10 @@ export class BattleEngine {
             ? own.graveyardMonsters.filter((c) => c.monsterType === eff.filterType).length
             : own.graveyardMonsters.length;
           dynamicAtk += cnt * (eff.value || 100);
-        } else if (eff.type === "dragon_slayer") {
-          const field = opp.zones.filter((z) => z && z.card.monsterType === "Dragon").length;
-          const gy = opp.graveyardMonsters.filter((c) => c.monsterType === "Dragon").length;
+        } else if (eff.type === "slayer") {
+          const hit = (c) => (eff.targetType ? c.monsterType === eff.targetType : eff.targetElement ? c.element === eff.targetElement : false);
+          const field = opp.zones.filter((z) => z && hit(z.card)).length;
+          const gy = opp.graveyardMonsters.filter(hit).length;
           dynamicAtk += (field + gy) * (eff.value || 500);
         }
       }
@@ -385,18 +387,19 @@ export class BattleEngine {
 
     const rescueEff = this.getEffect(mon, "rescue");
     if (rescueEff && !side.pendingRecruit[lane]) {
-      // 🚑 Resgate: revive o mais forte do mesmo Tipo no Cemitério que não tenha Resgate (volta com 1 HP)
+      // 🚑 Resgate X: revive o mais forte do Tipo X (padrão: o próprio Tipo) no Cemitério que não tenha Resgate (volta com 1 HP)
+      const rescueType = rescueEff.monsterType || mon.card.monsterType;
       let best = null;
       let bestIdx = -1;
       side.graveyardMonsters.forEach((c, i) => {
-        if (!c || c === mon.card || c.monsterType !== mon.card.monsterType) return;
+        if (!c || c === mon.card || c.monsterType !== rescueType) return;
         if ((c.effects || []).some((ef) => ef.type === "rescue")) return;
         if (!best || c.power > best.power) {
           best = c;
           bestIdx = i;
         }
       });
-      const typePt = TYPE_PT[mon.card.monsterType] || mon.card.monsterType;
+      const typePt = TYPE_PT[rescueType] || rescueType;
       const base = { type: "keyword", keyword: "rescue", side: sideKey, lane, uid: mon.uid, sourceCard: mon.card, typePt };
       if (best) {
         side.graveyardMonsters.splice(bestIdx, 1);
@@ -408,6 +411,14 @@ export class BattleEngine {
         this.emit({ ...base, card: null, found: false, text: `🚑 ${mon.card.name} tentou resgatar, mas não há ${typePt} sem Resgate no Cemitério.`, pop: "🚑 ninguém" });
       }
     }
+
+    const legacyEff = this.getEffect(mon, "legacy");
+    if (legacyEff) {
+      const st = this.getStats(mon);
+      side.pendingLegacy.push({ eff: legacyEff, atk: st.atk, hp: st.maxHp, lane, uid: mon.uid, card: mon.card });
+    }
+    const weakenDeath = this.getEffects(mon).find((e) => e.type === "weaken" && e.trigger === "death");
+    if (weakenDeath) this.applyWeaken(sideKey, lane, mon, weakenDeath, "death");
 
     const recruitEff = this.getEffect(mon, "recruit");
     if (recruitEff && !side.pendingRecruit[lane]) {
@@ -451,6 +462,61 @@ export class BattleEngine {
           found: false,
           text: `📣 ${mon.card.name} tentou recrutar, mas não há ${typePt} no deck.`,
           pop: "📣 nada no deck",
+        });
+      }
+    }
+  }
+
+  /** 📉 Enfraquecer X: reduz para sempre o ATK do monstro oposto (piso de 100 ATK em getStats). */
+  applyWeaken(sourceSide, lane, source, eff, cause) {
+    const foeSide = OTHER[sourceSide];
+    const foe = this.state[foeSide].zones[lane];
+    if (!foe || foe.dead) return;
+    const amount = eff.value || 200;
+    const before = this.getStats(foe).atk;
+    foe.bonusAtk -= amount;
+    const lost = before - this.getStats(foe).atk;
+    this.emit({
+      type: "keyword",
+      keyword: "weaken",
+      side: sourceSide,
+      lane,
+      uid: source.uid,
+      targetUid: foe.uid,
+      amount: lost,
+      cause,
+      pop: `📉 -${lost}`,
+      text: `📉 Enfraquecer: ${source.card.name} reduziu ${foe.card.name} em ${lost} ATK para sempre.`,
+    });
+  }
+
+  /** 🕯️ Legado X/Y: ao fim do turno, divide X% do ATK e Y% do HP de quem morreu entre os sobreviventes. */
+  payLegacies() {
+    for (const sideKey of ["player", "enemy"]) {
+      const side = this.state[sideKey];
+      const list = side.pendingLegacy.splice(0);
+      for (const inh of list) {
+        const heirs = this.living(sideKey);
+        if (!heirs.length) continue;
+        const atk = Math.round((inh.atk * (inh.eff.atk ?? 0)) / 100 / heirs.length);
+        const hp = Math.round((inh.hp * (inh.eff.hp ?? 0)) / 100 / heirs.length);
+        if (!atk && !hp) continue;
+        for (const h of heirs) {
+          h.mon.bonusAtk += atk;
+          h.mon.baseMaxHp += hp;
+        }
+        this.emit({
+          type: "keyword",
+          keyword: "legacy",
+          side: sideKey,
+          lane: inh.lane,
+          uid: inh.uid,
+          sourceCard: inh.card,
+          heirs: heirs.map((h) => ({ lane: h.lane, uid: h.mon.uid })),
+          atk,
+          hp,
+          pop: `🕯️ +${atk}/${hp}`,
+          text: `🕯️ Legado: ${inh.card.name} deixou +${atk} ATK / +${hp} HP para ${heirs.length} sobrevivente(s).`,
         });
       }
     }
@@ -658,9 +724,9 @@ export class BattleEngine {
         toGraveyard = false;
         const target = this.strongest(sideKey);
         if (target) {
-          const mult = this.hasEffect(target.mon, "equip_master") ? 2 : 1;
-          const atkAdd = Math.round(prof.atkBonus * RULES.equipMult) * mult;
-          const hpAdd = Math.round(prof.hpBonus * RULES.equipMult) * mult;
+          const mult = 1;
+          const atkAdd = Math.round(prof.atkBonus * RULES.equipMult);
+          const hpAdd = Math.round(prof.hpBonus * RULES.equipMult);
           target.mon.bonusAtk += atkAdd;
           target.mon.baseMaxHp += hpAdd;
           target.mon.equips.push(card);
@@ -811,7 +877,29 @@ export class BattleEngine {
 
     for (const [sKey, ln] of kills) this.destroyMonster(sKey, ln, "spell");
     if (toGraveyard) own.graveyard++;
+    this.channelSpell(sideKey);
     this.recalcAllSynergy();
+  }
+
+  /** 🔮 Canalizar X/Y: cada Magia/Armadilha usada pelo seu lado dá +X ATK / +Y HP permanentes a quem a tem. */
+  channelSpell(sideKey) {
+    for (const { mon, lane } of this.living(sideKey)) {
+      const ch = this.getEffect(mon, "channel");
+      if (!ch) continue;
+      mon.bonusAtk += ch.atk || 0;
+      mon.baseMaxHp += ch.hp || 0;
+      this.emit({
+        type: "keyword",
+        keyword: "channel",
+        side: sideKey,
+        lane,
+        uid: mon.uid,
+        atk: ch.atk || 0,
+        hp: ch.hp || 0,
+        pop: `🔮 +${ch.atk || 0}/${ch.hp || 0}`,
+        text: `🔮 Canalizar: ${mon.card.name} ganhou +${ch.atk || 0} ATK / +${ch.hp || 0} HP.`,
+      });
+    }
   }
 
   // ==================== PASSOS ====================
@@ -1047,6 +1135,7 @@ export class BattleEngine {
   endTurn() {
     const s = this.state;
     s.activeLane = null;
+    this.payLegacies();
     s.turn++;
     s.step = "TURN_BEGIN";
     if (s.turn > TURN_HARD_CAP) return this.forceDecision();
@@ -1161,6 +1250,9 @@ export class BattleEngine {
     } else if (hit.deathtouch) {
       this.emit({ type: "keyword", keyword: "deathtouch", side: defenderSide, lane, uid: defender.uid, pop: "☠️ LETAL", text: `☠️ Toque mortífero de ${attacker.card.name}.` });
     }
+
+    const weaken = this.getEffects(attacker).find((e) => e.type === "weaken" && e.trigger !== "death");
+    if (weaken && !hit.died && !defender.dead) this.applyWeaken(attackerSide, lane, attacker, weaken, "strike");
 
     const ls = this.getEffect(attacker, "lifesteal");
     if (ls && hit.applied > 0) {

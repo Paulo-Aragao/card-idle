@@ -139,7 +139,7 @@ export const gearSlotsOf = (inst) => GEAR_RULES.slotsFor(!!inst?.foil);
 
 /**
  * Equipa sozinho as cópias `uids` (deck): tira os Equipamentos delas e redistribui todos os livres,
- * gulosamente pelo maior ganho (afinidade, Mestre de Armas, efeitos). Mexe só nessas cópias.
+ * gulosamente pelo maior ganho (afinidade, efeitos). Mexe só nessas cópias.
  * @returns {number} quantos Equipamentos ficaram presos nelas
  */
 export function autoGearInsts(save, uids, byId) {
@@ -165,8 +165,7 @@ export function autoGearInsts(save, uids, byId) {
       if (room.get(u) <= 0) continue;
       const c = byId.get(x.id);
       const b = gearBonus(eq, c);
-      const master = c.effects?.some((e) => e.type === "equip_master") ? 2 : 1;
-      const v = (b.atk + b.hp) * master * (1 + 0.15 * (c.effects?.length || 0));
+      const v = (b.atk + b.hp) * (1 + 0.15 * (c.effects?.length || 0));
       if (v > bestV) {
         bestV = v;
         best = { u, x };

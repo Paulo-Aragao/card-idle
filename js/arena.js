@@ -25,24 +25,22 @@ const OTHER_SIDE = { player: "enemy", enemy: "player" };
 function passiveLine(eff) {
   switch (eff.type) {
     case "aura":
-      return `+${eff.atk || 0} ATK${eff.hp ? ` / +${eff.hp} HP` : ""} para aliados`;
+      return `+${eff.atk || 0} ATK${eff.hp ? ` / +${eff.hp} HP` : ""} para aliados ${formatEffectTitle(eff).replace("Aura ", "")}`;
     case "negate_traps":
       return "Armadilhas rivais não funcionam";
     case "spellproof":
       return "Imune a magias e armadilhas";
     case "grave_power":
       return `+${eff.value || 100} ATK por monstro no cemitério`;
-    case "dragon_slayer":
-      return `+${eff.value || 500} ATK por Dragão rival`;
-    case "equip_master":
-      return "Equipamentos valem o dobro";
+    case "slayer":
+      return `+${eff.value || 500} ATK por ${formatEffectTitle(eff).replace(/^Caçador | \(\+\d+\)$/g, "")} rival`;
     default:
       return formatEffectTitle(eff);
   }
 }
 
 // efeitos contínuos: não emitem evento próprio, então se anunciam ao entrar em campo
-const PASSIVE_KEYWORDS = new Set(["aura", "negate_traps", "spellproof", "grave_power", "dragon_slayer", "equip_master"]);
+const PASSIVE_KEYWORDS = new Set(["aura", "negate_traps", "spellproof", "grave_power", "slayer"]);
 
 export class ArenaView {
   constructor({ engine, vfx, onInspect, onLog, holdClock }) {
@@ -1106,6 +1104,12 @@ export class ArenaView {
         return ev.found ? `Busca o ${ev.typePt} mais forte do deck` : `Nenhum ${ev.typePt} no deck`;
       case "rescue":
         return ev.found ? `Resgata ${ev.card.name} do Cemitério` : `Nenhum ${ev.typePt} sem Resgate no Cemitério`;
+      case "weaken":
+        return `${ev.cause === "death" ? "Ao morrer" : "Golpe"}: -${ev.amount} ATK no oposto, para sempre`;
+      case "legacy":
+        return `Deixa +${ev.atk} ATK / +${ev.hp} HP para quem sobreviveu`;
+      case "channel":
+        return `Magia usada: +${ev.atk} ATK / +${ev.hp} HP`;
       case "sturdy":
         return "Resistiu ao golpe com 1 HP";
       case "deathtouch":
@@ -1215,7 +1219,7 @@ export class ArenaView {
     }
     // quem ativou: em reflect/sturdy/deathtouch o evento aponta para o alvo, então buscamos o dono certo
     const activator = this.keywordOwner(ev) || owner || srcCard;
-    const big = ["negate_traps", "piercing", "direct_strike", "sturdy", "deathtouch", "reflect"].includes(ev.keyword);
+    const big = ["negate_traps", "piercing", "direct_strike", "sturdy", "deathtouch", "reflect", "weaken", "legacy"].includes(ev.keyword);
     setTimeout(() => {
       if (activator) this.procCallout({ side: this.keywordOwnerSide(ev), lane: ev.lane, card: activator, keyword: ev.keyword, line: this.keywordLine(ev), ms: big ? 1000 : 750 });
       else if (ev.pop) this.pop(anchor, ev.pop, "kw", 0, { rise: 60 });
@@ -1261,6 +1265,38 @@ export class ArenaView {
         case "direct_strike":
           this.vfx.burst(c.x, c.y, { palette: ELEMENT_PALETTE.Shadow, count: 16, speed: 150 });
           break;
+        case "weaken": {
+          // 📉 o ATK do oposto murcha: projétil sombrio até ele + número que cai
+          const foeUnit = this.units.get(ev.targetUid);
+          const foeAnchor = foeUnit?.el.querySelector(".unit-frame") || this.zones[OTHER_SIDE[ev.side]]?.[ev.lane];
+          if (foeAnchor) {
+            const fc = this.at(foeAnchor);
+            this.vfx.projectile(c, fc, { palette: ELEMENT_PALETTE.Shadow, duration: t(200) / 1000, size: 2 });
+            setTimeout(() => {
+              this.vfx.burst(fc.x, fc.y, { palette: ELEMENT_PALETTE.Shadow, count: 18, speed: 120, gravity: 260 });
+              this.pop(foeAnchor, `-${ev.amount} ATK`, "dmg", 1, { rise: 40 });
+            }, t(200));
+          }
+          break;
+        }
+        case "legacy":
+          // 🕯️ chamas sobem do cemitério e pousam em cada herdeiro
+          for (const h of ev.heirs || []) {
+            const hz = this.units.get(h.uid)?.el.querySelector(".unit-frame") || this.zones[ev.side]?.[h.lane];
+            if (!hz) continue;
+            const hc = this.at(hz);
+            this.vfx.projectile(c, hc, { palette: ELEMENT_PALETTE.Gold, duration: t(320) / 1000, size: 2, arc: 30 });
+            setTimeout(() => {
+              this.vfx.rise(hc.x, hc.y + 30, 50, { palette: ELEMENT_PALETTE.Gold, count: 16 });
+              this.pop(hz, `+${ev.atk}/${ev.hp}`, "buff", 1, { rise: 50 });
+            }, t(320));
+          }
+          break;
+        case "channel":
+          this.vfx.ring(c.x, c.y, { color: "#7dffd2", maxR: 46, thickness: 2 });
+          this.vfx.rise(c.x, c.y + 30, 60, { palette: ELEMENT_PALETTE.Spell, count: 18 });
+          this.pop(anchor, `+${ev.atk}/${ev.hp}`, "buff", 1, { rise: 50 });
+          break;
         default:
           break;
       }
@@ -1281,6 +1317,7 @@ export class ArenaView {
       const z = state?.[ev.side]?.zones[ev.lane];
       return z?.card || null;
     }
+    if (ev.keyword === "legacy") return ev.sourceCard || null;
     return state?.[side]?.zones[ev.lane]?.card || null;
   }
 

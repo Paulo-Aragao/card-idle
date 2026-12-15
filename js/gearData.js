@@ -37,7 +37,7 @@ export function gearAffinity(equipId, monCard) {
   return (a.type && a.type === monCard.monsterType) || (a.element && a.element === monCard.element) || false;
 }
 
-/** Bônus de um equipamento num monstro (sem Mestre de Armas). */
+/** Bônus de um equipamento num monstro. */
 export function gearBonus(equipCard, monCard) {
   const p = equipCard?.spellProfile;
   if (!p || !isGearId(equipCard.id)) return { atk: 0, hp: 0, affinity: false };
@@ -46,9 +46,8 @@ export function gearBonus(equipCard, monCard) {
   return { atk: Math.round(p.atkBonus * m), hp: Math.round(p.hpBonus * m), affinity };
 }
 
-/** Soma dos equipamentos de um monstro (lista de ids), já com ×2 do Mestre de Armas. */
+/** Soma dos equipamentos de um monstro (lista de ids). */
 export function gearTotal(equipIds, monCard, byId) {
-  const master = (monCard?.effects || []).some((e) => e.type === "equip_master") ? 2 : 1;
   let atk = 0;
   let hp = 0;
   for (const id of equipIds || []) {
@@ -56,7 +55,7 @@ export function gearTotal(equipIds, monCard, byId) {
     atk += b.atk;
     hp += b.hp;
   }
-  return { atk: atk * master, hp: hp * master };
+  return { atk, hp };
 }
 
 /** Texto de afinidade para a UI. */
@@ -68,7 +67,7 @@ export function affinityLabel(equipId, typePt = (t) => t, elPt = (e) => e) {
 
 /**
  * Equipa sozinho: distribui os equipamentos que você tem pelos monstros do deck, gulosamente pelo maior
- * ganho total (bônus × cópias do monstro no deck, contando afinidade, Mestre de Armas e efeitos).
+ * ganho total (bônus × cópias do monstro no deck, contando afinidade e efeitos).
  * @param {string[]} deckIds deck de 30
  * @param {Record<string, number>} owned equipamentos disponíveis { id: cópias }
  * @param {Map} byId banco
@@ -91,9 +90,8 @@ export function autoGear(deckIds, owned, byId, slotsOf = () => 1) {
     for (const c of mons) {
       if (free[c.id] <= 0) continue;
       const b = gearBonus(eq, c);
-      const master = c.effects?.some((e) => e.type === "equip_master") ? 2 : 1;
       // monstros com keyword aproveitam mais (vivem mais = mais procs)
-      const v = (b.atk + b.hp) * master * count[c.id] * (1 + 0.15 * (c.effects?.length || 0));
+      const v = (b.atk + b.hp) * count[c.id] * (1 + 0.15 * (c.effects?.length || 0));
       if (v > bestV) {
         bestV = v;
         best = c;
