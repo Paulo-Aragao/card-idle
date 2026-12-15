@@ -651,7 +651,7 @@ export class ArenaView {
   onSummon(ev, state) {
     const pile = this.piles[ev.side].deck;
     if (ev.source === "deck") {
-      this.flyCard(pile, this.zones[ev.side][ev.lane], { back: true, duration: 160 });
+      this.flyCard(pile, this.zones[ev.side][ev.lane], { back: true, duration: 190, reveal: { img: ev.card.image, rarity: ev.card.rarity } });
       sound.playDraw();
     }
     // a unidade é criada no sync (logo após a batida); aqui só preparamos som/raridade
@@ -696,7 +696,7 @@ export class ArenaView {
     }
   }
 
-  flyCard(fromEl, toEl, { back = false, img = null, duration = 200, onDone = null } = {}) {
+  flyCard(fromEl, toEl, { back = false, img = null, duration = 200, onDone = null, reveal = null } = {}) {
     const g = gsap();
     if (!g || !fromEl || !toEl || juice.reduced) {
       onDone?.();
@@ -710,6 +710,22 @@ export class ArenaView {
     this.fxLayer.appendChild(el);
     const w = el.offsetWidth;
     const h = el.offsetHeight;
+    if (reveal?.img) {
+      // carta comprada: sai de costas, desvira no meio do voo com brilho da raridade e pousa de frente
+      el.classList.add(`rv-${reveal.rarity || "common"}`);
+      const dur = t(duration) / 1000;
+      const tl = g.timeline({ onComplete: () => { el.remove(); onDone?.(); } });
+      tl.fromTo(el, { x: Math.round(a.x - w / 2), y: Math.round(a.y - h / 2), rotation: -8, opacity: 0.9, scale: 1 },
+        { x: Math.round((a.x + b.x) / 2 - w / 2), y: Math.round((a.y + b.y) / 2 - h / 2) - 8, rotation: 0, scaleX: 0, scaleY: 1.18, duration: dur * 0.5, ease: "power2.in" });
+      tl.add(() => {
+        el.classList.remove("back");
+        el.classList.add("revealed");
+        el.innerHTML = `<img class="card-sprite" src="${reveal.img}" alt="" />`;
+      });
+      tl.to(el, { scaleX: 1.12, scaleY: 1.12, duration: dur * 0.2, ease: "power2.out" });
+      tl.to(el, { x: Math.round(b.x - w / 2), y: Math.round(b.y - h / 2), scaleX: 1, scaleY: 1, duration: dur * 0.5, ease: "power2.inOut" });
+      return;
+    }
     g.fromTo(
       el,
       { x: Math.round(a.x - w / 2), y: Math.round(a.y - h / 2), rotation: -8, opacity: 0.9 },

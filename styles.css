@@ -698,6 +698,9 @@ textarea { width: 100%; font-family: var(--font-text); font-size: 13.5px; resize
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
 }
 .flying-card .card-sprite { width: var(--pp-w2); height: var(--pp-h2); }
+.flying-card.revealed { box-shadow: 0 0 10px 3px var(--rv, #f5d376), 0 0 22px 6px color-mix(in srgb, var(--rv, #f5d376) 55%, transparent), 0 6px 16px rgba(0, 0, 0, 0.7); }
+.flying-card.rv-common { --rv: #c8c8d0; } .flying-card.rv-rare { --rv: #2f8cff; } .flying-card.rv-super { --rv: #ffb23a; }
+.flying-card.rv-legend { --rv: #c46af5; } .flying-card.rv-secret { --rv: #ff5ab4; }
 .flying-card.back { width: calc(var(--pp-w2) + 4px); height: calc(var(--pp-h2) + 4px); background: repeating-linear-gradient(135deg, #4b2a7a 0 4px, #3a1f61 4px 8px); border: 2px solid var(--gold-lo); }
 
 .cutin {
