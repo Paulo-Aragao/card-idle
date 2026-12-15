@@ -21,7 +21,7 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
 // Enfraquecer ao golpear: o oposto perde ATK para sempre; ao morrer: idem
 {
   const { e, ev, put } = mk();
-  const a = put("player", 0, ID.weakenStrike); const d = put("enemy", 0, "034"); // Saggi 600/1500 sobrevive
+  const a = put("player", 0, ID.weakenStrike); const d = put("enemy", 0, "369"); // Wall Shadow 1600/3000 sobrevive
   const before = e.getStats(d).atk;
   e.executeStrike("player", 0);
   const cut = Math.round(before * 0.1);
