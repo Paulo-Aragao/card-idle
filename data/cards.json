@@ -1,8 +1,8 @@
 {
   "metadata": {
     "game": "Yu-Gi-Oh! The Sacred Cards",
-    "total_entries": 937,
-    "total_game_cards": 900,
+    "total_entries": 934,
+    "total_game_cards": 897,
     "sliced_images_count": 900,
     "missing_image_ranges": [],
     "matched_ygoprodeck_count": 876,
@@ -14418,44 +14418,6 @@
         "image_url": "https://images.ygoprodeck.com/images/cards/97590747.jpg",
         "image_url_small": "https://images.ygoprodeck.com/images/cards_small/97590747.jpg",
         "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/97590747.jpg"
-      }
-    },
-    {
-      "tsc_number": 380,
-      "tsc_id": "380",
-      "tsc_name": "Blue-Eyes Ultimate Dragon",
-      "tsc_password": "23995346",
-      "pixelart_image": "cards/380.png",
-      "has_pixelart": true,
-      "is_game_only": false,
-      "match_method": "password",
-      "sacred_cards": {
-        "deck_cost": 255,
-        "card_type": "Monster",
-        "monster_type": "Ritual",
-        "type": "Dragon",
-        "alignment": "Divine",
-        "level": 12,
-        "atk": 4500,
-        "def": 3800
-      },
-      "ygoprodeck": {
-        "id": 23995346,
-        "name": "Blue-Eyes Ultimate Dragon",
-        "type": "Fusion Monster",
-        "humanReadableCardType": "Fusion Monster",
-        "frameType": "fusion",
-        "desc": "\"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\"",
-        "atk": 4500,
-        "def": 3800,
-        "level": 12,
-        "race": "Dragon",
-        "attribute": "LIGHT",
-        "archetype": "Blue-Eyes",
-        "ygoprodeck_url": "https://ygoprodeck.com/card/blue-eyes-ultimate-dragon-2067",
-        "image_url": "https://images.ygoprodeck.com/images/cards/23995346.jpg",
-        "image_url_small": "https://images.ygoprodeck.com/images/cards_small/23995346.jpg",
-        "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/23995346.jpg"
       }
     },
     {
@@ -32498,44 +32460,6 @@
       }
     },
     {
-      "tsc_number": 866,
-      "tsc_id": "866",
-      "tsc_name": "Blue-Eyes Ultimate Dragon",
-      "tsc_password": null,
-      "pixelart_image": "cards/866.png",
-      "has_pixelart": true,
-      "is_game_only": false,
-      "match_method": "name_passwordless",
-      "sacred_cards": {
-        "deck_cost": 255,
-        "card_type": "Monster",
-        "monster_type": "Ritual",
-        "type": "Dragon",
-        "alignment": "Divine",
-        "level": 12,
-        "atk": 4500,
-        "def": 3800
-      },
-      "ygoprodeck": {
-        "id": 23995346,
-        "name": "Blue-Eyes Ultimate Dragon",
-        "type": "Fusion Monster",
-        "humanReadableCardType": "Fusion Monster",
-        "frameType": "fusion",
-        "desc": "\"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\"",
-        "atk": 4500,
-        "def": 3800,
-        "level": 12,
-        "race": "Dragon",
-        "attribute": "LIGHT",
-        "archetype": "Blue-Eyes",
-        "ygoprodeck_url": "https://ygoprodeck.com/card/blue-eyes-ultimate-dragon-2067",
-        "image_url": "https://images.ygoprodeck.com/images/cards/23995346.jpg",
-        "image_url_small": "https://images.ygoprodeck.com/images/cards_small/23995346.jpg",
-        "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/23995346.jpg"
-      }
-    },
-    {
       "tsc_number": 867,
       "tsc_id": "867",
       "tsc_name": "Executor - Makyura",
@@ -33369,44 +33293,6 @@
         "image_url": "https://images.ygoprodeck.com/images/cards/92377303.jpg",
         "image_url_small": "https://images.ygoprodeck.com/images/cards_small/92377303.jpg",
         "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/92377303.jpg"
-      }
-    },
-    {
-      "tsc_number": 889,
-      "tsc_id": "889",
-      "tsc_name": "F.G.D.",
-      "tsc_password": "99267150",
-      "pixelart_image": "cards/889.png",
-      "has_pixelart": true,
-      "is_game_only": false,
-      "match_method": "password",
-      "sacred_cards": {
-        "deck_cost": 169,
-        "card_type": "Monster",
-        "monster_type": "Normal",
-        "type": "Dragon",
-        "alignment": "Divine",
-        "level": 12,
-        "atk": 5000,
-        "def": 5000
-      },
-      "ygoprodeck": {
-        "id": 99267150,
-        "name": "Five-Headed Dragon",
-        "type": "Fusion Monster",
-        "humanReadableCardType": "Fusion Effect Monster",
-        "frameType": "fusion",
-        "desc": "5 Dragon monsters\r\nMust be Fusion Summoned. Cannot be destroyed by battle with a DARK, EARTH, WATER, FIRE, or WIND monster.",
-        "atk": 5000,
-        "def": 5000,
-        "level": 12,
-        "race": "Dragon",
-        "attribute": "DARK",
-        "archetype": null,
-        "ygoprodeck_url": "https://ygoprodeck.com/card/five-headed-dragon-8242",
-        "image_url": "https://images.ygoprodeck.com/images/cards/99267150.jpg",
-        "image_url_small": "https://images.ygoprodeck.com/images/cards_small/99267150.jpg",
-        "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/99267150.jpg"
       }
     },
     {

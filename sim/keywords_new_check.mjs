@@ -106,7 +106,7 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
 // Magias novas (data/spells.json): burn em %, cura em %, time (keywords só no turno), Selo Anti-Magia
 {
   const { e, put } = mk();
-  const f = put("enemy", 0, "832"); const f0 = e.getStats(f);
+  const f = put("enemy", 0, "069"); const f0 = e.getStats(f);
   e.castSpell("player", 0, card("972")); // Chama Purificadora: -40% do HP máx.
   ok(f.damageTaken === Math.round((f0.maxHp * 40) / 100), `burn_pct 40%: dano ${f.damageTaken} de ${f0.maxHp}`);
 }
@@ -130,7 +130,7 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const { e, put } = mk();
   const own = put("enemy", 0, "030");
   e.castSpell("enemy", 1, card("980")); // Selo Anti-Magia (inimigo): anula as 2 próximas Magias do jogador
-  const t = put("enemy", 2, "832"); const t0 = e.getStats(t).hp;
+  const t = put("enemy", 2, "069"); const t0 = e.getStats(t).hp;
   e.castSpell("player", 0, card("337")); e.castSpell("player", 0, card("337"));
   ok(e.getStats(t).hp === t0, "ward anula as 2 próximas Magias");
   e.castSpell("player", 0, card("337"));
@@ -197,12 +197,21 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   e.startMatch("yugi-muto:1", buildStarterDeck(db.list), null, [], {});
   e.state.player.zones = [null, null, null];
   e.state.player.deck = ["781", "030"]; // Controle Mental primeiro
-  const foe = e.createMonster("enemy", card("832")); foe.sideKey = "enemy";
+  const foe = e.createMonster("enemy", card("069")); foe.sideKey = "enemy";
   e.state.enemy.zones = [foe, null, null];
   ev.length = 0;
   e.stepDraw();
   ok(!ev.some((x) => x.type === "spell_hold"), "Controle Mental não vai para standby");
   ok(e.state.player.zones[0] === foe && foe.sideKey === "player", "Controle Mental rouba o monstro na zona vazia");
+}
+// Deuses Egípcios: 1 cópia por deck e imunes a Controle Mental; cartas removidas não existem mais
+{
+  const { maxCopies } = await import("../js/rulesData.js");
+  for (const g of ["832", "833", "834"]) ok(maxCopies(g) === 1, `Deus ${g}: 1 cópia por deck`);
+  const { e, put } = mk();
+  const god = put("enemy", 0, "832");
+  ok(e.hasEffect(god, "spellproof"), "Obelisco é imune a Magias (Controle Mental)");
+  for (const gone of ["380", "866", "889"]) ok(!db.byId.has(gone), `carta removida do jogo: ${gone}`);
 }
 // Dados: nenhuma keyword antiga sobrando e cartas atribuídas existem
 const KNOWN = new Set(["piercing","deathtouch","sturdy","reflect","fury","lifesteal","recruit","first_strike","rescue","direct_strike","aura","negate_traps","spellproof","grave_power","slayer","weaken","legacy","channel"]);
