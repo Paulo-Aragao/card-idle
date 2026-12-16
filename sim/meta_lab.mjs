@@ -34,7 +34,8 @@ for (const [id, patch] of Object.entries(v.spells || {})) {
   Object.assign(c.spellProfile, patch);
 }
 const lab = new DeckLab(db);
-const r = equipRoster(lab, roster(lab, "end"), "end");
+const tier = a.tier || "end";
+const r = equipRoster(lab, roster(lab, tier), tier);
 const bad = r.map(validateDeck).filter(Boolean);
 if (bad.length) throw new Error(bad.join(", "));
 const res = roundRobin(db, r, games);
@@ -45,6 +46,6 @@ const line = (k) => {
   const vsB = brutes.filter((b) => b !== k).map((b) => res.M[i][idx[b]]);
   return `${k.padEnd(18)} méd ${pct(res.rows.find((x) => x.i === i).avg).padStart(4)} | vs brutes ${vsB.map((x) => pct(x).padStart(4)).join(" ")}`;
 };
-console.log(`== ${name} ${v.label || ""} | brutes: ${brutes.join(", ")}`);
+console.log(`== ${name} [${tier}] ${v.label || ""} | brutes: ${brutes.join(", ")}`);
 for (const row of res.rows) console.log(line(row.deck.key));
 console.log("forçados", res.forced, "/", res.total);

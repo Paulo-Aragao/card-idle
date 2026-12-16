@@ -151,7 +151,7 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   e.startMatch("yugi-muto:1", buildStarterDeck(db.list), "901", [], {});
   const toon = e.createMonster("player", card("381"));
   const dir = e.getEffects(toon).filter((x) => x.type === "direct_strike").map((x) => x.value || 1);
-  ok(Math.max(...dir) === 2, `campo Toon: Ataque Direto 2 (${dir})`);
+  ok(Math.max(...dir) >= 1 && e.getStats(toon).atk >= card("381").atk + 1000, `campo Toon: Ataque Direto (${dir})`);
 }
 // Standby: Magia comprada sem as 3 zonas ocupadas fica na mão e só é usada com as 3 ocupadas
 {
@@ -172,6 +172,20 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   e.stepDraw();
   ok(ev.some((x) => x.type === "spell_cast" && x.side === "player"), "com 3 zonas ocupadas a Magia da mão é usada");
   ok(e.state.player.hand.length === 0, "mão esvazia");
+}
+// Standby liberado quando o deck acaba
+{
+  const e = new BattleEngine(db, { rng: () => 0.5 });
+  const ev = [];
+  e.onEvent = (x) => ev.push(x);
+  e.startMatch("yugi-muto:1", buildStarterDeck(db.list), null, [], {});
+  e.state.player.deck = [];
+  e.state.player.zones = [null, null, null];
+  e.state.player.hand = ["337"];
+  e.state.enemy.deck = ["030"]; e.state.enemy.zones = [null, null, null];
+  ev.length = 0;
+  e.stepDraw();
+  ok(ev.some((x) => x.type === "spell_cast" && x.side === "player"), "sem deck, a Magia da mão é liberada");
 }
 // Dados: nenhuma keyword antiga sobrando e cartas atribuídas existem
 const KNOWN = new Set(["piercing","deathtouch","sturdy","reflect","fury","lifesteal","recruit","first_strike","rescue","direct_strike","aura","negate_traps","spellproof","grave_power","slayer","weaken","legacy","channel"]);

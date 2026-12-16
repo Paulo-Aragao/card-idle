@@ -24,7 +24,7 @@ Object.assign(VARIANTS, {
   T6: { grants: G2, label: "campo Toon: direct 1 + sturdy", toonField: [{ type: "direct_strike", value: 1 }, { type: "sturdy" }] },
 });
 Object.assign(VARIANTS, {
-  T7: { grants: G2, label: "campo Toon: direct 2 + 600/600", toonField: [{ type: "direct_strike", value: 2 }], toonStats: { atk: 600, hp: 600 } },
+  T7: { grants: G2, label: "x", toonField: [{ type: "direct_strike", value: 2 }], toonStats: { atk: 600, hp: 600 } },
   T8: { grants: G2, label: "campo Toon: direct 2 + 1000/1000", toonField: [{ type: "direct_strike", value: 2 }], toonStats: { atk: 1000, hp: 1000 } },
 });
 VARIANTS.FIN = { label: "pacote: equip 2+2, campo Toon direct 2 + 600, channel 60%", grants: G2, toonField: [{ type: "direct_strike", value: 2 }], toonStats: { atk: 600, hp: 600 }, effects: chp(60) };
@@ -52,3 +52,20 @@ Object.assign(VARIANTS, {
   C20: { label: "channel 20%", effects: chp(20) },
 });
 VARIANTS.C15 = { label: "channel 15%", effects: chp(15) };
+const WDT = ["003", "028", "076", "133", "144", "154", "155", "158", "070", "054", "163", "095"];
+const WFS = ["061", "065", "064", "077", "110", "004", "047", "062", "027", "046", "128", "049"];
+const nullFx = (ids) => Object.fromEntries(ids.map((i) => [i, null]));
+Object.assign(VARIANTS, {
+  W0: { label: "sem DT/FS em monstros fracos", effects: nullFx([...WDT, ...WFS]) },
+  W6: { label: "6 DT + 6 FS fracos", effects: nullFx([...WDT.slice(6), ...WFS.slice(6)]) },
+});
+Object.assign(VARIANTS, {
+  Z0: { label: "sem grants de equipamento", grants: {} },
+  TS: { label: "Toon 300/300 + direct 2", toonField: [{ type: "direct_strike", value: 2 }], toonStats: { atk: 300, hp: 300 } },
+  Z1: { label: "só 301 (FS) sem DT gear", grants: { 301: [{ type: "first_strike" }] } },
+});
+Object.assign(VARIANTS, {
+  T10: { label: "Toon direct 1 + 600/600", toonField: [{ type: "direct_strike", value: 1 }], toonStats: { atk: 600, hp: 600 } },
+  T11: { label: "Toon direct 1 + 1000/1000", toonField: [{ type: "direct_strike", value: 1 }], toonStats: { atk: 1000, hp: 1000 } },
+});
+VARIANTS.T12 = { label: "Toon direct 1 + 1500/1500", toonField: [{ type: "direct_strike", value: 1 }], toonStats: { atk: 1500, hp: 1500 } };

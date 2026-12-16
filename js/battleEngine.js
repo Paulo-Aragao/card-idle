@@ -1088,8 +1088,8 @@ export class BattleEngine {
     for (const sideKey of order) {
       const side = s[sideKey];
       const extraInf = sideKey === "enemy" ? s.infiniteBonus : 0;
-      // 🃏 Standby: com as 3 zonas ocupadas, usa uma Magia da mão por batida
-      if (RULES.spellStandby && side.hand.length && side.zones.every(Boolean)) {
+      // 🃏 Standby: com as 3 zonas ocupadas (ou sem deck para comprar), usa uma Magia da mão por batida
+      if (RULES.spellStandby && side.hand.length && (side.zones.every(Boolean) || side.deck.length === 0)) {
         const hid = side.hand.shift();
         const hcard = this.cardDb.byId.get(hid);
         if (hcard) {

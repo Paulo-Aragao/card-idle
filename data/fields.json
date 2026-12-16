@@ -18,7 +18,7 @@
   "333": {"id":"333","kind":"classic","boost":["Warrior","Beast-Warrior"],"elements":[],"atk":200,"hp":200,"element":"Earth","color":"#9fbf4a"},
   "334": {"id":"334","kind":"classic","boost":["Fish","Sea Serpent","Thunder","Aqua"],"elements":[],"atk":200,"hp":200,"element":"Water","color":"#3f9fe0"},
   "335": {"id":"335","kind":"classic","boost":["Fiend","Spellcaster"],"weaken":["Fairy"],"elements":[],"atk":200,"hp":200,"element":"Dark","color":"#6a3a9a"},
-  "901": {"id":"901","kind":"classic","boost":[],"elements":[],"ids":["381","727","728","729","767","872"],"label":"Toons","atk":600,"hp":600,"element":"Light","color":"#ff7ab8","keywords":[{"type":"direct_strike","value":2}]},
+  "901": {"id":"901","kind":"classic","boost":[],"elements":[],"ids":["381","727","728","729","767","872"],"label":"Toons","atk":1000,"hp":1000,"element":"Light","color":"#ff7ab8","keywords":[{"type":"direct_strike","value":1}]},
   "935": {"id":"935","kind":"type","name":"Vale dos Dragões","boost":["Dragon"],"elements":[],"atk":300,"hp":300,"color":"#c0503a","scene":"peaks","element":null},
   "936": {"id":"936","kind":"type","name":"Cidadela Arcana","boost":["Spellcaster"],"elements":[],"atk":300,"hp":300,"color":"#7a5cd0","scene":"tower","element":null},
   "937": {"id":"937","kind":"type","name":"Coliseu","boost":["Warrior"],"elements":[],"atk":300,"hp":300,"color":"#c9a04a","scene":"arena","element":null},

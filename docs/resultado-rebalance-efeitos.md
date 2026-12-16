@@ -7,7 +7,7 @@ Ferramentas: `sim/meta_lab.mjs` (aplica variantes em memória), `sim/meta_varian
 - **Primeiro Golpe + Toque Mortífero não existem juntos em carta nenhuma.** O combo vem de **Equipamento**: `#301 Legendary Sword` dá Primeiro Golpe, `#302 Sword of Dark Destruction` dá Toque Mortífero (`data/gear.json` → `grants`). Os 10 monstros com Toque Mortífero natural e os 8 com Primeiro Golpe natural ficam como estavam.
 - **Magias de poder voltaram ao original** (Raigeki, Dark Hole, Controle Mental, Crush Card: nenhuma mudança).
 - **Cartas novas (#972–#980, `data/spells.json`, arte gerada por `tools/gen_spell_art.py`, drops em `duelists.json`):** Chama Purificadora (-40% do HP máx. do mais forte), Tempestade Ígnea (-900 em todos), Inferno Final (-1800), Elixir do Milênio (cura 1500), Bênção da Vida (cura 50% do HP máx.), **Lâmina Vorpal** (time inteiro com Toque Mortífero no turno), **Vento Cortante** (time com Primeiro Golpe), Escudo Sagrado (time com Sobrevida) e **Selo Anti-Magia** (Armadilha: anula as próximas 2 Magias/Armadilhas inimigas).
-- **Mundo Toon (#901):** Ataque Direto 2 para os Toons + 600/600 (era 300/300). Os Toons em si voltam a ter só Ataque Direto 1.
+- **Mundo Toon (#901):** ver "Rodada 4" abaixo (valores finais calibrados).
 
 ## O que mais mudou desde o original (da proposta/rodada 2, mantido)
 Canalizar em % (15% nos 11 carregadores, recalibrado após o standby), Resgate Qualquer (8 Fadas, HP cheio), Ataque Direto N (valor), Caçador de Dragão 800, nerf de Perfurante 2→1 nos grandões, Deuses sem `spellproof`, Sobrevida tirada de #371/#373, efeitos novos distribuídos (Enfraquecer, Legado, Canalizar, Aura) etc. (ver `docs/proposta-rebalance-efeitos.md`).
@@ -15,22 +15,37 @@ Canalizar em % (15% nos 11 carregadores, recalibrado após o standby), Resgate Q
 ## Regra nova do motor: Magia em standby
 Magia/Armadilha comprada com alguma zona vazia **fica na mão** (`side.hand`, evento `spell_hold`); a vaga continua precisando de monstro. Com as 3 zonas ocupadas o motor usa uma Magia da mão por batida (`RULES.spellStandby` em `data/rules.json`). Efeito colateral medido: as Magias deixam de ser desperdiçadas no começo e disparam em rajada com o campo cheio, então **Canalizar explodiu** (60% → Spell lightning 87%) e foi recalibrado para **15%** (20% = 64%, 30% = 80%, 15% = 43%).
 
-## Matriz: original → agora (win% médio, 200 duelos por confronto)
-| Deck | Original | Antes do standby | Agora (standby + Canalizar 15%) |
-|---|---|---|---|
-| Força bruta 24 + 6 Magias | 89% | 79% | 67% |
-| Tribal Dragão + 6 Magias | 89% | 74% | 61% |
-| Tribal Dragão | 72% | 44% | 55% |
-| Força bruta 30 monstros | 71% | 47% | 59% |
-| Mill | 70% | 47% | 56% |
-| Caçador de Dragão | 49% | 43% | 44% |
-| Duelista (Primeiro Golpe natural + Toque Mortífero de equip.) | 39% | 20% | 17% |
-| Controle (Toque Mortífero natural + Primeiro Golpe de equip.) | 29% | 68% | 72% |
-| Ataque Direto (Toons + Mundo Toon) | 18% | 45% | 47% |
-| Spell lightning | 17% | 57% | 46% |
-| Reanimar | 6% | 26% | 28% |
+## Rodada 4 (esta): standby liberado sem deck, Toque Mortífero/Primeiro Golpe em monstros fracos, calibração por fase
+- **Standby liberado quando o deck acaba:** sem cartas para comprar, as Magias da mão entram mesmo com zona vazia.
+- **24 monstros fracos (comuns, ATK 700–1300) ganharam keyword, nunca as duas na mesma carta:** Toque Mortífero em #003 #028 #054 #070 #076 #095 #133 #144 #154 #155 #158 #163; Primeiro Golpe em #004 #027 #046 #047 #049 #061 #062 #064 #065 #077 #110 #128.
+- **Equipamentos que dão keyword:** só dois (#301 Primeiro Golpe, #302 Toque Mortífero); os outros quatro foram retirados porque 3 cópias de cada deixavam o Controle em 75–80%.
+- **Mundo Toon:** +1000/+1000 e Ataque Direto 1 (antes de calibrar: Ataque Direto 2 + 600 → 82% no Mid).
+- **Canalizar 15%** (o standby faz as Magias dispararem em rajada; a 60% o Spell lightning ia a 87%).
+- **Lab por fase:** `node sim/meta_lab.mjs --v=base --tier=early|mid|late|end`; os decks de keyword usam o pool da fase (antes o fallback do `DeckLab` pegava as cartas mais fortes de qualquer raridade e inflava os decks de early/mid). `NGEAR` (env) = quantos monstros distintos (3 cópias cada) recebem o equipamento do combo; 1 é o realista.
 
-Faixa: 6–89% → 17–72%. O brute + Magias caiu 22 pontos em relação ao original: o standby tira o poder de abrir o duelo com Raigeki/Dark Hole antes de haver alvo e de ter o time em campo.
+## Matriz por fase da coleção: ORIGINAL (48c0aac) → AGORA (win% médio, 100 duelos por confronto)
+
+Mesmo roster nos dois lados (decks de keyword montados pelo pool da fase; combo de equipamento em 3 cópias de 1 monstro). Early = só N+R · Mid = até SR · Late = até UR · End = tudo.
+
+| Deck | Early | Mid | Late | End |
+|---|---|---|---|---|
+| Força bruta 30 monstros | 76% → **77%** | 77% → **40%** | 89% → **63%** | 72% → **53%** |
+| Força bruta 24 + 6 Magias | 74% → **56%** | 69% → **34%** | 90% → **43%** | 89% → **63%** |
+| Tribal Dragão | 94% → **94%** | 97% → **72%** | 76% → **47%** | 73% → **50%** |
+| Tribal Dragão + 6 Magias | 96% → **78%** | 93% → **64%** | 84% → **34%** | 91% → **61%** |
+| Mill | 18% → **39%** | 36% → **45%** | 30% → **38%** | 72% → **57%** |
+| Caçador de Dragão | 60% → **68%** | 62% → **45%** | 58% → **44%** | 51% → **38%** |
+| Duelista (Primeiro Golpe natural + Toque Mortífero de equip.) | 34% → **25%** | 48% → **74%** | 40% → **63%** | 37% → **43%** |
+| Controle (Toque Mortífero natural + Primeiro Golpe de equip.) | 1% → **4%** | 0% → **69%** | 10% → **66%** | 10% → **63%** |
+| Ataque Direto (Toons + Mundo Toon) | 25% → **16%** | 21% → **58%** | 25% → **49%** | 22% → **35%** |
+| Spell lightning | 47% → **40%** | 18% → **25%** | 32% → **65%** | 22% → **49%** |
+| Reanimar | 26% → **54%** | 29% → **24%** | 16% → **38%** | 10% → **38%** |
+| *Faixa (pior – melhor)* | 1–96% → **4–94%** | 0–97% → **24–74%** | 10–90% → **34–66%** | 10–91% → **35–63%** |
+
+### Leitura
+- **Original:** quase tudo dependia de Dragão e força bruta; Controle e Ataque Direto não existiam (0–25%). Faixa de win% 0–97%.
+- **Agora:** faixa de 24–74% (Mid), 34–66% (Late), 35–63% (End). Early continua ruim: com só N+R não há monstro fraco que valha o combo (Controle 4%) e o Tribal Dragão domina (94%).
+- **Pontos abertos:** Controle (63–69% do Mid ao End) e Duelista no Mid (74%) ainda passam da meta (~60%): o combo de equipamento + keyword é muito forte contra decks de poder bruto; o próximo passo natural é afinidade (Primeiro Golpe só no tipo Guerreiro, Toque Mortífero só em Trevas). Mid/Late: Dragão sem Magias e bruto 30 ainda lideram o Early.
 
 ## O que os testes ensinaram desta vez
 - Sem nerfar as Magias de poder, **brute + 6 Magias** e **Dragão + 6 Magias** continuam no topo (74–79%): quem usa Raigeki/Controle Mental com monstro de 4000 ATK é o deck a bater. O que caiu foi a força bruta **pura** (71% → 47%).
