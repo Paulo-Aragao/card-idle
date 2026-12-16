@@ -163,5 +163,15 @@
   "027": [{"type":"first_strike"}],
   "046": [{"type":"first_strike"}],
   "128": [{"type":"first_strike"}],
-  "049": [{"type":"first_strike"}]
+  "049": [{"type":"first_strike"}],
+  "043": [{"type":"deathtouch"}],
+  "093": [{"type":"deathtouch"}],
+  "151": [{"type":"deathtouch"}],
+  "138": [{"type":"deathtouch"}],
+  "078": [{"type":"deathtouch"}],
+  "006": [{"type":"first_strike"}],
+  "025": [{"type":"first_strike"}],
+  "119": [{"type":"first_strike"}],
+  "136": [{"type":"first_strike"}],
+  "149": [{"type":"first_strike"}]
 }

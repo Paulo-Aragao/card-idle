@@ -57,3 +57,28 @@ Mesmo roster nos dois lados (decks de keyword montados pelo pool da fase; combo 
 ## Em aberto
 - Brute + Magias e Dragão + Magias (74–79%): sem nerfar as Magias, só um teto de stat/orçamento de deck ou mais contrajogo (ex.: equipamento que dá `spellproof`) resolve.
 - Controle (68%) está alto e o Duelista (20%) baixo: dá para ajustar quais monstros e quantos equipamentos de keyword existem.
+
+## Rodada 5: afinidade no equipamento que concede keyword
+`gearEffects(equipIds, monCard)` (`js/gearData.js`): a keyword do equipamento só vale em monstro com **afinidade** (Tipo/Atributo do equipamento): #301 Legendary Sword = Guerreiro, #302 Sword of Dark Destruction = Trevas. Para o combo existir, 5 Guerreiros fracos ganharam Toque Mortífero (#043 #078 #093 #138 #151) e 5 Demônios de Trevas ganharam Primeiro Golpe (#006 #025 #119 #136 #149). O resumo da carta no Inspetor diz "com afinidade".
+
+### Original → sem afinidade → COM afinidade (win% médio, 100 duelos por confronto)
+
+| Deck | Early | Mid | Late | End |
+|---|---|---|---|---|
+| Força bruta 30 monstros | 76 → 77 → **69** | 77 → 40 → **44** | 89 → 63 → **72** | 72 → 53 → **59** |
+| Força bruta 24 + 6 Magias | 74 → 56 → **75** | 69 → 34 → **37** | 90 → 43 → **51** | 89 → 63 → **68** |
+| Tribal Dragão | 94 → 94 → **47** | 97 → 72 → **85** | 76 → 47 → **60** | 73 → 50 → **57** |
+| Tribal Dragão + 6 Magias | 96 → 78 → **51** | 93 → 64 → **72** | 84 → 34 → **43** | 91 → 61 → **65** |
+| Mill | 18 → 39 → **22** | 36 → 45 → **45** | 30 → 38 → **38** | 72 → 57 → **59** |
+| Caçador de Dragão | 60 → 68 → **68** | 62 → 45 → **46** | 58 → 44 → **49** | 51 → 38 → **46** |
+| Duelista (Primeiro Golpe natural + Toque Mortífero de equip.) | 34 → 25 → **74** | 48 → 74 → **51** | 40 → 63 → **23** | 37 → 43 → **13** |
+| Controle (Toque Mortífero natural + Primeiro Golpe de equip.) | 1 → 4 → **61** | 0 → 69 → **66** | 10 → 66 → **64** | 10 → 63 → **63** |
+| Ataque Direto (Toons + Mundo Toon) | 25 → 16 → **23** | 21 → 58 → **57** | 25 → 49 → **47** | 22 → 35 → **32** |
+| Spell lightning | 47 → 40 → **24** | 18 → 25 → **27** | 32 → 65 → **66** | 22 → 49 → **49** |
+| Reanimar | 26 → 54 → **36** | 29 → 24 → **21** | 16 → 38 → **38** | 10 → 38 → **38** |
+| *Faixa* | 1–96 → 4–94 → **22–75** | 0–97 → 24–74 → **21–85** | 10–90 → 34–66 → **23–72** | 10–91 → 35–63 → **13–68** |
+
+### Leitura da afinidade
+- **Não derrubou o Controle:** 63% no End com e sem afinidade. O que o mantém é o combo em 3 corpos (1 monstro × 3 cópias com a espada) somado ao pool de Toque Mortífero natural, não a liberdade de pôr o equipamento em qualquer monstro. Com só os 3 Guerreiros de Toque Mortífero originais (antes dos 5 novos) o Controle caía para 9–14% do Mid ao End; com 8 fica em 61–66%: a curva é íngreme.
+- **O Duelista (Primeiro Golpe + equip. Toque Mortífero) piorou** (13–23% no Late/End): o pool de Primeiro Golpe de Trevas é pequeno e o filler de Primeiro Golpe é fraco. Se quiser que ele exista, falta um corpo de Trevas com Primeiro Golpe de peso (hoje só o #415).
+- Alavancas restantes para baixar o Controle: reduzir os Guerreiros com Toque Mortífero (cada um conta), subir a raridade/queda da Legendary Sword, ou limitar o Toque Mortífero natural a menos cartas.

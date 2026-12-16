@@ -478,7 +478,7 @@ export async function loadCardDatabase() {
       const grants = (GEAR_GRANTS[card.id] || []).map((g) => KEYWORD_META[g.type]?.name || g.type);
       if (grants.length) {
         spellProfile.grants = GEAR_GRANTS[card.id];
-        spellProfile.summary += ` Concede ${grants.join(" + ")} ao monstro.`;
+        spellProfile.summary += ` Concede ${grants.join(" + ")} ao monstro com afinidade.`;
       }
     }
     card.rarity = computeRarity(card);

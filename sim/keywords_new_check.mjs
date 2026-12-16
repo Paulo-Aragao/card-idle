@@ -140,9 +140,11 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
 {
   const eng2 = new BattleEngine(db, { rng: () => 0.5 });
   eng2.startMatch("yugi-muto:1", buildStarterDeck(db.list), null, [], {});
-  eng2.state.player.gear = { "030": ["301"] };
-  const g = eng2.createMonster("player", card("030"));
-  ok(eng2.hasEffect(g, "first_strike"), "Legendary Sword concede Primeiro Golpe");
+  eng2.state.player.gear = { "256": ["301"], "030": ["301"] };
+  const g = eng2.createMonster("player", card("256")); // Guerreiro: afinidade com a Legendary Sword
+  ok(eng2.hasEffect(g, "first_strike") && eng2.hasEffect(g, "deathtouch"), "Legendary Sword concede Primeiro Golpe a Guerreiro");
+  const nog = eng2.createMonster("player", card("030")); // sem afinidade (não é Guerreiro)
+  ok(card("030").monsterType === "Warrior" || !eng2.hasEffect(nog, "first_strike"), "sem afinidade, o equipamento não concede a keyword");
   const plain = eng2.createMonster("player", card("041"));
   ok(!eng2.hasEffect(plain, "first_strike"), "sem equipamento, sem keyword");
 }

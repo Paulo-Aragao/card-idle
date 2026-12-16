@@ -8,6 +8,7 @@ import { loadDb } from "./lib/load.mjs";
 import { DeckLab, validateDeck, S } from "./lib/decks.mjs";
 import { duelPair } from "./lib/duel.mjs";
 import { equipRoster, roundRobin } from "./tournament.mjs";
+import { gearAffinity } from "../js/gearData.js";
 import { pct, table, save, args, timer } from "./lib/util.mjs";
 
 const ids = (s) => s.split(/\s+/).filter(Boolean);
@@ -44,14 +45,14 @@ export function roster(lab, tier = "end") {
     take(["789", "788", "790", "896"], 4), { field: "901" }));
   // Controle: Toque Mortífero natural + Primeiro Golpe VINDO DE EQUIPAMENTO (301) + Magias de time. Tier-aware: pega os DT do pool.
   const topKw = (kw, n) => lab.byPower(lab.pool(tier, (c) => hasEff(c, kw)), 0).slice(0, n).map((c) => c.id);
-  const dt = topKw("deathtouch", NGEAR);
+  const dt = lab.byPower(lab.pool(tier, (c) => hasEff(c, "deathtouch") && gearAffinity("301", c)), 0).slice(0, NGEAR).map((c) => c.id); // 301 só vale em Guerreiro
   const assassin = mk("control", "Controle (Toque Mortífero + equip. Primeiro Golpe)", "Rebalance",
     lab.byPower(lab.pool(tier, (c) => hasEff(c, "deathtouch", "reflect", "weaken")), 0),
     take([S.raigeki, S.brainControl, S.changeOfHeart, "978", "977", "980"], 6), { field: null });
   assassin.aiGear = Object.fromEntries(dt.map((id, k) => [id, ["301"].filter((g) => lab.card(g) && lab.allowed(lab.card(g), tier))]));
   add(assassin);
   // Duelista: Primeiro Golpe natural + Toque Mortífero VINDO DE EQUIPAMENTO (302/310/321)
-  const fs = topKw("first_strike", NGEAR);
+  const fs = lab.byPower(lab.pool(tier, (c) => hasEff(c, "first_strike") && gearAffinity("302", c)), 0).slice(0, NGEAR).map((c) => c.id); // 302 só vale em Trevas
   const assassinB = mk("assassin_b", "Duelista (Primeiro Golpe + equip. Toque Mortífero)", "Rebalance",
     lab.byPower(lab.pool(tier, (c) => hasEff(c, "first_strike")), 0), take([S.raigeki, S.brainControl, S.changeOfHeart, "977", "980"], 5), { field: null });
   assassinB.aiGear = Object.fromEntries(fs.map((id, k) => [id, ["302"].filter((g) => lab.card(g) && lab.allowed(lab.card(g), tier))]));

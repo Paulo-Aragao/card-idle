@@ -27,10 +27,13 @@ export const GEAR_DEFS = DATA.gear.defs;
 /** Keywords que o equipamento dá ao monstro que o carrega (`data/gear.json` → `grants`): id → [{ type, ... }] */
 export const GEAR_GRANTS = DATA.gear.grants || {};
 
-/** Efeitos concedidos por uma lista de equipamentos (marcados `gear: true`). */
-export function gearEffects(equipIds) {
+/** Efeitos concedidos por uma lista de equipamentos (marcados `gear: true`). A keyword só vale em monstro com AFINIDADE (Tipo/Atributo do equipamento). */
+export function gearEffects(equipIds, monCard) {
   const out = [];
-  for (const id of equipIds || []) for (const e of GEAR_GRANTS[id] || []) out.push({ ...e, gear: true });
+  for (const id of equipIds || []) {
+    if (!GEAR_GRANTS[id] || (monCard && !gearAffinity(id, monCard))) continue;
+    for (const e of GEAR_GRANTS[id]) out.push({ ...e, gear: true });
+  }
   return out;
 }
 

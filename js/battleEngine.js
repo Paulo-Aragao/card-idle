@@ -243,7 +243,7 @@ export class BattleEngine {
     }
     // Equipamentos de inventário: já entram equipados (bônus plano + keywords que o equipamento concede)
     const gearIds = (gearSrc || []).filter((id) => this.cardDb.byId.get(id)?.isGear);
-    const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card), ...gearEffects(gearIds)];
+    const own = [...(card.effects || []), ...fieldKeywords(side?.fieldEq, card), ...gearEffects(gearIds, card)];
     const g = gearIds.length ? gearTotal(gearIds, card, this.cardDb.byId) : { atk: 0, hp: 0 };
     return {
       uid: ++this.uidSeq,
