@@ -1139,7 +1139,7 @@ export class BattleEngine {
           return 340;
         }
 
-        if (RULES.spellStandby && !side.zones.every(Boolean)) {
+        if (RULES.spellStandby && !side.zones.every(Boolean) && !(RULES.spellStandbyExempt || []).includes(card.spellProfile?.kind)) {
           // zonas vazias: a Magia fica na mão (standby) e a vaga continua precisando de monstro
           side.hand.push(card.id);
           this.emit({

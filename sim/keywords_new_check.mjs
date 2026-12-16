@@ -189,6 +189,21 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   e.stepDraw();
   ok(ev.some((x) => x.type === "spell_cast" && x.side === "player"), "sem deck, a Magia da mão é liberada");
 }
+// Controle Mental e Reborn são isentos do standby (precisam de zona vazia)
+{
+  const e = new BattleEngine(db, { rng: () => 0.5 });
+  const ev = [];
+  e.onEvent = (x) => ev.push(x);
+  e.startMatch("yugi-muto:1", buildStarterDeck(db.list), null, [], {});
+  e.state.player.zones = [null, null, null];
+  e.state.player.deck = ["781", "030"]; // Controle Mental primeiro
+  const foe = e.createMonster("enemy", card("832")); foe.sideKey = "enemy";
+  e.state.enemy.zones = [foe, null, null];
+  ev.length = 0;
+  e.stepDraw();
+  ok(!ev.some((x) => x.type === "spell_hold"), "Controle Mental não vai para standby");
+  ok(e.state.player.zones[0] === foe && foe.sideKey === "player", "Controle Mental rouba o monstro na zona vazia");
+}
 // Dados: nenhuma keyword antiga sobrando e cartas atribuídas existem
 const KNOWN = new Set(["piercing","deathtouch","sturdy","reflect","fury","lifesteal","recruit","first_strike","rescue","direct_strike","aura","negate_traps","spellproof","grave_power","slayer","weaken","legacy","channel"]);
 for (const c of db.list) for (const ef of c.effects || []) ok(KNOWN.has(ef.type), `${c.id}: keyword desconhecida ${ef.type}`);

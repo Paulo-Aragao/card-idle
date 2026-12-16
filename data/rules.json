@@ -14,6 +14,7 @@
   "limited": true,
   "spellCopies": 1,
   "spellStandby": true,
+  "spellStandbyExempt": ["mind_control", "reborn"],
   "equipMult": 1.6
  },
  "limited": {

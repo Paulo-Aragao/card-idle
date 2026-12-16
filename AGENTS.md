@@ -127,7 +127,7 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 - **Estrelas, Fragmentos e Forja foram REMOVIDOS (save v11).** Não reintroduza multiplicador de ATK/HP por cópia. A migração (`storage.js`) devolve DP: `LEGACY_STARS.refundPct`% do DP gasto em estrelas + `shardDp` por fragmento (aviso único via `save.legacyRefund`). Propostas descartadas/em estudo estão em `docs/` (furador, slots, relatórios).
 
 ### 3.4 Invariantes de Estabilidade do Combate
-- **Magia em standby (`RULES.spellStandby`, `data/rules.json`):** Magia/Armadilha comprada com alguma zona vazia vai para `side.hand` (evento `spell_hold`, a vaga continua precisando de monstro); com as 3 zonas ocupadas o motor usa uma da mão por batida (`stepDraw`). Mão não usada ao fim do duelo se perde; não conta para `checkMatchOver`.
+- **Magia em standby (`RULES.spellStandby`, `data/rules.json`):** Magia/Armadilha comprada com alguma zona vazia vai para `side.hand` (evento `spell_hold`, a vaga continua precisando de monstro); com as 3 zonas ocupadas o motor usa uma da mão por batida (`stepDraw`). **Isentas** (`spellStandbyExempt`: `mind_control`, `reborn`): precisam de zona vazia, então entram na hora da compra. Mão não usada ao fim do duelo se perde; não conta para `checkMatchOver`.
 - **Zero empates infinitos (anti-stalemate):**
   - Mantenha o flanqueamento quando a zona oposta estiver vazia e o deck rival já tiver `0` cartas.
   - Mantenha `pendingRecruit` verificado em `checkMatchOver()` para não encerrar o duelo antes de um monstro recrutado entrar.
