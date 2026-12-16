@@ -65,10 +65,14 @@ def main():
     db_path = ROOT / "data" / "cards.json"
     db = json.loads(db_path.read_text(encoding="utf8"))
     for sid, spell in SPELLS.items():
+        if not spell.get("art"):  # perfil customizado de carta existente (sem arte própria): não mexe na folha nem no cadastro
+            continue
         write_sheet(draw(spell), int(sid))
         cur = next((c for c in db["cards"] if c["tsc_id"] == sid), None)
         if cur:
+            desc = (cur.get("ygoprodeck") or {}).get("desc") or ""
             cur.update(entry(sid, spell))
+            cur["ygoprodeck"]["desc"] = desc  # mantém o texto editado no editor de cartas
         else:
             db["cards"].append(entry(sid, spell))
     db["cards"].sort(key=lambda c: c["tsc_number"])

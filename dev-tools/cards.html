@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dev Tools · Editor de cartas</title>
+<link rel="stylesheet" href="editor.css" />
+<link rel="stylesheet" href="cards.css" />
+</head>
+<body>
+<header class="top">
+  <h1>🃏 Editor de cartas</h1>
+  <a class="btn" href="./">⚔️ Duelistas</a>
+  <span id="status" class="status">carregando…</span>
+  <span class="grow"></span>
+  <button id="btn-new-monster" class="btn">+ Monstro</button>
+  <button id="btn-new-spell" class="btn">+ Magia</button>
+  <button id="btn-new-trap" class="btn">+ Armadilha</button>
+  <button id="btn-validate" class="btn" title="Roda duelists_check + keywords_check + keywords_new_check">✔ Validar</button>
+</header>
+<main class="layout cards-layout">
+  <aside id="side" class="side"></aside>
+  <section id="editor" class="editor"></section>
+  <aside id="preview" class="picker"></aside>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="cards.js"></script>
+</body>
+</html>

@@ -15,3 +15,6 @@ save_*.txt
 
 # fontes dos retratos (build_duelists.py gera ui/duelists/)
 ui/duelists-src/
+
+# backups do editor de cartas (dev-tools/cards_api.py)
+data/backups/

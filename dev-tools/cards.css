@@ -1,0 +1,31 @@
+.cards-layout { grid-template-columns: 300px minmax(0,1fr) 340px; }
+.filters { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:8px; }
+.filters input, .filters select { background:var(--panel2); border:1px solid var(--line); padding:3px 5px; width:100%; min-width:0; }
+.filters input[type=search] { grid-column:1 / -1; }
+.filters label { display:flex; gap:4px; align-items:center; font-size:12px; color:var(--ink2); }
+.crow { display:flex; gap:8px; align-items:center; width:100%; padding:3px 6px; margin-bottom:2px; border:1px solid transparent; border-left:3px solid var(--rc, var(--line)); background:none; text-align:left; cursor:pointer; }
+.crow:hover { background:var(--panel2); }
+.crow.active { background:var(--panel2); border-color:var(--gold); border-left-color:var(--rc, var(--gold)); }
+.crow img { width:33px; height:33px; image-rendering:pixelated; flex:none; }
+.crow small { display:block; color:var(--ink2); font-size:11px; }
+.crow .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.crow.dirty::after { content:"●"; color:#ffb13b; margin-left:auto; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px 12px; }
+.form-grid label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--ink2); }
+.form-grid input, .form-grid select, .form-grid textarea, .fx-row input, .fx-row select, textarea.json { background:var(--panel2); border:1px solid var(--line); padding:4px 6px; color:var(--ink); min-width:0; }
+.form-grid .wide { grid-column:1 / -1; }
+.form-grid textarea { min-height:70px; resize:vertical; }
+.fx-row { display:flex; flex-wrap:wrap; gap:6px; align-items:end; padding:6px; margin-bottom:4px; background:var(--panel); border:1px solid var(--line); }
+.fx-row label { display:flex; flex-direction:column; gap:2px; font-size:11px; color:var(--ink2); }
+.fx-row input[type=number] { width:78px; }
+.fx-row .x { margin-left:auto; }
+textarea.json { width:100%; min-height:54px; font:12px/1.3 ui-monospace, Consolas, monospace; }
+.savebar { position:sticky; bottom:0; display:flex; gap:8px; align-items:center; padding:8px 0; background:linear-gradient(transparent, var(--bg) 30%); margin-top:12px; }
+.prev-card { text-align:center; margin-bottom:10px; }
+.prev-card .spr { width:112px; height:128px; image-rendering:pixelated; }
+.prev-card .art { width:88px; height:88px; image-rendering:pixelated; }
+.kw-desc { font-size:12px; color:var(--ink2); margin:3px 0; }
+.note { font-size:12px; color:var(--ink2); background:var(--panel); border-left:3px solid var(--gold); padding:6px 8px; margin:6px 0; }
+.note.warn { border-left-color:#ffb13b; }
+.vlist .ok { color:var(--good); } .vlist .no { color:var(--bad); }
+.vlist pre { white-space:pre-wrap; font-size:11px; background:var(--panel); padding:6px; max-height:140px; overflow:auto; }
