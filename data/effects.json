@@ -219,7 +219,6 @@
   "369": [{"type":"reflect","value":100}],
   "371": [{"type":"sturdy"}],
   "373": [{"type":"sturdy"}],
-  "374": [{"type":"sturdy"}],
   "378": [{"type":"slayer","targetType":"Beast","value":400}],
   "385": [{"type":"weaken","value":15,"trigger":"strike"}],
   "388": [{"type":"grave_power","value":80,"filterType":"Machine"}],

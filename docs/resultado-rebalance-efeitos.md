@@ -96,3 +96,5 @@ Médias após o ajuste (60–80 duelos): late — bruto 24+6 69%, Controle 67%, 
 **Decks de uma keyword só (late/end):** Reflexo 48/48 (vence o 2º bruto por 64%: counter parcial), Fúria 22–33/25–37, Enfraquecer 27–29, Legado 21–28, Poder Sombrio 8–12, Dreno 1–9. Escalar os valores (variantes `K1`/`K2`: dreno 100, fúria ×2,2, legado ×2, poder sombrio ×2,5) **não mudou** o resultado: o gargalo é o corpo (1600–2800 de ATK contra 3500+ dos brutos), não o valor da keyword. Alavanca real: colocar a keyword em corpos SR/UR mais fortes, ou combinar com Magias/Equipamentos.
 
 Escada (`ladder --quick`): 18 inversões, 60/170 na faixa 60–80%, 0 erros, maxSteps 274.
+
+**Revisão (decisão do criador):** Gate Guardian (#374) volta a 3 cópias e **sem** Sobrevida (Sanga #371 e Suijin #373 mantêm). Medido: late bruto 24+6 71% / 30 62%; end 71% / 71%, Controle 70/69%, Caçador 52/62% — na mesma faixa da versão com limite de 1 cópia.

@@ -118,35 +118,35 @@
     ],
     [
       3,
-      10
+      20
     ],
     [
       4.1,
-      10
+      20
     ],
     [
       5.3,
-      140
+      170
     ],
     [
       6.5,
-      570
+      610
     ],
     [
       7.7,
-      900
+      1000
     ],
     [
       8.8,
-      1120
+      1170
     ],
     [
       10,
-      1160
+      1170
     ],
     [
       11.2,
-      1220
+      1240
     ],
     [
       12.3,
@@ -154,197 +154,173 @@
     ],
     [
       13.6,
-      1980
+      1990
     ],
     [
       14.7,
-      2130
+      2090
     ],
     [
       16,
-      2150
+      2100
     ],
     [
       17.1,
-      2150
+      2100
     ],
     [
       18.4,
-      2150
+      2100
     ],
     [
       19.5,
-      2150
+      2100
     ],
     [
       20.8,
-      2150
+      2100
     ],
     [
       21.9,
-      2180
+      2100
     ],
     [
       23.2,
-      2200
+      2130
     ],
     [
       24.4,
-      2260
+      2160
     ],
     [
       25.6,
-      2380
+      2360
     ],
     [
       42.6,
-      4930
+      4910
     ]
   ],
   "challengeTune": {
     "tristan-taylor:1": 200,
-    "tristan-taylor:2": 200,
+    "tristan-taylor:2": 150,
     "yugi-muto:1": 250,
     "rex-raptor:1": 450,
-    "joey-wheeler:2": -150,
-    "para:1": 550,
-    "mokuba-kaiba:3": -100,
-    "bonz:2": -200,
-    "mako-tsunami:1": 350,
+    "joey-wheeler:2": -200,
+    "para:1": 600,
+    "mokuba-kaiba:3": -150,
+    "bonz:2": -250,
+    "mako-tsunami:1": 300,
     "tristan-taylor:3": 350,
-    "duke-devlin:1": 550,
-    "tea-gardner:3": -150,
-    "yugi-muto:2": -400,
-    "mai-valentine:1": -500,
-    "rex-raptor:2": -500,
-    "umbra:1": -250,
-    "joey-wheeler:3": -900,
-    "para:2": -350,
-    "espa-roba:1": 550,
-    "mokuba-kaiba:4": -400,
-    "bonz:3": -750,
-    "mako-tsunami:2": -650,
+    "solomon-muto:1": 100,
+    "duke-devlin:1": 650,
+    "tea-gardner:3": -200,
+    "yugi-muto:2": -500,
+    "mai-valentine:1": -350,
+    "serenity-wheeler:3": -100,
+    "rex-raptor:2": -600,
+    "umbra:1": -300,
+    "joey-wheeler:3": -800,
+    "para:2": -300,
+    "espa-roba:1": 750,
+    "mokuba-kaiba:4": -300,
+    "bonz:3": -350,
+    "mako-tsunami:2": -550,
     "bakura:1": 900,
-    "tristan-taylor:4": -400,
-    "weevil-underwood:3": -700,
-    "solomon-muto:2": -700,
-    "bandit-keith:1": 850,
-    "duke-devlin:2": -100,
-    "tea-gardner:4": -500,
-    "yugi-muto:3": -750,
+    "tristan-taylor:4": -300,
+    "weevil-underwood:3": -750,
+    "solomon-muto:2": -750,
+    "bandit-keith:1": 800,
+    "duke-devlin:2": 200,
+    "tea-gardner:4": -400,
+    "yugi-muto:3": -650,
     "mai-valentine:2": -900,
-    "arkana:1": 900,
-    "serenity-wheeler:4": -350,
-    "rebecca-hawkins:1": 800,
-    "rex-raptor:3": -550,
-    "umbra:2": -550,
+    "arkana:1": 800,
+    "serenity-wheeler:4": -250,
+    "rebecca-hawkins:1": 700,
+    "rex-raptor:3": -400,
+    "umbra:2": -250,
     "maximillion-pegasus:1": 900,
-    "joey-wheeler:4": -450,
-    "para:3": -400,
-    "espa-roba:2": 750,
+    "joey-wheeler:4": -650,
+    "para:3": -500,
+    "espa-roba:2": 700,
     "rare-hunter:1": 900,
-    "mokuba-kaiba:5": 350,
-    "mako-tsunami:3": -150,
+    "mokuba-kaiba:5": 250,
+    "bonz:4": -250,
+    "mako-tsunami:3": -300,
     "bakura:2": 900,
-    "seto-kaiba:1": 450,
-    "tristan-taylor:5": 400,
-    "weevil-underwood:4": -100,
-    "solomon-muto:3": -100,
-    "bandit-keith:2": 500,
-    "odion:1": 700,
-    "duke-devlin:3": 450,
+    "seto-kaiba:1": 500,
+    "tristan-taylor:5": 200,
+    "weevil-underwood:4": -200,
+    "solomon-muto:3": -250,
+    "bandit-keith:2": 550,
+    "odion:1": 800,
+    "duke-devlin:3": 500,
     "tea-gardner:5": 400,
-    "yugi-muto:4": -150,
-    "mai-valentine:3": -800,
-    "arkana:2": 650,
+    "mai-valentine:3": -850,
+    "arkana:2": 450,
     "yami-yugi:1": 900,
-    "serenity-wheeler:5": -150,
-    "rebecca-hawkins:2": 500,
-    "rex-raptor:4": -400,
+    "serenity-wheeler:5": -250,
+    "rebecca-hawkins:2": 700,
+    "rex-raptor:4": -250,
     "umbra:3": -650,
-    "maximillion-pegasus:2": 500,
+    "maximillion-pegasus:2": 550,
     "ishizu-ishtar:1": 900,
-    "joey-wheeler:5": -400,
+    "joey-wheeler:5": -350,
     "para:4": -800,
-    "espa-roba:3": 700,
-    "rare-hunter:2": 450,
+    "espa-roba:3": 850,
+    "rare-hunter:2": 550,
     "marik-ishtar:1": 900,
-    "bonz:5": -150,
-    "mako-tsunami:4": -250,
-    "bakura:3": 250,
+    "mako-tsunami:4": -100,
     "noah-kaiba:1": 900,
-    "weevil-underwood:5": -500,
-    "bandit-keith:3": 100,
-    "odion:2": 200,
-    "duke-devlin:4": 350,
+    "weevil-underwood:5": -550,
+    "solomon-muto:4": -100,
+    "bandit-keith:3": 200,
+    "odion:2": 250,
+    "duke-devlin:4": 200,
     "valon:1": 900,
-    "yugi-muto:5": -250,
+    "yugi-muto:5": -450,
     "mai-valentine:4": -900,
-    "arkana:3": 250,
-    "yami-yugi:2": 700,
-    "yami-bakura:1": 550,
+    "arkana:3": 200,
+    "yami-yugi:2": 750,
+    "yami-bakura:1": 650,
     "rebecca-hawkins:3": 700,
     "rex-raptor:5": -300,
-    "umbra:4": -800,
-    "ishizu-ishtar:2": 750,
+    "umbra:4": -700,
+    "ishizu-ishtar:2": 900,
     "alister:1": 900,
     "para:5": -900,
+    "espa-roba:4": 150,
     "marik-ishtar:2": 900,
     "yami-marik:1": 900,
-    "mako-tsunami:5": -450,
-    "bakura:4": -200,
-    "seto-kaiba:3": -150,
-    "noah-kaiba:2": 800,
+    "mako-tsunami:5": -300,
+    "bakura:4": -150,
+    "seto-kaiba:3": -200,
+    "noah-kaiba:2": 900,
     "rafael:1": 900,
-    "solomon-muto:5": -500,
-    "odion:3": 250,
-    "duke-devlin:5": 450,
+    "solomon-muto:5": -450,
+    "odion:3": 300,
+    "duke-devlin:5": 500,
     "valon:2": 900,
-    "dartz:1": 900,
-    "mai-valentine:5": -650,
-    "arkana:4": -150,
-    "yami-yugi:3": 200,
-    "yami-bakura:2": 550,
-    "rebecca-hawkins:4": 400,
-    "umbra:5": -750,
-    "maximillion-pegasus:4": -100,
-    "ishizu-ishtar:3": 800,
-    "alister:2": 800,
+    "mai-valentine:5": -900,
+    "arkana:4": -250,
+    "yami-yugi:3": 250,
+    "yami-bakura:2": 600,
+    "rebecca-hawkins:4": 350,
+    "umbra:5": -600,
+    "ishizu-ishtar:3": 900,
+    "alister:2": 900,
     "espa-roba:5": 700,
-    "rare-hunter:4": 200,
-    "marik-ishtar:3": 600,
+    "rare-hunter:4": 300,
+    "marik-ishtar:3": 650,
     "yami-marik:2": 900,
-    "bakura:5": -600,
-    "seto-kaiba:4": -300,
-    "noah-kaiba:3": 600,
-    "rafael:2": 700,
-    "odion:4": 450,
-    "valon:3": 350,
-    "dartz:2": 900,
-    "arkana:5": -350,
-    "yami-bakura:3": 250,
-    "rebecca-hawkins:5": -250,
-    "maximillion-pegasus:5": -150,
-    "ishizu-ishtar:4": 500,
-    "alister:3": 450,
-    "marik-ishtar:4": 800,
-    "yami-marik:3": 500,
-    "seto-kaiba:5": -650,
-    "noah-kaiba:4": 100,
-    "rafael:3": 200,
-    "valon:4": 400,
-    "yami-yugi:5": -600,
-    "alister:4": 350,
-    "marik-ishtar:5": -500,
-    "yami-marik:4": 550,
-    "noah-kaiba:5": -500,
-    "rafael:4": -400,
-    "dartz:4": -200,
-    "yami-bakura:5": -350,
-    "alister:5": -150,
-    "yami-marik:5": -150,
-    "rafael:5": -750,
-    "dartz:5": -450
+    "bakura:5": -650,
+    "seto-kaiba:4": -200,
+    "noah-kaiba:3": 750,
+    "rafael:2": 850,
+    "bandit-keith:5": 100,
+    "odion:4": 500,
+    "valon:3": 550
   },
   "duelists": [
     {
