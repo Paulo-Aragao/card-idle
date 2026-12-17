@@ -120,7 +120,7 @@ export class GameUI {
       countTo(this.$("hud-dp-value"), animate ? this.shown.dp : s.dp, s.dp, { pill: animate ? this.$("hud-dp-pill") : null });
       this.shown.dp = s.dp;
     } else this.$("hud-dp-value").textContent = formatNum(s.dp);
-    this.$("hud-dex-value").textContent = `${Object.keys(s.collection).length}/${this.app.cardDb.list.length}`;
+    this.$("hud-dex-value").textContent = `${Object.keys(s.collection).length}/${this.app.dexTotal}`;
     this.updateNewBadge();
   }
 
@@ -886,7 +886,7 @@ export class GameUI {
       [`${formatNum(s.stats.packsOpened)}`, "Pacotes abertos"],
       [`${formatNum(s.stats.legendsPulled)}`, "UR/SEC tiradas"],
       [`${formatNum(s.stats.sold || 0)} / ${formatNum(s.stats.bought || 0)}`, "Cartas vendidas / compradas"],
-      [`${Object.keys(s.collection).length}/${this.app.cardDb.list.length}`, "Cartas no Fichário"],
+      [`${Object.keys(s.collection).length}/${this.app.dexTotal}`, "Cartas no Fichário"],
       [`${relics}/7`, `Relíquias · ${s.relics?.fragments || 0} Fragmentos`],
     ];
     box.innerHTML = `

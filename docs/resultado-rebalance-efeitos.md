@@ -98,3 +98,9 @@ Médias após o ajuste (60–80 duelos): late — bruto 24+6 69%, Controle 67%, 
 Escada (`ladder --quick`): 18 inversões, 60/170 na faixa 60–80%, 0 erros, maxSteps 274.
 
 **Revisão (decisão do criador):** Gate Guardian (#374) volta a 3 cópias e **sem** Sobrevida (Sanga #371 e Suijin #373 mantêm). Medido: late bruto 24+6 71% / 30 62%; end 71% / 71%, Controle 70/69%, Caçador 52/62% — na mesma faixa da versão com limite de 1 cópia.
+
+## Rodada 7 — Rituais jogáveis, mão persistente, golpe sem defesa, equipamentos de inventário
+- **Regras:** mão persistente (limite 6, preenchedores + `spellWorth`, Armadilhas da mão), perder = golpe sem defesa, Rituais invocam monstros Ritual azuis (custo banido do Cemitério), Exodia por contrato (invoca +4000), todo equipamento de inventário, raridades SEC/UR/SR dos equipamentos.
+- **Medido (late/end, 60 duelos):** força bruta 24+6 69/73, 30 monstros 53/63 (perdeu GG/BLS/Tri-Horned…), Controle 68/70, Dragão+6 74/60, Caçador 41/64. Decks de Ritual: Guardiões 75/59, Magos 73/63, Guerreiros 68/38, Dragões 60/59. Exodia (invoca) 65 no end; vitória direta 89–98% (descartada).
+- Escada retunada: 0 erros, 18 inversões, 73/170 desafios na faixa 60–80%.
+- Detalhes e variantes em [BALANCE.md](BALANCE.md).

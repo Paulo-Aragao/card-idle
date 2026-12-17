@@ -25,6 +25,10 @@ if (v.grants) {
   for (const k of Object.keys(DATA.gear.grants)) delete DATA.gear.grants[k];
   Object.assign(DATA.gear.grants, v.grants);
 }
+if (v.rules) Object.assign(DATA.rules.rules, v.rules); // regras (data/rules.json): handLogic, directHitLoses...
+if (v.exodia) Object.assign(DATA.rituals.rules.exodia, v.exodia);
+for (const [id, bonus] of Object.entries(v.ritualBonus || {})) DATA.rituals.defs[id].bonus = bonus; // bônus ATK/HP do monstro Ritual por Magia
+if (v.ritualBonusAll != null) for (const d of Object.values(DATA.rituals.defs)) if (!d.exodia) d.bonus = v.ritualBonusAll;
 if (v.toonField) DATA.fields.defs["901"].keywords = v.toonField;
 if (v.toonStats) Object.assign(DATA.fields.defs["901"], v.toonStats);
 const db = await loadDb();

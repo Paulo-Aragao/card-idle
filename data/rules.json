@@ -14,6 +14,9 @@
   "limited": true,
   "spellCopies": 1,
   "spellStandby": true,
+  "handLogic": true,
+  "handMax": 6,
+  "directHitLoses": true,
   "spellStandbyExempt": ["mind_control", "reborn"],
   "equipMult": 1.6
  },

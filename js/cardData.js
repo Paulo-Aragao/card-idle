@@ -8,6 +8,7 @@ import { getCardEffects, KEYWORD_META } from "./effectsData.js";
 import { RELIC_ORDER } from "./relicsData.js";
 import { maxCopies, deckBlock, registerCardGroups, registerSpellIds } from "./rulesData.js";
 import { FIELD_DEFS, FIELD_RULES, NEW_FIELD_IDS, fieldMatch, levelMult } from "./fieldsData.js";
+import { RITUAL_ONLY, RITUALS, needText } from "./ritualsData.js";
 import { isGearId, autoGear, gearTotal, GEAR_GRANTS } from "./gearData.js";
 import { BASE_DUELISTS, challengeConfig, challengeInfo, legacyWaveToKey } from "./duelistsData.js";
 
@@ -471,7 +472,8 @@ export async function loadCardDatabase() {
     card.isField = spellProfile?.kind === "field";
     // Equipamentos de inventário (gearData.js): não entram no deck, ficam presos a um monstro na coleção
     card.isGear = !isMonster && isGearId(card.id);
-    card.offDeck = card.isField || card.isGear;
+    card.ritualOnly = isMonster && RITUAL_ONLY.has(card.id); // monstro Ritual: só existe dentro do duelo (borda azul)
+    card.offDeck = card.isField || card.isGear || card.ritualOnly;
     if (card.isGear) {
       spellProfile.badge = "🗡️ EQUIPAMENTO";
       spellProfile.summary = `Equipamento de inventário: equipe num monstro na coleção (+${spellProfile.atkBonus} ATK / +${spellProfile.hpBonus} HP ×1,6; ×1,5 se combinar). Não entra no deck.`;
@@ -488,6 +490,15 @@ export async function loadCardDatabase() {
     byId.set(card.id, card);
   }
 
+  // Rituais jogáveis: o texto da Magia diz o custo e o que invoca; o monstro explica de onde vem
+  for (const [sid, def] of Object.entries(RITUALS)) {
+    const sp = byId.get(sid);
+    const mon = byId.get(def.monster);
+    if (!sp?.spellProfile || !mon || def.exodia) continue;
+    sp.spellProfile.summary = `Ritual: bane ${needText(def.need, (id) => byId.get(id)?.name || id, (t) => TYPE_PT[t] || t)} do seu Cemitério e invoca ${mon.name} (${mon.atk}/${mon.hp}) numa zona vazia. Espera na mão até poder pagar.`;
+    sp.spellProfile.ritualMonster = mon.id;
+    mon.desc = `Monstro Ritual (carta azul): só existe dentro do duelo. Nasce da Magia ${sp.name}.`;
+  }
   // regra do jogo: cada Magia só 1 cópia por deck (rulesData.maxCopies)
   registerCardGroups(list);
   registerSpellIds(list.filter((c) => c.category === "Magic").map((c) => c.id));
@@ -591,7 +602,7 @@ export function getWaveConfig(challenge, cardList) {
   const cfg = challengeConfig(challenge);
   const rng = createRng(cfg.seed);
   const byId = new Map(cardList.map((c) => [c.id, c]));
-  const monsters = cardList.filter((c) => c.isMonster);
+  const monsters = cardList.filter((c) => c.isMonster && !c.ritualOnly);
   const spells = cardList.filter((c) => c.category === "Magic" && !c.offDeck);
   const traps = cardList.filter((c) => c.category === "Trap");
   const center = (cfg.minP + Math.min(cfg.maxP, 9000)) / 2;
@@ -797,7 +808,8 @@ function aiGear(n, deck, cardList, rng) {
  * @param {{super:number, legend:number}} pity pacotes desde a última SR+/UR (é atualizado e devolvido)
  * @param {() => number} rng gerador [0,1)
  */
-export function openBoosterPack(pack, cardList, pity = { super: 0, legend: 0 }, rng = Math.random) {
+export function openBoosterPack(pack, allCards, pity = { super: 0, legend: 0 }, rng = Math.random) {
+  const cardList = allCards.filter((c) => !c.ritualOnly);
   const byRarity = {};
   for (const r of RARITY_ORDER) byRarity[r] = [];
   for (const c of cardList) byRarity[c.rarity].push(c);
@@ -867,7 +879,8 @@ export function autoBuildDeck(collection, byId) {
   monsters.sort((a, b) => scoreWithSyn(b.card) - scoreWithSyn(a.card));
 
   const spellScore = (c) => c.rarityInfo.order * 1000 + (c.spellProfile?.atkBonus || c.spellProfile?.dmg || c.spellProfile?.power || 300);
-  const spells = owned.filter((o) => !o.card.isMonster && !o.card.offDeck).sort((a, b) => spellScore(b.card) - spellScore(a.card));
+  // Rituais exigem monstros específicos no Cemitério: o Montar automático não os coloca (viram carta morta sem o deck certo)
+  const spells = owned.filter((o) => !o.card.isMonster && !o.card.offDeck && o.card.spellProfile?.kind !== "ritual").sort((a, b) => spellScore(b.card) - spellScore(a.card));
 
   const deck = [];
   const add = (list, limit) => {

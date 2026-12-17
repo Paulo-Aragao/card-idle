@@ -2783,3 +2783,38 @@ select:focus, input:focus, textarea:focus { border-color: var(--lcd) !important;
 }
 .tile-gear { right: 4px; bottom: 22px; font-size: 11px; }
 .mk-foil { font-size: 10px; letter-spacing: .04em; color: var(--on-gold); background: linear-gradient(90deg, #8cf0c0, #9ab8ff, #f0a0ff, #ffe9a0); padding: 0 4px; border-radius: 2px; }
+
+/* ===== Mão (Magias/Rituais/Armadilhas guardados e peças de Exodia) ===== */
+.hand-row {
+  height: 28px; /* altura fixa: a mão aparecendo/sumindo nunca mexe no layout */
+  margin-left: 62px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  z-index: 3;
+}
+.hand-row.empty::after { content: "mão vazia"; font-size: 10px; letter-spacing: 0.04em; color: var(--ink-3); opacity: 0.5; }
+@media (max-width: 620px) { .hand-row { margin-left: 50px; } }
+.hand-card {
+  position: relative;
+  width: 24px;
+  height: 26px;
+  border: 1px solid var(--gold-line);
+  background: rgba(10, 8, 24, 0.85);
+  display: grid;
+  place-items: center;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+.hand-card img { width: 22px; height: 22px; image-rendering: pixelated; }
+.hand-card.kind-spell { border-color: #1a9a82; }
+.hand-card.kind-trap { border-color: #b23c88; }
+.hand-card.kind-ritual { border-color: #2f6fd0; box-shadow: 0 0 6px rgba(80, 150, 255, 0.7); }
+.hand-card.kind-part { border-color: #d9a948; box-shadow: 0 0 6px rgba(255, 210, 74, 0.6); }
+.hand-card.back { background: repeating-linear-gradient(135deg, #4b2a7a 0 3px, #3a1f61 3px 6px); }
+.hand-card.new { animation: hand-pop 0.35s var(--ease); }
+.hand-card.used { animation: hand-use 0.3s ease-in forwards; }
+@keyframes hand-pop { from { transform: translateY(8px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hand-use { to { transform: translateY(-10px) scale(1.25); opacity: 0; } }
+body.motion-reduced .hand-card.new, body.motion-reduced .hand-card.used { animation: none; }

@@ -691,7 +691,7 @@ export class CollectionView {
     const { filter: f, rarity: r, sort, desc } = this.dex;
     const col = this.app.save.collection;
     const seen = this.app.save.seen;
-    const list = this.db.list.filter((c) => {
+    const list = this.db.list.filter((c) => !c.ritualOnly).filter((c) => {
       const owned = (col[c.id] || 0) > 0;
       if (f === "owned" && !owned) return false;
       if (f === "missing" && owned) return false;
@@ -753,7 +753,7 @@ export class CollectionView {
     const col = this.app.save.collection;
     const seen = this.app.save.seen;
     const owned = Object.keys(col).length;
-    const total = this.db.list.length;
+    const total = this.db.list.filter((c) => !c.ritualOnly).length; // monstros Ritual só existem no duelo: não contam no Fichário
     this.$("dex-progress").innerHTML = `<span>${owned}/${total}</span><div class="bar" role="progressbar" aria-valuenow="${owned}" aria-valuemax="${total}"><i style="width:${(owned / total) * 100}%"></i></div>`;
 
     const list = this.dexEntries();

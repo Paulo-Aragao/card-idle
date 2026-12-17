@@ -44,8 +44,10 @@ class SacredCardsIdleApp {
       status.textContent = "Não consegui ler cards.json. Abra o jogo por um servidor local (python -m http.server 8080).";
       return;
     }
-    this.validIds = new Set(this.cardDb.byId.keys());
+    // monstros Ritual só existem dentro do duelo: cópias deles em saves antigos somem na sanitização
+    this.validIds = new Set(this.cardDb.list.filter((c) => !c.ritualOnly).map((c) => c.id));
     this.starter = buildStarterDeck(this.cardDb.list);
+    this.dexTotal = this.cardDb.list.filter((c) => !c.ritualOnly).length;
     this.monsterIds = new Set(this.cardDb.list.filter((c) => c.isMonster).map((c) => c.id));
     const { save, isNew } = loadSave(this.validIds, this.starter, this.monsterIds, (id) => this.cardDb.byId.get(id)?.rarity);
     this.save = save;

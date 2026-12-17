@@ -36,7 +36,8 @@
 - **Tabuleiro:** `3 zonas` para o jogador e `3 zonas` para o oponente, em confronto **1v1 por coluna**.
 - **Iniciativa alternada:** em turnos ímpares o jogador compra/conjura primeiro; nos pares, o oponente (antes o jogador sempre ia primeiro, o que dava 16% a 67% de vantagem de mesa nos espelhos).
 - **Velocidades:** `1x`, `2x`, `4x` + botão **Pausar/Retomar**.
-- **Condição de Vitória:** A partida termina apenas quando um dos lados fica com **0 cartas no deck**, **0 monstros em campo** e **0 recrutamentos pendentes**. Em caso de destruição mútua simultânea no último monstro, o desempate favorece o jogador.
+- **Condição de Vitória (golpe sem defesa):** **zona vazia levando um ataque = 1 golpe e o duelo acaba** (quem atacou vence). Ficar sem cartas no deck **não perde sozinho**: com mão e mesa você ainda se defende por 1–2 turnos (estilo Digimon TCG). O duelo também acaba na hora se um lado fica sem monstros, sem deck, sem recrutas pendentes e sem carta na mão que preencha a vaga (Ritual pronto, Controle Mental, Reborn). Destruição mútua no último monstro favorece o jogador. (`RULES.directHitLoses`)
+- **Mão:** cada lado tem uma **mão** (limite 6, `RULES.handMax`) com Magias, Rituais, Armadilhas e peças de Exodia guardadas; ver 3.2.
 
 ### 3.2 Fluxo de Turno (Ritmo Passo-a-Passo)
 1. **Início do Turno (`TURN_BEGIN`):** Dispara efeitos de início de turno (ex.: `🔥 Fúria` por turno).
@@ -44,7 +45,7 @@
    - Se a zona possuir um monstro agendado por **`📣 Recrutar`**, ele entra diretamente nessa zona.
    - Caso contrário, compra do topo do deck:
      - **Monstro:** entra na zona recebendo eventuais buffs/equipamentos pendentes naquela coluna.
-     - **Magia / Ritual / Armadilha:** com alguma zona vazia fica em *standby* na mão (`spell_hold`) e só é usada com as 3 zonas ocupadas; ao ser usada voa do deck ao centro, ativa seu efeito assinatura com cut-in + VFX e vai ao Cemitério (exceto Equipamentos acoplados, que acompanham o monstro até sua morte), continuando a compra até preencher a zona com um monstro ou acabar o deck.
+     - **Magia / Ritual / Armadilha / peça de Exodia:** vai para a **mão** (`spell_hold`; a vaga continua precisando de um corpo e a compra segue). Antes de comprar, uma vaga vazia aceita um **preenchedor** da mão: **Ritual com custo pago > Controle Mental > Monster Reborn**. Com as 3 zonas ocupadas (ou sem deck), o lado usa **uma carta de apoio por batida, só quando vale a pena** (`spellWorth`): Raigeki com ≥2 inimigos, cura com aliado ferido, queima/armadilha com inimigo em campo, buff de time com ≥2 aliados… As **Armadilhas também saem da mão** (antes do combate). A carta voa **da mão** ao centro, ativa o efeito com cut-in + VFX e vai ao Cemitério (Equipamentos de deck não existem mais: todo equipamento é de inventário). Mão acima de 6 descarta a mais antiga (nunca peça de Exodia).
 3. **Fase de Combate (`COMBAT_CALC` → `COMBAT_STRIKE` por coluna `0 → 1 → 2`):**
    - **Tempo 1 (Cálculo Elemental):** Destaca a coluna ativa, ilumina os elementos e exibe o banner de vantagem (`VENCE ▶ INICIATIVA` ou `NEUTRO • SIMULTÂNEO`).
    - **Tempo 2 (Impacto):**
@@ -52,7 +53,7 @@
      - **Vantagem Elemental (Iniciativa / First Strike):**
        $$\text{Fogo} > \text{Vento} > \text{Terra} > \text{Trovão} > \text{Água} > \text{Fogo}$$
        Quem possui vantagem ataca primeiro; se abater o alvo, **não sofre contra-ataque**.
-     - **Zona Oposta Vazia:** O monstro faz **Ataque Direto**, descartando **1 carta** do topo do deck adversário. Se o deck adversário já estiver vazio (`0`), o monstro **flanqueia** o primeiro monstro inimigo ainda vivo em outra coluna (regra anti-empate infinito).
+     - **Zona Oposta Vazia:** **golpe sem defesa: fim do duelo** (ver 3.1). A regra antiga (descartar 1 carta do deck / flanquear) segue no motor só para comparação (`RULES.directHitLoses = false`). A keyword `📉 Ataque Direto` continua descartando cartas do deck rival enquanto houver deck.
 
 ### 3.3 Sinergia de Tipo
 - Se **2 ou mais monstros** nas 3 zonas de um lado compartilharem o mesmo **Tipo** (ex.: Dragão, Mago, Guerreiro), todos os monstros ativos daquele lado ganham **`+200 ATK` e `+200 HP`** (**`+400`** com os 3 do mesmo Tipo) enquanto a sinergia estiver ativa.
@@ -113,8 +114,15 @@ Todas as 127 cartas não-monstro são mapeadas em [js/cardData.js](file:///E:/Pr
 | **Mill / Pot** | `Pot of Greed` (#789) | Descarta cartas do deck inimigo e buffa um aliado. |
 | **Selos / Luz** | `Swords of Revealing Light`, `Crush Card Virus` | Reduz ATK de todos os inimigos em campo. |
 | **Dano em Área** | `Harpie's Feather Duster`, `Acid Rain`, `Heavy Storm` | Rajada causa `-550 HP` em todos os inimigos. |
-| **Rituais** | Rituais GBA (#665–#700, etc.) | Abençoa aliado (`+400 ATK/HP`) ou revive do Cemitério se vazio. |
+| **Rituais** | 27 Magias de Ritual (#665–#700, #722, #783, #981, #982) | **Invocam um monstro Ritual** (carta de borda azul que só existe no duelo) pagando o custo do **seu Cemitério**, que é **banido**. Ver 4.1. |
 | **Armadilhas** | `Acid Trap Hole`, `Widespread Ruin`, `Bear Trap` | Explode o inimigo mais forte (`-750 HP`) ou reduz ATK + dano. |
+
+### 4.1 Rituais jogáveis (`data/rituals.json`, `js/ritualsData.js`)
+- Cada Magia de Ritual tem **condição** (`need`) e invoca **um** monstro Ritual (`monster`). O monstro é uma carta **de borda azul** (`ritualOnly`): **não dropa, não entra em coleção, booster, Mercado nem deck**. Os 24 monstros Ritual do GBA, o Blue-Eyes Ultimate Dragon (#380) e o Five-Headed Dragon (#889, ex-F.G.D.) são só-ritual.
+- **Custo:** monstros do **seu Cemitério** (os mais fracos que servem): `type`+`n`, `types`, `element`, ou `ids` exatos (reimpressões contam como a mesma). As cartas pagas vão para `side.banished`, **limpando a comida** de Reborn, Resgate, Poder Sombrio e dos outros rituais.
+- Exemplos: **Gate Guardian** = Sanga + Kazejin + Suijin no Cemitério; **Five-Headed Dragon** (5000/5000) = 5 Dragões (nova Magia #981); **Blue-Eyes Ultimate Dragon** = 3 Blue-Eyes White Dragon; **Black Luster Soldier** = 4 Guerreiros.
+- A Magia espera na mão até a condição ser satisfeita e uma zona estar vazia. A raridade da Magia segue a do monstro invocado (`rarityOverride`).
+- **Exodia:** as 5 peças (#017–#021) **não entram em campo**: ficam na mão. O **Contrato do Proibido** (#982, SEC) bane as peças (mão + Cemitério) e **invoca Exodia (#021) com +4000 ATK/HP e imune a Magia**. Alternativas de regra testadas (vitória direta, vitória natural com 5 peças na mão, 4 ou 3 peças) estão em `data/rituals.json` → `rules.exodia` e nos resultados de `docs/BALANCE.md`: vitória instantânea chega a 89–98% de vitórias, por isso o padrão é **invocar**.
 
 ---
 
@@ -303,8 +311,8 @@ Resumo das decisões e do estado atual: **[docs/BALANCE.md](docs/BALANCE.md)**. 
 **Decisões fechadas do rebalance de efeitos** (referência de comparação: commit `48c0aac`, o original):
 - **Objetivo:** a força bruta (os maiores ATK) não pode ser sempre a melhor; decks de efeito precisam ser viáveis no **late/end** (prioridade do criador; no early/mid a força bruta ser boa é aceitável).
 - **Primeiro Golpe + Toque Mortífero nunca na mesma carta**: o combo vem de Equipamento **com afinidade** (#301 Guerreiro → Primeiro Golpe; #302 Trevas → Toque Mortífero).
-- **Magias de poder clássicas intactas**; 9 Magias/Armadilhas novas (#972–#980). **Standby:** Magia comprada com zona vazia espera na mão até as 3 zonas ocuparem (ou deck vazio); **isentas** Controle Mental e Monster Reborn. Rituais seguem em standby (hoje 25 cartas idênticas: +400/+400 — a conversar).
-- **Deuses Egípcios:** 1 cópia por deck e imunes a Magia (`spellproof`). **Removidos:** Blue-Eyes Ultimate Dragon, F.G.D., Dragon Master Knight. **Guardiões do Portão:** Sanga, Kazejin e Suijin têm Sobrevida; o Gate Guardian não (3 cópias).
+- **Magias de poder clássicas intactas**; 9 Magias/Armadilhas novas (#972–#980). **Mão persistente** (limite 6) no lugar do standby: preenchedores (Ritual pronto, Controle Mental, Reborn) ocupam vaga vazia; o resto espera o momento certo (`spellWorth`); Armadilhas saem da mão. **Perder = golpe sem defesa** (zona vazia levando ataque); deck vazio não perde sozinho. **Rituais viraram jogáveis** (4.1): invocam monstros Ritual azuis, só do duelo, pagando o Cemitério (banido).
+- **Deuses Egípcios:** 1 cópia por deck e imunes a Magia (`spellproof`). **Removido:** Dragon Master Knight. **Só-ritual:** os 24 monstros Ritual do GBA, Blue-Eyes Ultimate Dragon e Five-Headed Dragon (F.G.D.). **Todo equipamento é de inventário** (as 11 Equip de deck entraram em `data/gear.json`); raridades: SEC Megamorph/Axe of Despair/7 Completed, UR Horn of the Unicorn/Metalmorph/Legendary Sword/Sword of Dark Destruction/Mundo Toon, resto SR. **Guardiões do Portão:** Sanga, Kazejin e Suijin têm Sobrevida; o Gate Guardian não (3 cópias).
 - **Resgate por Tipo** (tribal), **Poder Sombrio** e **Caçador** genéricos por Tipo/Elemento, **Reflexo** como counter da força bruta, mais Fúria/Dreno/Legado e Enfraquecer em SR/UR. Mundo Toon: +1000/+1000 e Ataque Direto 1. Jinzo só anula Armadilhas.
 - **Lições:** o deck bruto é "os mais fortes", então qualquer buff em UR/SEC infla a força bruta; decks de uma keyword só falham por falta de corpo (não por valor); mexer em keyword exige conferir se os arquétipos do roster ainda montam deck válido.
 

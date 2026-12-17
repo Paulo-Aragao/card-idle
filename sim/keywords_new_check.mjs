@@ -2,6 +2,8 @@
 import { loadDb } from "./lib/load.mjs";
 import { BattleEngine } from "../js/battleEngine.js";
 import { buildStarterDeck } from "../js/cardData.js";
+import { RULES } from "../js/rulesData.js";
+import { RITUAL_RULES } from "../js/ritualsData.js";
 
 const db = await loadDb();
 const errors = [];
@@ -156,7 +158,8 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const dir = e.getEffects(toon).filter((x) => x.type === "direct_strike").map((x) => x.value || 1);
   ok(Math.max(...dir) >= 1 && e.getStats(toon).atk >= card("381").atk + 1000, `campo Toon: Ataque Direto (${dir})`);
 }
-// Standby: Magia comprada sem as 3 zonas ocupadas fica na mão e só é usada com as 3 ocupadas
+// Standby (regra antiga, `handLogic: false`): Magia comprada sem as 3 zonas ocupadas fica na mão e só é usada com as 3 ocupadas
+RULES.handLogic = false;
 {
   const e = new BattleEngine(db, { rng: () => 0.5 });
   const ev = [];
@@ -205,6 +208,7 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   ok(!ev.some((x) => x.type === "spell_hold"), "Controle Mental não vai para standby");
   ok(e.state.player.zones[0] === foe && foe.sideKey === "player", "Controle Mental rouba o monstro na zona vazia");
 }
+RULES.handLogic = true;
 // Deuses Egípcios: 1 cópia por deck e imunes a Controle Mental; cartas removidas não existem mais
 {
   const { maxCopies } = await import("../js/rulesData.js");
@@ -212,8 +216,119 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const { e, put } = mk();
   const god = put("enemy", 0, "832");
   ok(e.hasEffect(god, "spellproof"), "Obelisco é imune a Magias (Controle Mental)");
-  for (const gone of ["380", "866", "889"]) ok(!db.byId.has(gone), `carta removida do jogo: ${gone}`);
+  ok(!db.byId.has("866") && !db.byId.has("890"), "reimpressão #866 e Dragon Master Knight removidos");
+  ok(card("380").ritualOnly && card("889").ritualOnly && card("380").offDeck, "Ultimate Dragon e Dragão de Cinco Cabeças só nascem de ritual (offDeck)");
 }
+// ===== Mão persistente, Rituais jogáveis, Exodia e golpe sem defesa =====
+{
+  // Magia de apoio espera a hora certa: Raigeki segura com 1 inimigo, usa com 2
+  const { e, ev, put } = mk();
+  put("player", 0, "030"); put("player", 1, "041"); put("player", 2, "044");
+  put("enemy", 0, "069");
+  e.state.player.hand = ["337"]; e.state.player.deck = ["030"]; e.state.enemy.deck = ["030"];
+  e.stepDraw();
+  ok(!ev.some((x) => x.type === "spell_cast"), "Raigeki fica na mão com só 1 inimigo");
+  put("enemy", 1, "069");
+  e.stepDraw();
+  ok(ev.some((x) => x.type === "spell_cast" && x.side === "player"), "Raigeki sai da mão quando há 2 inimigos");
+}
+{
+  // Ritual pronto preenche a vaga: Gate Guardian com Sanga + Kazejin + Suijin no Cemitério (e bane o custo)
+  const { e, ev, put } = mk();
+  put("player", 0, "030"); put("player", 1, "041");
+  const p = e.state.player;
+  p.graveyardMonsters = ["371", "372", "373", "030"].map(card); p.graveyard = 4;
+  p.hand = ["667"]; p.deck = ["030"];
+  e.state.enemy.deck = ["030"]; put("enemy", 0, "069");
+  e.stepDraw();
+  const gg = p.zones[2];
+  ok(gg && gg.card.id === "374", "Gate Guardian Ritual invoca o Gate Guardian (carta azul)");
+  ok(card("374").frame !== "x" && card("374").ritualOnly, "Gate Guardian é ritualOnly");
+  ok(p.banished.length === 3 && p.graveyardMonsters.length === 1, "o custo foi banido do Cemitério");
+  ok(ev.some((x) => x.type === "spell_cast" && x.ritual?.monster?.id === "374"), "evento de ritual emitido");
+}
+{
+  // Ritual sem condição fica na mão (não gasta a carta)
+  const { e, ev, put } = mk();
+  put("player", 0, "030"); put("player", 1, "041");
+  const p = e.state.player;
+  p.graveyardMonsters = [card("371")]; p.graveyard = 1;
+  p.hand = ["667"]; p.deck = []; e.state.enemy.deck = [];
+  e.stepDraw();
+  ok(p.hand.includes("667") && !p.zones[2], "Ritual sem custo pago fica na mão");
+}
+{
+  // Dragão de Cinco Cabeças: 5 Dragões no Cemitério
+  const { e, put } = mk();
+  put("player", 0, "030");
+  const p = e.state.player;
+  const dragons = db.list.filter((c) => c.isMonster && c.monsterType === "Dragon" && !c.ritualOnly).slice(0, 6);
+  p.graveyardMonsters = dragons; p.graveyard = 6; p.hand = ["981"]; p.deck = [];
+  e.state.enemy.deck = [];
+  e.stepDraw();
+  ok(p.zones[1]?.card.id === "889" && p.banished.length === 5, "Ritual do Dragão de Cinco Cabeças bane 5 Dragões e invoca");
+}
+{
+  // Exodia: peças ficam na mão; contrato com 5 peças (mão + Cemitério) invoca (summon) ou vence (win)
+  const old = { ...RITUAL_RULES.exodia };
+  for (const mode of ["summon", "win"]) {
+    RITUAL_RULES.exodia.contract = mode;
+    const { e, ev } = mk();
+    const p = e.state.player;
+    p.zones = [null, null, null];
+    p.deck = ["017", "018"]; p.graveyardMonsters = ["019", "020", "021"].map(card); p.graveyard = 3; p.hand = ["982"];
+    e.state.enemy.deck = ["030"]; e.state.enemy.zones = [e.createMonster("enemy", card("030")), null, null];
+    e.stepDraw(); e.stepDraw();
+    ok(p.hand.includes("017") && p.hand.includes("018") && !p.zones.some((z) => z?.card.id === "017"), "peças de Exodia ficam na mão (não entram em campo)");
+    e.stepDraw();
+    if (mode === "summon") ok(p.zones.some((z) => z?.card.id === "021" && e.getStats(z).atk >= 4000), "contrato (summon) invoca Exodia com bônus");
+    else ok(e.isOver() && e.state.result === "win", "contrato (win) vence o duelo");
+  }
+  Object.assign(RITUAL_RULES.exodia, old);
+  // natural: 5 peças na mão vencem (se ligado)
+  RITUAL_RULES.exodia.naturalWin = true;
+  const { e } = mk();
+  e.state.player.zones = [null, null, null];
+  e.state.player.deck = ["017", "018", "019", "020", "021"]; e.state.enemy.deck = ["030"];
+  for (let i = 0; i < 12 && !e.isOver(); i++) e.stepDraw();
+  ok(e.isOver() && e.state.result === "win", "5 peças na mão vencem (naturalWin)");
+  Object.assign(RITUAL_RULES.exodia, old);
+}
+{
+  // Golpe sem defesa: zona vazia + deck vazio levando ataque = derrota imediata (deck vazio sozinho não perde)
+  const { e, ev, put } = mk();
+  put("player", 0, "030"); put("player", 1, "041"); put("player", 2, "044");
+  put("enemy", 0, "069");
+  e.state.player.deck = []; e.state.enemy.deck = [];
+  e.state.step = "CALC"; e.state.lane = 1; // zona 2 (índice 1): só o jogador tem monstro
+  put("enemy", 1, "069"); e.state.enemy.zones[1] = null;
+  e.step();
+  ok(e.isOver() && e.state.result === "win", "jogador acerta zona vazia inimiga: vence");
+  const t = mk();
+  t.put("enemy", 0, "069"); t.put("player", 2, "030");
+  t.e.state.player.deck = []; t.e.state.enemy.deck = [];
+  t.e.state.step = "CALC"; t.e.state.lane = 0;
+  t.e.step();
+  ok(t.e.isOver() && t.e.state.result === "lose", "monstro inimigo acerta zona vazia do jogador: derrota");
+  // sem deck mas com mesa cheia o duelo segue
+  const u = mk();
+  for (let i = 0; i < 3; i++) { u.put("player", i, "030"); u.put("enemy", i, "030"); }
+  u.e.state.player.deck = []; u.e.state.enemy.deck = [];
+  ok(!u.e.checkMatchOver(), "deck vazio com mesa cheia não encerra o duelo");
+}
+{
+  // Mão cheia descarta a carta mais antiga (nunca peça de Exodia)
+  const { e, ev, put } = mk();
+  const p = e.state.player;
+  p.zones = [null, null, null];
+  p.hand = ["017", "781", "337", "336", "893", "895"];
+  p.deck = ["784"]; p.graveyardMonsters = [];
+  e.state.enemy.deck = ["030"]; e.state.enemy.zones = [null, null, null];
+  e.stepDraw();
+  ok(p.hand.length <= (RULES.handMax || 6), "a mão respeita o limite");
+  ok(p.hand.includes("017"), "peça de Exodia não é descartada");
+}
+
 // Poder Sombrio por Elemento e Resgate sempre de Tipo (v2)
 {
   const { e, put } = mk();

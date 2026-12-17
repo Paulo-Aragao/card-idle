@@ -94,6 +94,8 @@
           </div>
           <canvas id="arena-vfx" class="vfx-canvas" aria-hidden="true"></canvas>
 
+          <!-- Mão do oponente (cartas de costas) -->
+          <div class="hand-row hand-enemy" id="enemy-hand" aria-label="Mão do oponente"></div>
           <!-- Lado do oponente -->
           <div class="side side-enemy">
             <div class="pile-col">
@@ -129,6 +131,9 @@
             </div>
             <div class="synergy-tag hidden" id="player-synergy"></div>
           </div>
+
+          <!-- Sua mão -->
+          <div class="hand-row hand-player" id="player-hand" aria-label="Sua mão"></div>
 
           <!-- camada DOM de efeitos (números, banners, cut-in) -->
           <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>

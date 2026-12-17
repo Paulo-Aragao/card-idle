@@ -22,21 +22,43 @@ Evitar que a **força bruta** (os monstros de maior ATK) seja sempre a melhor es
 | Poder Sombrio / Caçador | Genéricos por **Tipo ou Elemento** (`grave_power.filterType|filterElement`, `slayer.targetType|targetElement`). |
 | Enfraquecer | Presente em SR/UR (SR 15%, UR 20% golpe ou 25–30% morte). |
 | Raridade dos Equipamentos/Campo | **SEC:** Megamorph #657, Axe of Despair #304, 7 Completed #900. **UR:** Horn of the Unicorn #314, Metalmorph #658, Legendary Sword #301, Sword of Dark Destruction #302, Mundo Toon #901. **Super Rara:** todas as outras Equip (`rarityOverride` em `data/taxonomy.json`). Efeito: no tier `mid` os equipamentos de combo (#301/#302) deixam de existir (Controle/Duelista ~21% no mid); late/end não mudam. |
+| Mão e derrota | **Mão persistente** (limite 6): preenchedores (Ritual pronto > Controle Mental > Reborn) ocupam vaga vazia; o resto espera o momento certo (`spellWorth`); Armadilhas saem da mão. **Perder = zona vazia levando ataque**; deck vazio não perde sozinho (decisão do criador, estilo Digimon TCG). |
+| Rituais | Magias de Ritual invocam **monstros Ritual** (borda azul, só do duelo, fora de deck/coleção/drops/booster), pagando o **Cemitério** (banido). Os 24 do GBA + Blue-Eyes Ultimate Dragon + Five-Headed Dragon são só-ritual. Detalhes: `docs/PROPOSTA-RITUAIS-E-MAO.md` e GDD 4.1. |
+| Exodia | Peças presas na mão; Contrato do Proibido (#982, SEC) bane as 5 e invoca Exodia 5000/5000 imune a Magia. Vitória direta descartada por dados. |
+| Equipamentos | Todos de inventário (as 11 Equip de deck entraram em `data/gear.json`). |
 | Jinzo | Só Anula Armadilhas (também o Jinzo #7); nenhum Ataque Direto. |
 
-## 3. Estado atual (win% médio no `meta_lab`, 60–80 duelos por confronto)
-| Deck | Original late/end | Agora late | Agora end |
-|---|---|---:|---:|
-| Força bruta 24 + 6 Magias | 89–90 | 71 | 71 |
-| Força bruta 30 monstros | — | 62 | 71 |
-| Controle (Toque Mortífero + equip.) | ~10 | 70 | 69 |
-| Caçador | — | 52 | 62 |
-| Dragão tribal + 6 Magias | — | 62 | 55 |
-| Ataque Direto (Toons) | 22–25 | 46 | 44 |
-| Duelista (Primeiro Golpe + equip.) | 37–40 | 29 | 22 |
-| Reanimar | — | 18 | 13 |
+## 3. Estado atual (win% médio no `meta_lab`, 60 duelos por confronto, roster base de 11 decks)
+Depois de Rituais jogáveis, mão persistente, golpe sem defesa e equipamentos 100% de inventário (monstros Ritual saíram do pool dos decks de força bruta):
 
-Escada de desafios (`ladder --quick`): 0 erros, ~26 inversões, 58/170 desafios na faixa 60–80% de vitória. A curva (`data/ladder.json`) é recalibrada a cada mudança de cartas.
+| Deck | Late | End |
+|---|---:|---:|
+| Força bruta 24 + 6 Magias | 69 | 73 |
+| Força bruta 30 monstros | 53 | 63 |
+| Controle (Toque Mortífero + equip.) | 68 | 70 |
+| Caçador | 41 | 64 |
+| Dragão tribal + 6 Magias | 74 | 60 |
+| Ataque Direto (Toons) | 52 | 45 |
+| Spell lightning (Canalizar) | 52 | 46 |
+| Mill | 38 | 47 |
+| Duelista (Primeiro Golpe + equip.) | 34 | 24 |
+| Reanimar | 15 | 11 |
+
+Escada de desafios (`ladder --quick`): 0 erros, **18 inversões**, 73/170 desafios na faixa 60–80% (curva recalibrada em `data/ladder.json`).
+
+### Decks de Ritual e Exodia (`--extra`, roster de 17 decks; ver `ritualRoster` em `sim/meta_effects.mjs`)
+| Deck | Late | End |
+|---|---:|---:|
+| Ritual Guardiões do Portão (Sanga/Kazejin/Suijin + #667) | 75 | 59 |
+| Ritual Magos | 73 | 63 |
+| Ritual Guerreiros | 68 | 38 |
+| Ritual Dragões (#981 Cinco Cabeças, #675, #680…) | 60 | 59 |
+| Exodia (contrato: invoca +4000) | 30 (sem o contrato SEC) | 65 |
+| Ritual Zumbis / Reanimar | 14 / 9 | 12 / 8 |
+
+**Exodia — variantes testadas** (end, média contra o roster; `--v=`): peças normais (EX0) **52** · contrato invoca +4000 com 5 peças (EXS, **padrão**) **65** · com 4 peças (EXS4) 67 · contrato vence com 5 peças (EXW) **89** · com 4 (EXW4) 93 · 5 peças na mão vencem (EXN) **90** · 4 peças (EXN4) 96. Vitória instantânea é inviável: o deck vira o duelo inteiro e a peça presa na mão faz comprar mais (cavar). Padrão: **invocar** Exodia (5000/5000, imune a Magia).
+
+**A/B das regras novas** (roster `--extra`, 40 duelos): mão persistente e golpe sem defesa mudam pouco (±3 pontos) em quase tudo; o único deck afetado é o de Magias (spell lightning 50→38 no end), porque as Magias esperam o momento certo em vez de saírem na hora. Reanimar não melhora com ritual de Zumbi (+1500 ou +2500 de bônus não mudou nada: o corpo Zumbi é fraco demais).
 
 ## 4. Achados que guiam o design
 - **Resgate tribal** funciona como reforço (+0 a +20 pontos no deck tribal que o usa), sem quebrar o meta.
@@ -46,4 +68,4 @@ Escada de desafios (`ladder --quick`): 0 erros, ~26 inversões, 58/170 desafios 
 - Toda mudança em UR/SEC (os corpos fortes) mexe direto na força bruta, porque o deck bruto é "os mais fortes".
 
 ## 5. Em aberto (ver GDD §12)
-Conversar sobre **Magias** — proposta de Rituais jogáveis + mão persistente em [PROPOSTA-RITUAIS-E-MAO.md](PROPOSTA-RITUAIS-E-MAO.md) (hoje os 25 Rituais são uma única carta repetida: +400/+400); Duelista e Reanimar fracos; corpos fortes para Fúria/Dreno/Legado/Poder Sombrio.
+Rituais jogáveis e mão persistente já estão implementados (§2/§3, [PROPOSTA-RITUAIS-E-MAO.md](PROPOSTA-RITUAIS-E-MAO.md)). Em aberto: calibrar as condições/bônus de cada Ritual (late: Guardiões 75, Magos 73, Guerreiros 68 estão no topo; end: Guerreiros 38), outras Magias a conversar; Duelista e Reanimar fracos; corpos fortes para Fúria/Dreno/Legado/Poder Sombrio.

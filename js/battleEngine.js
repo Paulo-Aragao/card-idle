@@ -18,7 +18,8 @@
 
 import { hasElementalAdvantage, isOpposed, getWaveConfig, getDuelistInfo, TYPE_PT } from "./cardData.js";
 import { RELICS, relicValue } from "./relicsData.js";
-import { RULES, synergyBonus, synergyPct } from "./rulesData.js";
+import { RULES, synergyBonus, synergyPct, groupOf } from "./rulesData.js";
+import { RITUALS, RITUAL_RULES, EXODIA_PARTS, ritualCost } from "./ritualsData.js";
 import { gearTotal, gearEffects } from "./gearData.js";
 import { FIELD_DEFS, fieldBonus, fieldKeywords, fieldCurse, fieldPurity, purityMult, affixLabel, levelMult } from "./fieldsData.js";
 
@@ -49,7 +50,8 @@ function createSide(deckIds, rng, field = null, relics = [], { gear = null, foil
     deck: shuffle(deckIds, rng),
     relics: rel, // { id: nível } — Relíquias do Milênio equipadas
     eyeLeft: relicValue("eye", rel.eye || 0),
-    hand: [], // Magias/Armadilhas compradas em standby: só entram quando as 3 zonas estão ocupadas
+    hand: [], // MÃO: Magias/Armadilhas/Rituais guardados (ids) e peças de Exodia; usadas na hora certa (stepDraw)
+    banished: [], // cartas banidas pelos Rituais (fora do Cemitério)
     wardLeft: 0, // Selo Anti-Magia: Magias inimigas que ainda serão anuladas
     puzzleCount: 0,
     rodStacks: 0,
@@ -871,6 +873,43 @@ export class BattleEngine {
         break;
       }
       case "ritual": {
+        const plan = this.ritualPlan(sideKey, card);
+        const mcard = plan ? this.cardDb.byId.get(plan.def.monster) : null;
+        if (plan && mcard && !own.zones[lane]) {
+          // 🔮 Ritual jogável: paga o custo (BANE do Cemitério/mão) e invoca o monstro Ritual (carta azul, só do duelo)
+          const gone = [];
+          for (const i of [...plan.gy].sort((a, b) => b - a)) {
+            const [c] = own.graveyardMonsters.splice(i, 1);
+            own.graveyard = Math.max(0, own.graveyard - 1);
+            own.banished.push(c);
+            gone.push(c);
+          }
+          for (const i of [...plan.hand].sort((a, b) => b - a)) {
+            const [hid] = own.hand.splice(i, 1);
+            const c = this.cardDb.byId.get(hid);
+            own.banished.push(c);
+            gone.push(c);
+          }
+          const ex = RITUAL_RULES.exodia || {};
+          if (plan.def.exodia && ex.contract === "win") {
+            extra.banished = gone;
+            extra.exodiaWin = true;
+            banner = "🗿 EXODIA";
+            log = `🗿 ${who} ${card.name}: as 5 peças de Exodia foram banidas!`;
+            break;
+          }
+          const bonus = plan.def.exodia ? ex.bonus || 0 : plan.def.bonus || 0;
+          const q = takeLaneQueue(lane);
+          const mon = this.createMonster(sideKey, mcard, q.buff + extraInf + bonus, extraInf + bonus, q.equips);
+          if (plan.def.exodia) mon.allEffects = [...this.getEffects(mon), { type: "spellproof" }];
+          own.zones[lane] = mon;
+          extra.summoned = { side: sideKey, lane, uid: mon.uid, card: mcard };
+          extra.ritual = { banished: gone, monster: mcard };
+          push(sideKey, lane, mon, "buff", 0, "🔮 RITUAL");
+          banner = `🔮 ${mcard.name}`;
+          log = `🔮 ${who} ${card.name} baniu ${gone.length} carta(s) e invocou ${mcard.name}!`;
+          break;
+        }
         const ally = this.strongest(sideKey);
         if (ally) {
           ally.mon.bonusAtk += prof.atkBonus;
@@ -925,6 +964,10 @@ export class BattleEngine {
     });
 
     for (const [sKey, ln] of kills) this.destroyMonster(sKey, ln, "spell");
+    if (extra.exodiaWin) {
+      this.finish(sideKey === "player");
+      return;
+    }
     if (toGraveyard) own.graveyard++;
     this.channelSpell(sideKey);
     this.recalcAllSynergy();
@@ -1083,8 +1126,233 @@ export class BattleEngine {
     }
   }
 
+  // ==================== MÃO, RITUAIS E EXODIA ====================
+
+  /** Custo de um Ritual (índices do Cemitério e da mão) ou null se ainda não dá para pagar. */
+  ritualPlan(sideKey, card) {
+    const def = RITUALS[card.id];
+    if (!def) return null;
+    const own = this.state[sideKey];
+    if (def.exodia) {
+      if (!RITUAL_RULES.exodia?.contract) return null;
+      // peças na mão e no Cemitério (`rules.exodia.parts` = quantas das 5 o contrato exige; padrão 5)
+      const gy = [];
+      const hand = [];
+      for (const pid of EXODIA_PARTS) {
+        const h = own.hand.indexOf(pid);
+        if (h >= 0) {
+          hand.push(h);
+          continue;
+        }
+        const g = own.graveyardMonsters.findIndex((c) => c.id === pid);
+        if (g >= 0) gy.push(g);
+      }
+      if (hand.length + gy.length < (RITUAL_RULES.exodia.parts || 5)) return null;
+      return { def, gy, hand };
+    }
+    const gy = ritualCost(own.graveyardMonsters, def.need, groupOf);
+    return gy ? { def, gy, hand: [] } : null;
+  }
+
+  /** Carta da mão que PREENCHE uma zona vazia agora (Ritual pronto > Controle Mental > Reborn), ou null. */
+  pickFiller(sideKey) {
+    const own = this.state[sideKey];
+    const oppKey = OTHER[sideKey];
+    if (!own.hand.length || own.zones.every(Boolean)) return null;
+    let best = null;
+    own.hand.forEach((id, idx) => {
+      const c = this.cardDb.byId.get(id);
+      if (!c || c.isMonster) return;
+      let score = 0;
+      if (c.spellProfile?.kind === "ritual") {
+        const plan = this.ritualPlan(sideKey, c);
+        if (plan) score = 100 + (this.cardDb.byId.get(plan.def.monster)?.power || 0) / 100;
+      } else if (c.spellProfile?.kind === "mind_control") {
+        if (this.strongest(oppKey, (s) => !this.hasEffect(s.mon, "spellproof"))) score = 50;
+      } else if (c.spellProfile?.kind === "reborn") {
+        if (own.graveyardMonsters.length || this.state[oppKey].graveyardMonsters.length) score = 40;
+      }
+      if (score > 0 && (!best || score > best.score)) best = { idx, card: c, score };
+    });
+    return best;
+  }
+
+  /** Vale a pena usar esta carta da mão AGORA (com as 3 zonas ocupadas)? 0 = segura. */
+  spellWorth(sideKey, card) {
+    const own = this.state[sideKey];
+    const oppKey = OTHER[sideKey];
+    const foes = this.living(oppKey).length;
+    const mine = this.living(sideKey);
+    const kind = card.spellProfile?.kind;
+    if (card.category === "Trap") return foes ? 2 : 0;
+    switch (kind) {
+      case "raigeki":
+        return foes >= 2 || (foes >= 1 && own.deck.length === 0) ? 3 : 0;
+      case "board_wipe":
+        return foes > mine.length || (foes >= 1 && own.deck.length === 0) ? 3 : 0;
+      case "equip":
+        return mine.length ? 2 : 0;
+      case "heal":
+        return mine.some((m) => m.mon.damageTaken > 0) ? 2 : 0;
+      case "burn":
+      case "burn_pct":
+      case "debuff_all":
+        return foes ? 2 : 0;
+      case "aoe_dmg":
+        return foes >= 2 ? 2 : 0;
+      case "team_buff":
+        return mine.length >= 2 ? 2 : 0;
+      case "ward":
+        return this.state[oppKey].deck.length || this.state[oppKey].hand.length ? 1 : 0;
+      case "mill":
+        return this.state[oppKey].deck.length ? 1 : 0;
+      case "reborn":
+      case "mind_control":
+      case "ritual":
+        return 0; // preenchem zona vazia: ficam na mão até haver vaga e alvo
+      default:
+        return 1;
+    }
+  }
+
+  /** Melhor carta de apoio da mão para usar agora (zonas ocupadas), ou null. */
+  pickSupport(sideKey) {
+    const own = this.state[sideKey];
+    let best = null;
+    own.hand.forEach((id, idx) => {
+      const c = this.cardDb.byId.get(id);
+      if (!c || c.isMonster) return;
+      const w = this.spellWorth(sideKey, c);
+      if (w > 0 && (!best || w > best.score)) best = { idx, card: c, score: w };
+    });
+    return best;
+  }
+
+  /** Guarda uma carta na mão; passou do limite, descarta a mais antiga que não é peça de Exodia. */
+  pushHand(sideKey, card, lane) {
+    const own = this.state[sideKey];
+    own.hand.push(card.id);
+    const part = EXODIA_PARTS.includes(card.id) && RITUAL_RULES.exodia?.hold;
+    this.emit({
+      type: "spell_hold",
+      side: sideKey,
+      lane,
+      card,
+      held: own.hand.length,
+      part: !!part,
+      text: part
+        ? `🧩 ${sideKey === "player" ? "Você guardou" : "Oponente guardou"} ${card.name} (peça de Exodia ${own.hand.filter((x) => EXODIA_PARTS.includes(x)).length}/5).`
+        : `🃏 ${sideKey === "player" ? "Você guardou" : "Oponente guardou"} ${card.name} na mão (${own.hand.length}).`,
+    });
+    const max = RULES.handMax || 6;
+    while (own.hand.length > max) {
+      let i = own.hand.findIndex((x) => !EXODIA_PARTS.includes(x));
+      if (i < 0) i = 0;
+      const [gone] = own.hand.splice(i, 1);
+      const gc = this.cardDb.byId.get(gone);
+      own.graveyard++;
+      if (gc?.isMonster) own.graveyardMonsters.push(gc);
+      this.emit({ type: "hand_discard", side: sideKey, card: gc, text: `🗑️ ${gc?.name || "Carta"} foi descartada (mão cheia).` });
+    }
+  }
+
+  /** Exodia natural: as 5 partes na mão = vitória (se `rules.exodia.naturalWin`). */
+  checkExodia() {
+    if (!RITUAL_RULES.exodia?.naturalWin) return false;
+    for (const sk of ["player", "enemy"]) {
+      const h = this.state[sk].hand;
+      if (EXODIA_PARTS.filter((p) => h.includes(p)).length >= (RITUAL_RULES.exodia.naturalParts || 5)) {
+        this.emit({ type: "exodia_win", side: sk, text: `🗿 Exodia, o Proibido! ${sk === "player" ? "Você venceu" : "O oponente venceu"} com as 5 peças.` });
+        this.finish(sk === "player");
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Mão: monstros entram direto; Magias/Rituais/Armadilhas esperam o momento certo. Uma ação por batida. */
+  stepDrawHand() {
+    const s = this.state;
+    if (this.checkExodia()) return 2400;
+    const order = RULES.alternatePriority && s.turn % 2 === 0 ? ["enemy", "player"] : ["player", "enemy"];
+    for (const sideKey of order) {
+      const side = s[sideKey];
+      const extraInf = sideKey === "enemy" ? s.infiniteBonus : 0;
+      for (let lane = 0; lane < 3; lane++) {
+        if (side.zones[lane]) continue;
+        if (side.pendingRecruit[lane]) {
+          this.spawnPending(sideKey, lane);
+          return 460;
+        }
+        // vaga aberta: Ritual pronto / Controle Mental / Reborn da mão preenchem na hora
+        const filler = this.pickFiller(sideKey);
+        if (filler) {
+          side.hand.splice(filler.idx, 1);
+          this.emit({ type: "spell_draw", side: sideKey, lane, card: filler.card, fromHand: true });
+          this.castSpell(sideKey, lane, filler.card);
+          if (this.checkMatchOver()) return 2400;
+          return 1050;
+        }
+        if (!side.deck.length) continue;
+        this.necklaceForesee(sideKey, lane);
+        const card = this.cardDb.byId.get(side.deck.shift());
+        if (!card) return 100;
+        if (card.isMonster && !(RITUAL_RULES.exodia?.hold && EXODIA_PARTS.includes(card.id))) {
+          const q = { buff: side.laneBuffs[lane], equips: side.laneEquips[lane] };
+          side.laneBuffs[lane] = 0;
+          side.laneEquips[lane] = [];
+          const mon = this.createMonster(sideKey, card, q.buff + extraInf, extraInf + this.scaleBonus(sideKey), q.equips);
+          mon.scaleHp = this.lastScale;
+          side.zones[lane] = mon;
+          this.emit({
+            type: "summon",
+            side: sideKey,
+            lane,
+            uid: mon.uid,
+            card,
+            source: "deck",
+            queuedBuff: q.buff,
+            text: `${sideKey === "player" ? "Você invocou" : "Oponente invocou"} ${card.name} (${card.atk}/${card.hp}).`,
+          });
+          this.recalcSynergy(sideKey);
+          if (mon.scaleHp) this.emitRelic(sideKey, "scale", { lane, uid: mon.uid, pop: `⚖️ +${mon.scaleHp} HP`, text: `⚖️ Balança do Milênio: ${card.name} entrou com +${mon.scaleHp} HP (deck em desvantagem).` });
+          if (this.checkExodia()) return 2400;
+          return 340;
+        }
+        // Magia/Armadilha/Ritual/peça de Exodia: vai para a mão e a vaga continua precisando de corpo
+        this.pushHand(sideKey, card, lane);
+        if (this.checkExodia()) return 2400;
+        return 420;
+      }
+      // zonas ocupadas (ou sem corpos para comprar): usa UMA carta de apoio da mão, se valer a pena
+      const full = side.zones.every(Boolean) || side.deck.length === 0;
+      if (full) {
+        const pick = this.pickSupport(sideKey);
+        if (pick) {
+          side.hand.splice(pick.idx, 1);
+          const lane = side.zones.findIndex((z) => z) >= 0 ? side.zones.findIndex((z) => z) : 1;
+          this.emit({ type: "spell_draw", side: sideKey, lane, card: pick.card, fromHand: true });
+          this.castSpell(sideKey, lane, pick.card);
+          if (this.checkMatchOver()) return 2400;
+          return 1050;
+        }
+      }
+    }
+    if (this.checkMatchOver()) return 2400;
+    s.phase = "combat";
+    s.step = "CALC";
+    s.lane = 0;
+    return 300;
+  }
+
   /** Uma ação de compra por batida (legibilidade). Jogador primeiro, depois oponente. */
   stepDraw() {
+    if (RULES.handLogic) return this.stepDrawHand();
+    return this.stepDrawLegacy();
+  }
+
+  /** Regra antiga (standby): mantida só para A/B nas simulações (`RULES.handLogic = false`). */
+  stepDrawLegacy() {
     const s = this.state;
     const order = RULES.alternatePriority && s.turn % 2 === 0 ? ["enemy", "player"] : ["player", "enemy"];
     for (const sideKey of order) {
@@ -1236,6 +1504,21 @@ export class BattleEngine {
     const defenderSide = OTHER[attackerSide];
     const attacker = s[attackerSide].zones[lane];
 
+    if (RULES.directHitLoses) {
+      // ⚔️ Golpe sem defesa: zona vazia levando ataque = 1 golpe e o duelo acaba (deck vazio não perde sozinho)
+      this.emit({
+        type: "direct_attack",
+        attackerSide,
+        lane,
+        uid: attacker.uid,
+        element: attacker.card.element,
+        milled: null,
+        lethal: true,
+        text: `⚔️ ${attacker.card.name} atacou a zona ${lane + 1} sem defesa: golpe direto! ${attackerSide === "player" ? "Você venceu" : "Você perdeu"}.`,
+      });
+      this.finish(attackerSide === "player");
+      return 2400;
+    }
     if (s[defenderSide].deck.length > 0) {
       const milled = this.millDeck(defenderSide, 1);
       this.emit({
@@ -1451,9 +1734,13 @@ export class BattleEngine {
 
   checkMatchOver() {
     const s = this.state;
-    const empty = (side) => side.deck.length === 0 && side.zones.every((z) => z === null) && side.pendingRecruit.every((r) => r === null);
-    const pEmpty = empty(s.player);
-    const eEmpty = empty(s.enemy);
+    if (s.step === "MATCH_END") return true;
+    const empty = (sk) => {
+      const side = s[sk];
+      return side.deck.length === 0 && side.zones.every((z) => z === null) && side.pendingRecruit.every((r) => r === null) && !(RULES.handLogic && this.pickFiller(sk));
+    };
+    const pEmpty = empty("player");
+    const eEmpty = empty("enemy");
     if (!pEmpty && !eEmpty) return false;
     this.finish(eEmpty); // destruição mútua no último monstro favorece o jogador
     return true;

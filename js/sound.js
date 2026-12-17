@@ -303,6 +303,13 @@ class RetroSoundEngine {
     if (!this.canPlay("reborn")) return;
     this.arp([60, 64, 67, 72, 76, 79, 84], { type: "triangle", step: 0.06, duration: 0.2, gain: 0.32 });
   }
+  /** 🔮 Ritual jogável: banimento grave descendo + arpejo de invocação azul subindo. */
+  playRitualSummon() {
+    if (!this.canPlay("ritual")) return;
+    this.noise({ duration: 0.45, gain: 0.28, filterFreq: 2400, sweepTo: 300, filterType: "lowpass" });
+    this.tone({ type: "sawtooth", freq: NOTE(43), duration: 0.5, gain: 0.22 });
+    this.arp([57, 62, 66, 69, 74, 78, 81, 86], { type: "triangle", step: 0.07, duration: 0.24, gain: 0.34, delay: 0.25 });
+  }
   playEquip() {
     if (!this.canPlay("equip")) return;
     this.tone({ freq: NOTE(84), duration: 0.05, gain: 0.3 });

@@ -18,12 +18,12 @@
 
 | Categoria | Total | Comum | Rara | Super Rara | Ultra Rara | Secreta |
 |---|---:|---:|---:|---:|---:|---:|
-| Monstros com efeito | 300 | 0 | 136 | 120 | 41 | 3 |
-| Monstros sem efeito | 469 | 274 | 122 | 48 | 25 | 0 |
-| Magias/Armadilhas | 98 | 17 | 47 | 26 | 8 | 0 |
-| Equipamentos | 32 | 0 | 29 | 3 | 0 | 0 |
-| Campos | 34 | 0 | 6 | 28 | 0 | 0 |
-| **Total** | **933** | 291 | 340 | 225 | 74 | 3 |
+| Monstros com efeito | 299 | 0 | 136 | 120 | 40 | 3 |
+| Monstros sem efeito | 472 | 274 | 122 | 48 | 26 | 2 |
+| Magias/Armadilhas | 89 | 17 | 12 | 36 | 21 | 3 |
+| Equipamentos | 43 | 0 | 0 | 36 | 4 | 3 |
+| Campos | 34 | 0 | 6 | 27 | 1 | 0 |
+| **Total** | **937** | 291 | 276 | 267 | 92 | 11 |
 
 **Keywords e quantas cartas as têm** (monstros; combos contam em cada keyword):
 
@@ -31,7 +31,7 @@
 |---|---:|---|
 | 🗡️ Perfurante | 9 | Ao derrotar um inimigo, descarta 2 carta(s) do topo do deck adversário. |
 | ☠️ Toque Mortífero | 27 | Ao causar dano de combate a um monstro, destrói-o imediatamente. |
-| 🛡️ Sobrevida | 12 | Uma única vez por duelo: ao levar dano letal com HP > 1, resiste com 1 de HP. Depois de usada (ou com 1 de HP), morre normalmente. |
+| 🛡️ Sobrevida | 11 | Uma única vez por duelo: ao levar dano letal com HP > 1, resiste com 1 de HP. Depois de usada (ou com 1 de HP), morre normalmente. |
 | ⚡ Primeiro Golpe | 25 | Sempre golpeia antes de receber dano, mesmo sem vantagem elemental. Se abater o alvo, não sofre contra-ataque. |
 | 🚑 Resgate | 65 | Ao morrer, ressuscita do Cemitério o monstro mais forte do tipo Dinossauro que não tenha Resgate. Ele volta no próximo turno com 50% do HP. |
 | 🪞 Reflexo | 14 | Devolve 100% do dano de combate sofrido diretamente ao atacante. |
@@ -112,18 +112,17 @@ Raridades: Comum 0 · Rara 19 · Super Rara 8 · Ultra Rara 0 · Secreta 0 · AT
 | <img src="relatorio-cartas/img/393.png" width="48" height="48" alt="393"> | 393 | **Zone Eater** | 🔵 Rara | Aqua / Água | 250 / 200 | **Toque Mortífero** | serenity-wheeler:1 2.81% |
 | <img src="relatorio-cartas/img/394.png" width="48" height="48" alt="394"> | 394 | **Steel Scorpion** | 🔵 Rara | Máquina / Terra | 250 / 300 | **Toque Mortífero** | tristan-taylor:1 3.75% |
 | <img src="relatorio-cartas/img/399.png" width="48" height="48" alt="399"> | 399 | **Swordsman from a Distant Land** | 🔵 Rara | Guerreiro / Terra | 250 / 250 | **Toque Mortífero** | tristan-taylor:1 3.75% |
-| <img src="relatorio-cartas/img/731.png" width="48" height="48" alt="731"> | 731 | **Relinquished** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | tea-gardner:2 4.58% |
+| <img src="relatorio-cartas/img/731.png" width="48" height="48" alt="731"> | 731 | **Relinquished** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | — |
 | <img src="relatorio-cartas/img/734.png" width="48" height="48" alt="734"> | 734 | **Thousand-Eyes Restrict** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | yugi-muto:2 6.55% |
 
-### 🛡️ Sobrevida (12)
+### 🛡️ Sobrevida (11)
 
 > Uma única vez por duelo: ao levar dano letal com HP > 1, resiste com 1 de HP. Depois de usada (ou com 1 de HP), morre normalmente. _(exemplo: Mystical Elf)_
 
-Raridades: Comum 0 · Rara 2 · Super Rara 5 · Ultra Rara 5 · Secreta 0 · ATK médio 1525
+Raridades: Comum 0 · Rara 2 · Super Rara 5 · Ultra Rara 4 · Secreta 0 · ATK médio 1323
 
 | | # | Carta | Raridade | Tipo / Elem. | ATK / HP | Efeitos | Drop |
 |---|---|---|---|---|---:|---|---|
-| <img src="relatorio-cartas/img/374.png" width="48" height="48" alt="374"> | 374 | **Gate Guardian** | 🟣 Ultra Rara | Guerreiro / Trevas | 3750 / 3400 | **Sobrevida** | rafael:4 1.6%, rafael:5 1.6% (+1) |
 | <img src="relatorio-cartas/img/371.png" width="48" height="48" alt="371"> | 371 | **Sanga of the Thunder** | 🟣 Ultra Rara | Trovão / Trovão | 2600 / 2200 | **Sobrevida** | para:1 0.44% |
 | <img src="relatorio-cartas/img/373.png" width="48" height="48" alt="373"> | 373 | **Suijin** | 🟣 Ultra Rara | Aqua / Água | 2500 / 2400 | **Sobrevida** | para:1 0.44% |
 | <img src="relatorio-cartas/img/372.png" width="48" height="48" alt="372"> | 372 | **Kazejin** | 🟣 Ultra Rara | Mago / Vento | 2400 / 2200 | **Sobrevida** | para:1 0.44% |
@@ -132,7 +131,7 @@ Raridades: Comum 0 · Rara 2 · Super Rara 5 · Ultra Rara 5 · Secreta 0 · ATK
 | <img src="relatorio-cartas/img/074.png" width="48" height="48" alt="074"> | 074 | **Giant Soldier of Stone** | 🟡 Super Rara | Rocha / Terra | 1300 / 2000 | **Sobrevida** | para:5 4.5%, para:3 2.24% (+1) |
 | <img src="relatorio-cartas/img/002.png" width="48" height="48" alt="002"> | 002 | **Mystical Elf** | 🟡 Super Rara | Mago / Luz | 800 / 2000 | **Sobrevida** | ishizu-ishtar:1 1.91% |
 | <img src="relatorio-cartas/img/758.png" width="48" height="48" alt="758"> | 758 | **Big Shield Gardna** | 🟡 Super Rara | Guerreiro / Terra | 100 / 2600 | **Sobrevida** | yami-yugi:2 3.24% |
-| <img src="relatorio-cartas/img/362.png" width="48" height="48" alt="362"> | 362 | **Millennium Shield** | 🟡 Super Rara | Guerreiro / Luz | 0 / 3000 | **Sobrevida** | rafael:5 4.5%, rafael:3 3.42% |
+| <img src="relatorio-cartas/img/362.png" width="48" height="48" alt="362"> | 362 | **Millennium Shield** | 🟡 Super Rara | Guerreiro / Luz | 0 / 3000 | **Sobrevida** | — |
 | <img src="relatorio-cartas/img/810.png" width="48" height="48" alt="810"> | 810 | **Revival Jam** | 🔵 Rara | Aqua / Água | 1500 / 500 | **Dreno 50%** + **Sobrevida** | yami-marik:1 3% |
 | <img src="relatorio-cartas/img/058.png" width="48" height="48" alt="058"> | 058 | **Kuriboh** | 🔵 Rara | Demônio / Trevas | 300 / 200 | **Sobrevida** | yugi-muto:1 4.09% |
 
@@ -184,7 +183,7 @@ Raridades: Comum 0 · Rara 30 · Super Rara 34 · Ultra Rara 1 · Secreta 0 · A
 | <img src="relatorio-cartas/img/795.png" width="48" height="48" alt="795"> | 795 | **Dunames Dark Witch** | 🟡 Super Rara | Fada / Luz | 1800 / 1050 | **Resgate Fada** | serenity-wheeler:5 6.33% |
 | <img src="relatorio-cartas/img/011.png" width="48" height="48" alt="011"> | 011 | **Sword Arm of Dragon** | 🟡 Super Rara | Dinossauro / Terra | 1750 / 2030 | **Resgate Dinossauro** | rex-raptor:5 11%, rex-raptor:4 7.55% (+2) |
 | <img src="relatorio-cartas/img/845.png" width="48" height="48" alt="845"> | 845 | **Darkfire Soldier #1** | 🟡 Super Rara | Piro / Fogo | 1700 / 1150 | **Resgate Piro** | marik-ishtar:2 6.88% |
-| <img src="relatorio-cartas/img/357.png" width="48" height="48" alt="357"> | 357 | **Yamadron** | 🟡 Super Rara | Dragão / Luz | 1600 / 1800 | **Resgate Dragão** | seto-kaiba:3 11%, seto-kaiba:4 11% |
+| <img src="relatorio-cartas/img/357.png" width="48" height="48" alt="357"> | 357 | **Yamadron** | 🟡 Super Rara | Dragão / Luz | 1600 / 1800 | **Resgate Dragão** | — |
 | <img src="relatorio-cartas/img/625.png" width="48" height="48" alt="625"> | 625 | **Fairy of the Fountain** | 🟡 Super Rara | Aqua / Água | 1600 / 1100 | **Resgate Aqua** | serenity-wheeler:4 5.8%, serenity-wheeler:3 4.06% |
 | <img src="relatorio-cartas/img/759.png" width="48" height="48" alt="759"> | 759 | **Doll of Demise** | 🟡 Super Rara | Demônio / Terra | 1600 / 1700 | **Resgate Demônio** | bandit-keith:5 11% |
 | <img src="relatorio-cartas/img/860.png" width="48" height="48" alt="860"> | 860 | **Embodiment of Apophis** | 🟡 Super Rara | Réptil / Terra | 1600 / 1800 | **Resgate Réptil** | odion:3 11%, odion:5 11% (+2) |
@@ -276,7 +275,7 @@ Raridades: Comum 0 · Rara 5 · Super Rara 7 · Ultra Rara 3 · Secreta 1 · ATK
 | | # | Carta | Raridade | Tipo / Elem. | ATK / HP | Efeitos | Drop |
 |---|---|---|---|---|---:|---|---|
 | <img src="relatorio-cartas/img/833.png" width="48" height="48" alt="833"> | 833 | **Slifer the Sky Dragon** | 🌈 Secreta | Divino / Luz | 4000 / 4000 | **Fúria +300** + **Imune a Efeitos** | inf 0.32% |
-| <img src="relatorio-cartas/img/703.png" width="48" height="48" alt="703"> | 703 | **Sengenjin** | 🟣 Ultra Rara | Besta-Guerreira / Luz | 2750 / 2500 | **Fúria +400** | rafael:4 1.6%, rafael:5 1.6% |
+| <img src="relatorio-cartas/img/703.png" width="48" height="48" alt="703"> | 703 | **Sengenjin** | 🟣 Ultra Rara | Besta-Guerreira / Luz | 2750 / 2500 | **Fúria +400** | — |
 | <img src="relatorio-cartas/img/773.png" width="48" height="48" alt="773"> | 773 | **Sword Hunter** | 🟣 Ultra Rara | Guerreiro / Terra | 2450 / 1700 | **Fúria +250** | yami-yugi:5 1.6% |
 | <img src="relatorio-cartas/img/796.png" width="48" height="48" alt="796"> | 796 | **Garnecia Elefantis** | 🟣 Ultra Rara | Besta-Guerreira / Terra | 2400 / 2000 | **Fúria +300** | ishizu-ishtar:5 4.5% |
 | <img src="relatorio-cartas/img/846.png" width="48" height="48" alt="846"> | 846 | **Mr. Volcano** | 🟡 Super Rara | Piro / Fogo | 2100 / 1300 | **Fúria +250** | marik-ishtar:4 11%, marik-ishtar:5 11% (+1) |
@@ -302,7 +301,7 @@ Raridades: Comum 0 · Rara 7 · Super Rara 5 · Ultra Rara 2 · Secreta 1 · ATK
 |---|---|---|---|---|---:|---|---|
 | <img src="relatorio-cartas/img/834.png" width="48" height="48" alt="834"> | 834 | **The Winged Dragon of Ra** | 🌈 Secreta | Divino / Luz | 4000 / 4000 | **Dreno 50%** + **Imune a Efeitos** | marik-ishtar:5 0.4%, inf 0.32% |
 | <img src="relatorio-cartas/img/471.png" width="48" height="48" alt="471"> | 471 | **Soul Hunter** | 🟣 Ultra Rara | Demônio / Trevas | 2200 / 1800 | **Dreno 50%** | bakura:3 4.5%, bakura:4 4.5% (+1) |
-| <img src="relatorio-cartas/img/702.png" width="48" height="48" alt="702"> | 702 | **Hungry Burger** | 🟣 Ultra Rara | Guerreiro / Trevas | 2000 / 1850 | **Dreno 50%** | valon:4 4.5% |
+| <img src="relatorio-cartas/img/702.png" width="48" height="48" alt="702"> | 702 | **Hungry Burger** | 🟣 Ultra Rara | Guerreiro / Trevas | 2000 / 1850 | **Dreno 50%** | — |
 | <img src="relatorio-cartas/img/565.png" width="48" height="48" alt="565"> | 565 | **Man-Eating Black Shark** | 🟡 Super Rara | Peixe / Água | 2100 / 1300 | **Dreno 50%** | mako-tsunami:5 10.19%, mako-tsunami:4 7.84% (+1) |
 | <img src="relatorio-cartas/img/437.png" width="48" height="48" alt="437"> | 437 | **Deepsea Shark** | 🟡 Super Rara | Peixe / Água | 1900 / 1600 | **Dreno 50%** | mako-tsunami:3 7.39%, mako-tsunami:2 3.93% |
 | <img src="relatorio-cartas/img/523.png" width="48" height="48" alt="523"> | 523 | **The Bistro Butcher** | 🟡 Super Rara | Demônio / Trevas | 1800 / 1000 | **Dreno 50%** | bakura:5 11% |
@@ -313,7 +312,7 @@ Raridades: Comum 0 · Rara 7 · Super Rara 5 · Ultra Rara 2 · Secreta 1 · ATK
 | <img src="relatorio-cartas/img/166.png" width="48" height="48" alt="166"> | 166 | **Mysterious Puppeteer** | 🔵 Rara | Guerreiro / Terra | 1000 / 1500 | **Dreno 50%** | para:5 11% |
 | <img src="relatorio-cartas/img/764.png" width="48" height="48" alt="764"> | 764 | **Skull-Mark Ladybug** | 🔵 Rara | Inseto / Trevas | 500 / 1500 | **Dreno 75%** | bakura:2 3.93% |
 | <img src="relatorio-cartas/img/848.png" width="48" height="48" alt="848"> | 848 | **Kiseitai** | 🔵 Rara | Demônio / Trevas | 300 / 800 | **Reflexo 50%** + **Dreno 50%** | marik-ishtar:2 6.88% |
-| <img src="relatorio-cartas/img/731.png" width="48" height="48" alt="731"> | 731 | **Relinquished** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | tea-gardner:2 4.58% |
+| <img src="relatorio-cartas/img/731.png" width="48" height="48" alt="731"> | 731 | **Relinquished** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | — |
 | <img src="relatorio-cartas/img/734.png" width="48" height="48" alt="734"> | 734 | **Thousand-Eyes Restrict** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | yugi-muto:2 6.55% |
 
 ### 📣 Recrutar (11)
@@ -347,7 +346,7 @@ Raridades: Comum 0 · Rara 12 · Super Rara 5 · Ultra Rara 1 · Secreta 0 · AT
 | <img src="relatorio-cartas/img/767.png" width="48" height="48" alt="767"> | 767 | **Blue-Eyes Toon Dragon** | 🟣 Ultra Rara | Dragão / Luz | 3000 / 2500 | **Ataque Direto** | maximillion-pegasus:4 1.6%, maximillion-pegasus:5 1.6% |
 | <img src="relatorio-cartas/img/729.png" width="48" height="48" alt="729"> | 729 | **Toon Summoned Skull** | 🟡 Super Rara | Demônio / Trevas | 2500 / 1200 | **Ataque Direto** | maximillion-pegasus:5 11%, maximillion-pegasus:2 6.11% |
 | <img src="relatorio-cartas/img/872.png" width="48" height="48" alt="872"> | 872 | **Toon Dark Magician Girl** | 🟡 Super Rara | Mago / Trevas | 2000 / 1700 | **Ataque Direto 2** | arkana:4 4.5%, arkana:5 4.5% |
-| <img src="relatorio-cartas/img/719.png" width="48" height="48" alt="719"> | 719 | **Dokurorider** | 🟡 Super Rara | Zumbi / Trevas | 1900 / 1850 | **Ataque Direto** | bonz:5 9.58%, bonz:4 8.06% (+1) |
+| <img src="relatorio-cartas/img/719.png" width="48" height="48" alt="719"> | 719 | **Dokurorider** | 🟡 Super Rara | Zumbi / Trevas | 1900 / 1850 | **Ataque Direto** | — |
 | <img src="relatorio-cartas/img/728.png" width="48" height="48" alt="728"> | 728 | **Toon Mermaid** | 🟡 Super Rara | Aqua / Trevas | 1400 / 1500 | **Ataque Direto** | maximillion-pegasus:2 6.11% |
 | <img src="relatorio-cartas/img/751.png" width="48" height="48" alt="751"> | 751 | **Gear Golem the Moving Fortress** | 🟡 Super Rara | Máquina / Terra | 800 / 2200 | **Ataque Direto** | tristan-taylor:4 3.48%, tristan-taylor:3 3.17% |
 | <img src="relatorio-cartas/img/102.png" width="48" height="48" alt="102"> | 102 | **Mask of Darkness** | 🔵 Rara | Demônio / Trevas | 900 / 400 | **Ataque Direto** | duke-devlin:2 7.33%, duke-devlin:1 5% |
@@ -417,7 +416,7 @@ Raridades: Comum 0 · Rara 4 · Super Rara 12 · Ultra Rara 2 · Secreta 0 · AT
 | | # | Carta | Raridade | Tipo / Elem. | ATK / HP | Efeitos | Drop |
 |---|---|---|---|---|---:|---|---|
 | <img src="relatorio-cartas/img/426.png" width="48" height="48" alt="426"> | 426 | **Stone Dragon** | 🟣 Ultra Rara | Rocha / Terra | 2000 / 2300 | **Poder Sombrio (+100)** | para:5 4.5%, para:4 3.64% (+1) |
-| <img src="relatorio-cartas/img/720.png" width="48" height="48" alt="720"> | 720 | **Mask of Shine & Dark** | 🟣 Ultra Rara | Mago / Luz | 2000 / 1800 | **Poder Sombrio (+100)** | rafael:3 3.42% |
+| <img src="relatorio-cartas/img/720.png" width="48" height="48" alt="720"> | 720 | **Mask of Shine & Dark** | 🟣 Ultra Rara | Mago / Luz | 2000 / 1800 | **Poder Sombrio (+100)** | — |
 | <img src="relatorio-cartas/img/483.png" width="48" height="48" alt="483"> | 483 | **Garvas** | 🟡 Super Rara | Besta / Terra | 2000 / 1700 | **Poder Sombrio (+80)** | alister:5 11% |
 | <img src="relatorio-cartas/img/760.png" width="48" height="48" alt="760"> | 760 | **Dark Magician Girl** | 🟡 Super Rara | Mago / Trevas | 2000 / 1700 | **Poder Sombrio (+250)** | arkana:4 4.5%, arkana:5 4.5% (+1) |
 | <img src="relatorio-cartas/img/458.png" width="48" height="48" alt="458"> | 458 | **Kaminari Attack** | 🟡 Super Rara | Trovão / Trovão | 1900 / 1400 | **Poder Sombrio (+80)** | espa-roba:4 11% |
@@ -445,7 +444,7 @@ Raridades: Comum 0 · Rara 6 · Super Rara 8 · Ultra Rara 3 · Secreta 0 · ATK
 |---|---|---|---|---|---:|---|---|
 | <img src="relatorio-cartas/img/811.png" width="48" height="48" alt="811"> | 811 | **Buster Blader** | 🟣 Ultra Rara | Guerreiro / Terra | 2600 / 2300 | **Caçador Dragão (+600)** | yami-yugi:4 1.6%, yami-yugi:3 0.92% |
 | <img src="relatorio-cartas/img/531.png" width="48" height="48" alt="531"> | 531 | **Mystical Sand** | 🟣 Ultra Rara | Rocha / Trevas | 2100 / 1700 | **Caçador Luz (+300)** | rare-hunter:5 4.5% |
-| <img src="relatorio-cartas/img/704.png" width="48" height="48" alt="704"> | 704 | **Skull Guardian** | 🟣 Ultra Rara | Guerreiro / Luz | 2050 / 2500 | **Caçador Demônio (+300)** | rafael:4 4.5%, rafael:2 2.5% |
+| <img src="relatorio-cartas/img/704.png" width="48" height="48" alt="704"> | 704 | **Skull Guardian** | 🟣 Ultra Rara | Guerreiro / Luz | 2050 / 2500 | **Caçador Demônio (+300)** | — |
 | <img src="relatorio-cartas/img/378.png" width="48" height="48" alt="378"> | 378 | **Swordstalker** | 🟡 Super Rara | Guerreiro / Trevas | 2000 / 1600 | **Caçador Besta (+400)** | yami-yugi:5 11% |
 | <img src="relatorio-cartas/img/551.png" width="48" height="48" alt="551"> | 551 | **Dark Elf** | 🟡 Super Rara | Mago / Trevas | 2000 / 800 | **Caçador Fada (+500)** | rare-hunter:4 11%, rare-hunter:3 8.78% |
 | <img src="relatorio-cartas/img/473.png" width="48" height="48" alt="473"> | 473 | **Vermillion Sparrow** | 🟡 Super Rara | Piro / Fogo | 1900 / 1500 | **Caçador Inseto (+500)** | marik-ishtar:4 11% |
@@ -469,10 +468,10 @@ Raridades: Comum 0 · Rara 5 · Super Rara 1 · Ultra Rara 9 · Secreta 0 · ATK
 
 | | # | Carta | Raridade | Tipo / Elem. | ATK / HP | Efeitos | Drop |
 |---|---|---|---|---|---:|---|---|
-| <img src="relatorio-cartas/img/360.png" width="48" height="48" alt="360"> | 360 | **Zera the Mant** | 🟣 Ultra Rara | Demônio / Trevas | 2800 / 2300 | **Enfraquecer 25%** | duke-devlin:5 1.6% |
+| <img src="relatorio-cartas/img/360.png" width="48" height="48" alt="360"> | 360 | **Zera the Mant** | 🟣 Ultra Rara | Demônio / Trevas | 2800 / 2300 | **Enfraquecer 25%** | — |
 | <img src="relatorio-cartas/img/888.png" width="48" height="48" alt="888"> | 888 | **Dark Sage** | 🟣 Ultra Rara | Mago / Trevas | 2800 / 3200 | **Enfraquecer 20%** | rare-hunter:5 1.6%, rare-hunter:4 1.54% |
 | <img src="relatorio-cartas/img/085.png" width="48" height="48" alt="085"> | 085 | **King of Yamimakai** | 🟣 Ultra Rara | Demônio / Trevas | 2600 / 2300 | **Enfraquecer 20%** | yami-bakura:3 1.6%, yami-bakura:4 1.6% |
-| <img src="relatorio-cartas/img/709.png" width="48" height="48" alt="709"> | 709 | **Chakra** | 🟣 Ultra Rara | Demônio / Trevas | 2450 / 2000 | **Enfraquecer 30%** | yami-bakura:5 4.5% |
+| <img src="relatorio-cartas/img/709.png" width="48" height="48" alt="709"> | 709 | **Chakra** | 🟣 Ultra Rara | Demônio / Trevas | 2450 / 2000 | **Enfraquecer 30%** | — |
 | <img src="relatorio-cartas/img/385.png" width="48" height="48" alt="385"> | 385 | **Bickuribox** | 🟣 Ultra Rara | Demônio / Trevas | 2300 / 2000 | **Enfraquecer 15%** | yami-bakura:4 4.5% |
 | <img src="relatorio-cartas/img/778.png" width="48" height="48" alt="778"> | 778 | **Archfiend of Gilfer** | 🟣 Ultra Rara | Demônio / Trevas | 2200 / 2500 | **Enfraquecer 15%** | duke-devlin:5 4.5%, duke-devlin:4 3.08% |
 | <img src="relatorio-cartas/img/812.png" width="48" height="48" alt="812"> | 812 | **Dark Necrofear** | 🟣 Ultra Rara | Demônio / Trevas | 2200 / 2800 | **Enfraquecer 20%** | bakura:4 1.6%, bakura:5 1.6% (+1) |
@@ -518,7 +517,7 @@ Raridades: Comum 0 · Rara 6 · Super Rara 2 · Ultra Rara 3 · Secreta 0 · ATK
 
 | | # | Carta | Raridade | Tipo / Elem. | ATK / HP | Efeitos | Drop |
 |---|---|---|---|---|---:|---|---|
-| <img src="relatorio-cartas/img/721.png" width="48" height="48" alt="721"> | 721 | **Magician of Black Chaos** | 🟣 Ultra Rara | Mago / Trevas | 2800 / 2600 | **Canalizar 15%** | arkana:4 1.6%, arkana:5 1.6% |
+| <img src="relatorio-cartas/img/721.png" width="48" height="48" alt="721"> | 721 | **Magician of Black Chaos** | 🟣 Ultra Rara | Mago / Trevas | 2800 / 2600 | **Canalizar 15%** | — |
 | <img src="relatorio-cartas/img/035.png" width="48" height="48" alt="035"> | 035 | **Dark Magician** | 🟣 Ultra Rara | Mago / Trevas | 2500 / 2100 | **Canalizar 15%** | arkana:5 4.5%, arkana:2 2.12% (+1) |
 | <img src="relatorio-cartas/img/865.png" width="48" height="48" alt="865"> | 865 | **Dark Magician** | 🟣 Ultra Rara | Mago / Trevas | 2500 / 2100 | **Canalizar 15%** | arkana:5 4.5%, arkana:3 3.33% |
 | <img src="relatorio-cartas/img/622.png" width="48" height="48" alt="622"> | 622 | **Ill Witch** | 🟡 Super Rara | Mago / Luz | 1600 / 1500 | **Canalizar 15%** | tea-gardner:4 7.27%, tea-gardner:3 6.5% |
@@ -539,22 +538,22 @@ Raridades: Comum 0 · Rara 6 · Super Rara 2 · Ultra Rara 3 · Secreta 0 · ATK
 | <img src="relatorio-cartas/img/834.png" width="48" height="48" alt="834"> | 834 | **The Winged Dragon of Ra** | 🌈 Secreta | Divino / Luz | 4000 / 4000 | **Dreno 50%** + **Imune a Efeitos** | marik-ishtar:5 0.4%, inf 0.32% |
 | <img src="relatorio-cartas/img/810.png" width="48" height="48" alt="810"> | 810 | **Revival Jam** | 🔵 Rara | Aqua / Água | 1500 / 500 | **Dreno 50%** + **Sobrevida** | yami-marik:1 3% |
 | <img src="relatorio-cartas/img/848.png" width="48" height="48" alt="848"> | 848 | **Kiseitai** | 🔵 Rara | Demônio / Trevas | 300 / 800 | **Reflexo 50%** + **Dreno 50%** | marik-ishtar:2 6.88% |
-| <img src="relatorio-cartas/img/731.png" width="48" height="48" alt="731"> | 731 | **Relinquished** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | tea-gardner:2 4.58% |
+| <img src="relatorio-cartas/img/731.png" width="48" height="48" alt="731"> | 731 | **Relinquished** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | — |
 | <img src="relatorio-cartas/img/734.png" width="48" height="48" alt="734"> | 734 | **Thousand-Eyes Restrict** | 🔵 Rara | Mago / Trevas | 0 / 300 | **Dreno 100%** + **Toque Mortífero** | yugi-muto:2 6.55% |
 
 ## 5. Monstros sem efeito (resumo)
 
-469 monstros sem keyword. Por Tipo:
+472 monstros sem keyword. Por Tipo:
 
 | Tipo | Qtde | ATK médio | Maior ATK |
 |---|---:|---:|---:|
 | Demônio | 57 | 1311 | 3300 |
-| Guerreiro | 52 | 1378 | 3000 |
+| Guerreiro | 53 | 1423 | 3750 |
 | Aqua | 52 | 1134 | 2550 |
 | Máquina | 42 | 1577 | 3000 |
 | Mago | 37 | 1000 | 2900 |
 | Besta | 33 | 1220 | 2300 |
-| Dragão | 30 | 2083 | 3500 |
+| Dragão | 32 | 2250 | 5000 |
 | Inseto | 23 | 1157 | 3500 |
 | Fada | 21 | 960 | 1800 |
 | Rocha | 21 | 1171 | 3500 |
@@ -573,6 +572,9 @@ Os 15 mais fortes sem efeito:
 
 | | # | Carta | Raridade | ATK / HP | Tipo |
 |---|---|---|---|---:|---|
+| <img src="relatorio-cartas/img/889.png" width="40" height="40" alt="889"> | 889 | Five-Headed Dragon | 🌈 Secreta | 5000 / 5000 | Dragão |
+| <img src="relatorio-cartas/img/380.png" width="40" height="40" alt="380"> | 380 | Blue-Eyes Ultimate Dragon | 🌈 Secreta | 4500 / 3800 | Dragão |
+| <img src="relatorio-cartas/img/374.png" width="40" height="40" alt="374"> | 374 | Gate Guardian | 🟣 Ultra Rara | 3750 / 3400 | Guerreiro |
 | <img src="relatorio-cartas/img/067.png" width="40" height="40" alt="067"> | 067 | Perfectly Ultimate Great Moth | 🟣 Ultra Rara | 3500 / 3000 | Inseto |
 | <img src="relatorio-cartas/img/713.png" width="40" height="40" alt="713"> | 713 | Meteor Black Dragon | 🟣 Ultra Rara | 3500 / 2000 | Dragão |
 | <img src="relatorio-cartas/img/883.png" width="40" height="40" alt="883"> | 883 | Valkyrion the Magna Warrior | 🟣 Ultra Rara | 3500 / 3850 | Rocha |
@@ -585,17 +587,13 @@ Os 15 mais fortes sem efeito:
 | <img src="relatorio-cartas/img/887.png" width="40" height="40" alt="887"> | 887 | Blue-Eyes White Dragon | 🟣 Ultra Rara | 3000 / 2500 | Dragão |
 | <img src="relatorio-cartas/img/708.png" width="40" height="40" alt="708"> | 708 | Cosmo Queen | 🟣 Ultra Rara | 2900 / 2450 | Mago |
 | <img src="relatorio-cartas/img/705.png" width="40" height="40" alt="705"> | 705 | Tri-Horned Dragon | 🟣 Ultra Rara | 2850 / 2350 | Dragão |
-| <img src="relatorio-cartas/img/613.png" width="40" height="40" alt="613"> | 613 | Twin-Headed Thunder Dragon | 🟣 Ultra Rara | 2800 / 2100 | Trovão |
-| <img src="relatorio-cartas/img/742.png" width="40" height="40" alt="742"> | 742 | Red-Eyes Black Metal Dragon | 🟣 Ultra Rara | 2800 / 2400 | Máquina |
-| <img src="relatorio-cartas/img/873.png" width="40" height="40" alt="873"> | 873 | Gilford the Lightning | 🟡 Super Rara | 2800 / 1400 | Guerreiro |
 
 ## 6. Magias e Armadilhas
 
 | Efeito | Cartas |
 |---|---:|
-| Ritual | 25 |
+| Ritual | 27 |
 | Armadilha: enfraquecer | 12 |
-| Equip | 11 |
 | Dano em área | 10 |
 | Cura | 7 |
 | Enfraquece todos | 7 |
@@ -610,35 +608,37 @@ Os 15 mais fortes sem efeito:
 | Dano em % do HP | 1 |
 | Anular Magias | 1 |
 
-### Ritual (25)
+### Ritual (27)
 
 | | # | Carta | Tipo | Raridade | Perfil | Resumo | Drop |
 |---|---|---|---|---|---|---|---|
-| <img src="relatorio-cartas/img/665.png" width="40" height="40" alt="665"> | 665 | **Curse of Millennium Shield** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | espa-roba:3 7.74% |
-| <img src="relatorio-cartas/img/666.png" width="40" height="40" alt="666"> | 666 | **Yamadron Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | rare-hunter:2 5% |
-| <img src="relatorio-cartas/img/667.png" width="40" height="40" alt="667"> | 667 | **Gate Guardian Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | ishizu-ishtar:1 4.79% |
-| <img src="relatorio-cartas/img/670.png" width="40" height="40" alt="670"> | 670 | **Black Luster Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | seto-kaiba:3 11% |
-| <img src="relatorio-cartas/img/671.png" width="40" height="40" alt="671"> | 671 | **Zera Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | seto-kaiba:2 6.88% |
-| <img src="relatorio-cartas/img/673.png" width="40" height="40" alt="673"> | 673 | **War-Lion Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | noah-kaiba:1 4.09% |
-| <img src="relatorio-cartas/img/674.png" width="40" height="40" alt="674"> | 674 | **Beastly Mirror Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | bandit-keith:4 11% |
-| <img src="relatorio-cartas/img/675.png" width="40" height="40" alt="675"> | 675 | **Ultimate Dragon** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | arkana:2 5.29% |
-| <img src="relatorio-cartas/img/676.png" width="40" height="40" alt="676"> | 676 | **Commencement Dance** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | bandit-keith:3 9.56% |
-| <img src="relatorio-cartas/img/677.png" width="40" height="40" alt="677"> | 677 | **Hamburger Recipe** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | yugi-muto:4 11% |
-| <img src="relatorio-cartas/img/678.png" width="40" height="40" alt="678"> | 678 | **Revival of Sennen Genjin** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | bonz:5 9.58%, bonz:4 8.06% (+1) |
-| <img src="relatorio-cartas/img/679.png" width="40" height="40" alt="679"> | 679 | **Novox's Prayer** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | tea-gardner:5 7.92% |
-| <img src="relatorio-cartas/img/680.png" width="40" height="40" alt="680"> | 680 | **Curse of Tri-Horned Dragon** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | valon:1 3.95% |
-| <img src="relatorio-cartas/img/691.png" width="40" height="40" alt="691"> | 691 | **Revived Serpent Night Dragon** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | yugi-muto:5 11% |
-| <img src="relatorio-cartas/img/692.png" width="40" height="40" alt="692"> | 692 | **Turtle Oath** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | duke-devlin:4 7.69% |
-| <img src="relatorio-cartas/img/693.png" width="40" height="40" alt="693"> | 693 | **Contract of Mask** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | duke-devlin:5 11% |
-| <img src="relatorio-cartas/img/694.png" width="40" height="40" alt="694"> | 694 | **Resurrection of Chakra** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | bonz:5 9.58%, bonz:4 8.06% (+1) |
-| <img src="relatorio-cartas/img/695.png" width="40" height="40" alt="695"> | 695 | **Puppet Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | bandit-keith:2 6.55% |
-| <img src="relatorio-cartas/img/696.png" width="40" height="40" alt="696"> | 696 | **Javelin Beetle Pact** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | yami-bakura:2 6.55% |
-| <img src="relatorio-cartas/img/697.png" width="40" height="40" alt="697"> | 697 | **Garma Sword Oath** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | arkana:3 8.33% |
-| <img src="relatorio-cartas/img/698.png" width="40" height="40" alt="698"> | 698 | **Cosmo Queen's Prayer** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | rebecca-hawkins:4 11% |
-| <img src="relatorio-cartas/img/699.png" width="40" height="40" alt="699"> | 699 | **Revival of Dokurorider** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | bonz:5 9.58%, bonz:3 7.29% (+1) |
-| <img src="relatorio-cartas/img/700.png" width="40" height="40" alt="700"> | 700 | **Fortress Whale's Oath** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | ishizu-ishtar:5 11% |
-| <img src="relatorio-cartas/img/722.png" width="40" height="40" alt="722"> | 722 | **Black Magic Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | arkana:3 8.33% |
-| <img src="relatorio-cartas/img/783.png" width="40" height="40" alt="783"> | 783 | **Black Illusion Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual Sagrado fortalece aliado (+400 ATK/HP) ou revive do GY! | arkana:4 11%, arkana:5 11% |
+| <img src="relatorio-cartas/img/675.png" width="40" height="40" alt="675"> | 675 | **Ultimate Dragon** | Magia | 🌈 Secreta | atkBonus=400 hpBonus=400 | Ritual: bane Blue-Eyes White Dragon + Blue-Eyes White Dragon + Blue-Eyes White Dragon do seu Cemitério e invoca Blue-Eyes Ultimate Dragon (4500/3800) numa zona vazia. Espera na mão até poder pagar. | arkana:2 5.29% |
+| <img src="relatorio-cartas/img/981.png" width="40" height="40" alt="981"> | 981 | **Ritual do Dragão de Cinco Cabeças** | Magia | 🌈 Secreta |  | Ritual: bane 5 Dragão do seu Cemitério e invoca Five-Headed Dragon (5000/5000) numa zona vazia. Espera na mão até poder pagar. | seto-kaiba:5 3% |
+| <img src="relatorio-cartas/img/982.png" width="40" height="40" alt="982"> | 982 | **Contrato do Proibido** | Magia | 🌈 Secreta |  | Com as 5 partes de Exodia (mão ou Cemitério), bane-as e invoca Exodia, o Proibido! | solomon-muto:5 2%, rare-hunter:5 1.5% |
+| <img src="relatorio-cartas/img/667.png" width="40" height="40" alt="667"> | 667 | **Gate Guardian Ritual** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane Sanga of the Thunder + Kazejin + Suijin do seu Cemitério e invoca Gate Guardian (3750/3400) numa zona vazia. Espera na mão até poder pagar. | ishizu-ishtar:1 4.79% |
+| <img src="relatorio-cartas/img/670.png" width="40" height="40" alt="670"> | 670 | **Black Luster Ritual** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 4 Guerreiro do seu Cemitério e invoca Black Luster Soldier (3000/2500) numa zona vazia. Espera na mão até poder pagar. | seto-kaiba:3 11% |
+| <img src="relatorio-cartas/img/671.png" width="40" height="40" alt="671"> | 671 | **Zera Ritual** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 4 Demônio do seu Cemitério e invoca Zera the Mant (2800/2300) numa zona vazia. Espera na mão até poder pagar. | seto-kaiba:2 6.88% |
+| <img src="relatorio-cartas/img/677.png" width="40" height="40" alt="677"> | 677 | **Hamburger Recipe** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Guerreiro do seu Cemitério e invoca Hungry Burger (2000/1850) numa zona vazia. Espera na mão até poder pagar. | yugi-muto:4 11% |
+| <img src="relatorio-cartas/img/678.png" width="40" height="40" alt="678"> | 678 | **Revival of Sennen Genjin** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Besta-Guerreira ou Besta do seu Cemitério e invoca Sengenjin (2750/2500) numa zona vazia. Espera na mão até poder pagar. | bonz:5 9.58%, bonz:4 8.06% (+1) |
+| <img src="relatorio-cartas/img/679.png" width="40" height="40" alt="679"> | 679 | **Novox's Prayer** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Guerreiro do seu Cemitério e invoca Skull Guardian (2050/2500) numa zona vazia. Espera na mão até poder pagar. | tea-gardner:5 7.92% |
+| <img src="relatorio-cartas/img/680.png" width="40" height="40" alt="680"> | 680 | **Curse of Tri-Horned Dragon** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 4 Dragão do seu Cemitério e invoca Tri-Horned Dragon (2850/2350) numa zona vazia. Espera na mão até poder pagar. | valon:1 3.95% |
+| <img src="relatorio-cartas/img/692.png" width="40" height="40" alt="692"> | 692 | **Turtle Oath** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Aqua do seu Cemitério e invoca Crab Turtle (2550/2500) numa zona vazia. Espera na mão até poder pagar. | duke-devlin:4 7.69% |
+| <img src="relatorio-cartas/img/693.png" width="40" height="40" alt="693"> | 693 | **Contract of Mask** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Mago do seu Cemitério e invoca Mask of Shine & Dark (2000/1800) numa zona vazia. Espera na mão até poder pagar. | duke-devlin:5 11% |
+| <img src="relatorio-cartas/img/694.png" width="40" height="40" alt="694"> | 694 | **Resurrection of Chakra** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Demônio do seu Cemitério e invoca Chakra (2450/2000) numa zona vazia. Espera na mão até poder pagar. | bonz:5 9.58%, bonz:4 8.06% (+1) |
+| <img src="relatorio-cartas/img/696.png" width="40" height="40" alt="696"> | 696 | **Javelin Beetle Pact** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Inseto do seu Cemitério e invoca Javelin Beetle (2450/2550) numa zona vazia. Espera na mão até poder pagar. | yami-bakura:2 6.55% |
+| <img src="relatorio-cartas/img/698.png" width="40" height="40" alt="698"> | 698 | **Cosmo Queen's Prayer** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 4 Mago do seu Cemitério e invoca Cosmo Queen (2900/2450) numa zona vazia. Espera na mão até poder pagar. | rebecca-hawkins:4 11% |
+| <img src="relatorio-cartas/img/722.png" width="40" height="40" alt="722"> | 722 | **Black Magic Ritual** | Magia | 🟣 Ultra Rara | atkBonus=400 hpBonus=400 | Ritual: bane 4 Mago do seu Cemitério e invoca Magician of Black Chaos (2800/2600) numa zona vazia. Espera na mão até poder pagar. | arkana:3 8.33% |
+| <img src="relatorio-cartas/img/665.png" width="40" height="40" alt="665"> | 665 | **Curse of Millennium Shield** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Guerreiro do seu Cemitério e invoca Millennium Shield (0/3000) numa zona vazia. Espera na mão até poder pagar. | espa-roba:3 7.74% |
+| <img src="relatorio-cartas/img/666.png" width="40" height="40" alt="666"> | 666 | **Yamadron Ritual** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Dragão do seu Cemitério e invoca Yamadron (1600/1800) numa zona vazia. Espera na mão até poder pagar. | rare-hunter:2 5% |
+| <img src="relatorio-cartas/img/673.png" width="40" height="40" alt="673"> | 673 | **War-Lion Ritual** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Besta do seu Cemitério e invoca Super War-Lion (2300/2100) numa zona vazia. Espera na mão até poder pagar. | noah-kaiba:1 4.09% |
+| <img src="relatorio-cartas/img/674.png" width="40" height="40" alt="674"> | 674 | **Beastly Mirror Ritual** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Demônio do seu Cemitério e invoca Fiend's Mirror (2100/1800) numa zona vazia. Espera na mão até poder pagar. | bandit-keith:4 11% |
+| <img src="relatorio-cartas/img/676.png" width="40" height="40" alt="676"> | 676 | **Commencement Dance** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Guerreiro do seu Cemitério e invoca Performance of Sword (1950/1850) numa zona vazia. Espera na mão até poder pagar. | bandit-keith:3 9.56% |
+| <img src="relatorio-cartas/img/691.png" width="40" height="40" alt="691"> | 691 | **Revived Serpent Night Dragon** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Dragão do seu Cemitério e invoca Serpent Night Dragon (2350/2400) numa zona vazia. Espera na mão até poder pagar. | yugi-muto:5 11% |
+| <img src="relatorio-cartas/img/695.png" width="40" height="40" alt="695"> | 695 | **Puppet Ritual** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Demônio do seu Cemitério e invoca Psycho-Puppet (2000/2350) numa zona vazia. Espera na mão até poder pagar. | bandit-keith:2 6.55% |
+| <img src="relatorio-cartas/img/697.png" width="40" height="40" alt="697"> | 697 | **Garma Sword Oath** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Guerreiro do seu Cemitério e invoca Garma Sword (2550/2150) numa zona vazia. Espera na mão até poder pagar. | arkana:3 8.33% |
+| <img src="relatorio-cartas/img/699.png" width="40" height="40" alt="699"> | 699 | **Revival of Dokurorider** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Zumbi do seu Cemitério e invoca Dokurorider (1900/1850) numa zona vazia. Espera na mão até poder pagar. | bonz:5 9.58%, bonz:3 7.29% (+1) |
+| <img src="relatorio-cartas/img/700.png" width="40" height="40" alt="700"> | 700 | **Fortress Whale's Oath** | Magia | 🟡 Super Rara | atkBonus=400 hpBonus=400 | Ritual: bane 3 Peixe do seu Cemitério e invoca Fortress Whale (2350/2150) numa zona vazia. Espera na mão até poder pagar. | ishizu-ishtar:5 11% |
+| <img src="relatorio-cartas/img/783.png" width="40" height="40" alt="783"> | 783 | **Black Illusion Ritual** | Magia | 🔵 Rara | atkBonus=400 hpBonus=400 | Ritual: bane 2 Mago do seu Cemitério e invoca Relinquished (0/300) numa zona vazia. Espera na mão até poder pagar. | arkana:4 11%, arkana:5 11% |
 
 ### Armadilha: enfraquecer (12)
 
@@ -656,22 +656,6 @@ Os 15 mais fortes sem efeito:
 | <img src="relatorio-cartas/img/689.png" width="40" height="40" alt="689"> | 689 | **Reverse Trap** | Armadilha | ⚪ Comum | dmg=250 debuff=400 | Armadilha reduz -400 ATK e causa 250 de dano! | bandit-keith:2 13.1%, bandit-keith:1 6.43% |
 | <img src="relatorio-cartas/img/690.png" width="40" height="40" alt="690"> | 690 | **Fake Trap** | Armadilha | ⚪ Comum | dmg=250 debuff=400 | Armadilha reduz -400 ATK e causa 250 de dano! | mokuba-kaiba:4 14.04%, mokuba-kaiba:5 13.19% (+1) |
 | <img src="relatorio-cartas/img/782.png" width="40" height="40" alt="782"> | 782 | **Anti Raigeki** | Armadilha | ⚪ Comum | dmg=250 debuff=400 | Armadilha reduz -400 ATK e causa 250 de dano! | bandit-keith:1 6.43% |
-
-### Equip (11)
-
-| | # | Carta | Tipo | Raridade | Perfil | Resumo | Drop |
-|---|---|---|---|---|---|---|---|
-| <img src="relatorio-cartas/img/318.png" width="40" height="40" alt="318"> | 318 | **Elegant Egotist** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | yugi-muto:2 6.55% |
-| <img src="relatorio-cartas/img/320.png" width="40" height="40" alt="320"> | 320 | **Stop Defense** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | yugi-muto:2 6.55% |
-| <img src="relatorio-cartas/img/329.png" width="40" height="40" alt="329"> | 329 | **Dragon Capture Jar** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | serenity-wheeler:5 6.33%, serenity-wheeler:4 5.8% (+1) |
-| <img src="relatorio-cartas/img/350.png" width="40" height="40" alt="350"> | 350 | **Dark-Piercing Light** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | rafael:3 8.55% |
-| <img src="relatorio-cartas/img/652.png" width="40" height="40" alt="652"> | 652 | **Magical Labyrinth** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | yami-yugi:4 11% |
-| <img src="relatorio-cartas/img/655.png" width="40" height="40" alt="655"> | 655 | **Cursebreaker** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | espa-roba:4 11% |
-| <img src="relatorio-cartas/img/656.png" width="40" height="40" alt="656"> | 656 | **Eternal Rest** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | bonz:5 9.58%, bonz:4 8.06% (+1) |
-| <img src="relatorio-cartas/img/659.png" width="40" height="40" alt="659"> | 659 | **Winged Trumpeter** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | yami-marik:3 11%, yami-marik:5 11% |
-| <img src="relatorio-cartas/img/785.png" width="40" height="40" alt="785"> | 785 | **Multiply** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | rebecca-hawkins:4 11%, rebecca-hawkins:5 11% |
-| <img src="relatorio-cartas/img/892.png" width="40" height="40" alt="892"> | 892 | **Darkness Approaches** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | espa-roba:3 7.74% |
-| <img src="relatorio-cartas/img/898.png" width="40" height="40" alt="898"> | 898 | **Beckon to Darkness** | Magia | 🔵 Rara | atkBonus=350 hpBonus=150 | Energia mágica equipa um aliado (+350 ATK / +150 HP)! | ishizu-ishtar:1 4.79% |
 
 ### Dano em área (10)
 
@@ -794,38 +778,49 @@ Equipam numa cópia de monstro (1 slot por carta), não entram no deck. Bônus �
 
 | | # | Carta | Raridade | Afinidade | +ATK / +HP | Concede | Drop |
 |---|---|---|---|---|---:|---|---|
-| <img src="relatorio-cartas/img/657.png" width="40" height="40" alt="657"> | 657 | Megamorph | 🟡 Super Rara | — | 800 / 300 | — | arkana:4 4.5% |
-| <img src="relatorio-cartas/img/304.png" width="40" height="40" alt="304"> | 304 | Axe of Despair | 🟡 Super Rara | — | 700 / 200 | — | noah-kaiba:4 4.5% |
-| <img src="relatorio-cartas/img/900.png" width="40" height="40" alt="900"> | 900 | 7 Completed | 🟡 Super Rara | Tipo Máquina | 700 / 200 | — | ishizu-ishtar:4 4.5% |
-| <img src="relatorio-cartas/img/314.png" width="40" height="40" alt="314"> | 314 | Horn of the Unicorn | 🔵 Rara | — | 500 / 400 | — | rebecca-hawkins:3 6.5% |
-| <img src="relatorio-cartas/img/658.png" width="40" height="40" alt="658"> | 658 | Metalmorph | 🔵 Rara | — | 500 / 400 | — | rare-hunter:3 8.78% |
-| <img src="relatorio-cartas/img/301.png" width="40" height="40" alt="301"> | 301 | Legendary Sword | 🔵 Rara | Tipo Guerreiro | 400 / 200 | Primeiro Golpe | ishizu-ishtar:1 4.79% |
-| <img src="relatorio-cartas/img/302.png" width="40" height="40" alt="302"> | 302 | Sword of Dark Destruction | 🔵 Rara | Elem. Trevas | 400 / 200 | Toque Mortífero | rebecca-hawkins:3 6.5% |
-| <img src="relatorio-cartas/img/303.png" width="40" height="40" alt="303"> | 303 | Dark Energy | 🔵 Rara | Tipo Demônio | 400 / 200 | — | alister:1 5.63% |
-| <img src="relatorio-cartas/img/305.png" width="40" height="40" alt="305"> | 305 | Laser Cannon Armor | 🔵 Rara | Tipo Inseto | 400 / 200 | — | rare-hunter:2 5% |
-| <img src="relatorio-cartas/img/306.png" width="40" height="40" alt="306"> | 306 | Insect Armor with Laser Cannon | 🔵 Rara | Tipo Inseto | 400 / 200 | — | ishizu-ishtar:1 4.79% |
-| <img src="relatorio-cartas/img/307.png" width="40" height="40" alt="307"> | 307 | Elf's Light | 🔵 Rara | Elem. Luz | 400 / 200 | — | noah-kaiba:2 7.86% |
-| <img src="relatorio-cartas/img/308.png" width="40" height="40" alt="308"> | 308 | Beast Fangs | 🔵 Rara | Tipo Besta | 400 / 200 | — | rebecca-hawkins:2 4.58% |
-| <img src="relatorio-cartas/img/309.png" width="40" height="40" alt="309"> | 309 | Steel Shell | 🔵 Rara | Elem. Água | 400 / 200 | — | seto-kaiba:2 6.88% |
-| <img src="relatorio-cartas/img/310.png" width="40" height="40" alt="310"> | 310 | Vile Germs | 🔵 Rara | Tipo Planta | 400 / 200 | — | tea-gardner:4 7.27% |
-| <img src="relatorio-cartas/img/311.png" width="40" height="40" alt="311"> | 311 | Black Pendant | 🔵 Rara | — | 400 / 200 | — | noah-kaiba:1 4.09% |
-| <img src="relatorio-cartas/img/312.png" width="40" height="40" alt="312"> | 312 | Silver Bow and Arrow | 🔵 Rara | Tipo Fada | 400 / 200 | — | tea-gardner:5 7.92% |
-| <img src="relatorio-cartas/img/313.png" width="40" height="40" alt="313"> | 313 | Horn of Light | 🔵 Rara | — | 400 / 200 | — | yami-yugi:2 8.09% |
-| <img src="relatorio-cartas/img/315.png" width="40" height="40" alt="315"> | 315 | Dragon Treasure | 🔵 Rara | Tipo Dragão | 400 / 200 | — | ishizu-ishtar:2 5.85% |
-| <img src="relatorio-cartas/img/316.png" width="40" height="40" alt="316"> | 316 | Electro-Whip | 🔵 Rara | Tipo Trovão | 400 / 200 | — | alister:1 5.63% |
-| <img src="relatorio-cartas/img/317.png" width="40" height="40" alt="317"> | 317 | Cyber Shield | 🔵 Rara | Tipo Besta Alada | 400 / 200 | — | rare-hunter:3 8.78% |
-| <img src="relatorio-cartas/img/319.png" width="40" height="40" alt="319"> | 319 | Mystical Moon | 🔵 Rara | Tipo Besta-Guerreira | 400 / 200 | — | noah-kaiba:5 11% |
-| <img src="relatorio-cartas/img/321.png" width="40" height="40" alt="321"> | 321 | Malevolent Nuzzler | 🔵 Rara | — | 400 / 200 | — | noah-kaiba:3 11% |
-| <img src="relatorio-cartas/img/322.png" width="40" height="40" alt="322"> | 322 | Violet Crystal | 🔵 Rara | Tipo Zumbi | 400 / 200 | — | espa-roba:3 7.74% |
-| <img src="relatorio-cartas/img/323.png" width="40" height="40" alt="323"> | 323 | Book of Secret Arts | 🔵 Rara | Tipo Mago | 400 / 200 | — | rare-hunter:2 5% |
-| <img src="relatorio-cartas/img/324.png" width="40" height="40" alt="324"> | 324 | Invigoration | 🔵 Rara | Elem. Terra | 400 / 200 | — | ishizu-ishtar:1 4.79% |
-| <img src="relatorio-cartas/img/325.png" width="40" height="40" alt="325"> | 325 | Machine Conversion Factory | 🔵 Rara | Tipo Máquina | 400 / 200 | — | rebecca-hawkins:1 3% |
-| <img src="relatorio-cartas/img/326.png" width="40" height="40" alt="326"> | 326 | Raise Body Heat | 🔵 Rara | Tipo Dinossauro | 400 / 200 | — | maximillion-pegasus:2 6.11% |
-| <img src="relatorio-cartas/img/327.png" width="40" height="40" alt="327"> | 327 | Follow Wind | 🔵 Rara | Tipo Besta Alada | 400 / 200 | — | noah-kaiba:2 7.86% |
-| <img src="relatorio-cartas/img/328.png" width="40" height="40" alt="328"> | 328 | Power of Kaishin | 🔵 Rara | Tipo Aqua | 400 / 200 | — | rebecca-hawkins:2 4.58% |
-| <img src="relatorio-cartas/img/651.png" width="40" height="40" alt="651"> | 651 | Kunai with Chain | 🔵 Rara | — | 400 / 200 | — | maximillion-pegasus:3 11% |
-| <img src="relatorio-cartas/img/654.png" width="40" height="40" alt="654"> | 654 | Salamandra | 🔵 Rara | Elem. Fogo | 400 / 200 | — | alister:1 5.63% |
-| <img src="relatorio-cartas/img/668.png" width="40" height="40" alt="668"> | 668 | Shine Palace | 🔵 Rara | Elem. Luz | 400 / 200 | — | maximillion-pegasus:2 6.11% |
+| <img src="relatorio-cartas/img/657.png" width="40" height="40" alt="657"> | 657 | Megamorph | 🌈 Secreta | — | 800 / 300 | — | arkana:4 4.5% |
+| <img src="relatorio-cartas/img/304.png" width="40" height="40" alt="304"> | 304 | Axe of Despair | 🌈 Secreta | — | 700 / 200 | — | noah-kaiba:4 4.5% |
+| <img src="relatorio-cartas/img/900.png" width="40" height="40" alt="900"> | 900 | 7 Completed | 🌈 Secreta | Tipo Máquina | 700 / 200 | — | ishizu-ishtar:4 4.5% |
+| <img src="relatorio-cartas/img/314.png" width="40" height="40" alt="314"> | 314 | Horn of the Unicorn | 🟣 Ultra Rara | — | 500 / 400 | — | rebecca-hawkins:3 6.5% |
+| <img src="relatorio-cartas/img/658.png" width="40" height="40" alt="658"> | 658 | Metalmorph | 🟣 Ultra Rara | — | 500 / 400 | — | rare-hunter:3 8.78% |
+| <img src="relatorio-cartas/img/301.png" width="40" height="40" alt="301"> | 301 | Legendary Sword | 🟣 Ultra Rara | Tipo Guerreiro | 400 / 200 | Primeiro Golpe | ishizu-ishtar:1 4.79% |
+| <img src="relatorio-cartas/img/302.png" width="40" height="40" alt="302"> | 302 | Sword of Dark Destruction | 🟣 Ultra Rara | Elem. Trevas | 400 / 200 | Toque Mortífero | rebecca-hawkins:3 6.5% |
+| <img src="relatorio-cartas/img/303.png" width="40" height="40" alt="303"> | 303 | Dark Energy | 🟡 Super Rara | Tipo Demônio | 400 / 200 | — | alister:1 5.63% |
+| <img src="relatorio-cartas/img/305.png" width="40" height="40" alt="305"> | 305 | Laser Cannon Armor | 🟡 Super Rara | Tipo Inseto | 400 / 200 | — | rare-hunter:2 5% |
+| <img src="relatorio-cartas/img/306.png" width="40" height="40" alt="306"> | 306 | Insect Armor with Laser Cannon | 🟡 Super Rara | Tipo Inseto | 400 / 200 | — | ishizu-ishtar:1 4.79% |
+| <img src="relatorio-cartas/img/307.png" width="40" height="40" alt="307"> | 307 | Elf's Light | 🟡 Super Rara | Elem. Luz | 400 / 200 | — | noah-kaiba:2 7.86% |
+| <img src="relatorio-cartas/img/308.png" width="40" height="40" alt="308"> | 308 | Beast Fangs | 🟡 Super Rara | Tipo Besta | 400 / 200 | — | rebecca-hawkins:2 4.58% |
+| <img src="relatorio-cartas/img/309.png" width="40" height="40" alt="309"> | 309 | Steel Shell | 🟡 Super Rara | Elem. Água | 400 / 200 | — | seto-kaiba:2 6.88% |
+| <img src="relatorio-cartas/img/310.png" width="40" height="40" alt="310"> | 310 | Vile Germs | 🟡 Super Rara | Tipo Planta | 400 / 200 | — | tea-gardner:4 7.27% |
+| <img src="relatorio-cartas/img/311.png" width="40" height="40" alt="311"> | 311 | Black Pendant | 🟡 Super Rara | — | 400 / 200 | — | noah-kaiba:1 4.09% |
+| <img src="relatorio-cartas/img/312.png" width="40" height="40" alt="312"> | 312 | Silver Bow and Arrow | 🟡 Super Rara | Tipo Fada | 400 / 200 | — | tea-gardner:5 7.92% |
+| <img src="relatorio-cartas/img/313.png" width="40" height="40" alt="313"> | 313 | Horn of Light | 🟡 Super Rara | — | 400 / 200 | — | yami-yugi:2 8.09% |
+| <img src="relatorio-cartas/img/315.png" width="40" height="40" alt="315"> | 315 | Dragon Treasure | 🟡 Super Rara | Tipo Dragão | 400 / 200 | — | ishizu-ishtar:2 5.85% |
+| <img src="relatorio-cartas/img/316.png" width="40" height="40" alt="316"> | 316 | Electro-Whip | 🟡 Super Rara | Tipo Trovão | 400 / 200 | — | alister:1 5.63% |
+| <img src="relatorio-cartas/img/317.png" width="40" height="40" alt="317"> | 317 | Cyber Shield | 🟡 Super Rara | Tipo Besta Alada | 400 / 200 | — | rare-hunter:3 8.78% |
+| <img src="relatorio-cartas/img/319.png" width="40" height="40" alt="319"> | 319 | Mystical Moon | 🟡 Super Rara | Tipo Besta-Guerreira | 400 / 200 | — | noah-kaiba:5 11% |
+| <img src="relatorio-cartas/img/321.png" width="40" height="40" alt="321"> | 321 | Malevolent Nuzzler | 🟡 Super Rara | — | 400 / 200 | — | noah-kaiba:3 11% |
+| <img src="relatorio-cartas/img/322.png" width="40" height="40" alt="322"> | 322 | Violet Crystal | 🟡 Super Rara | Tipo Zumbi | 400 / 200 | — | espa-roba:3 7.74% |
+| <img src="relatorio-cartas/img/323.png" width="40" height="40" alt="323"> | 323 | Book of Secret Arts | 🟡 Super Rara | Tipo Mago | 400 / 200 | — | rare-hunter:2 5% |
+| <img src="relatorio-cartas/img/324.png" width="40" height="40" alt="324"> | 324 | Invigoration | 🟡 Super Rara | Elem. Terra | 400 / 200 | — | ishizu-ishtar:1 4.79% |
+| <img src="relatorio-cartas/img/325.png" width="40" height="40" alt="325"> | 325 | Machine Conversion Factory | 🟡 Super Rara | Tipo Máquina | 400 / 200 | — | rebecca-hawkins:1 3% |
+| <img src="relatorio-cartas/img/326.png" width="40" height="40" alt="326"> | 326 | Raise Body Heat | 🟡 Super Rara | Tipo Dinossauro | 400 / 200 | — | maximillion-pegasus:2 6.11% |
+| <img src="relatorio-cartas/img/327.png" width="40" height="40" alt="327"> | 327 | Follow Wind | 🟡 Super Rara | Tipo Besta Alada | 400 / 200 | — | noah-kaiba:2 7.86% |
+| <img src="relatorio-cartas/img/328.png" width="40" height="40" alt="328"> | 328 | Power of Kaishin | 🟡 Super Rara | Tipo Aqua | 400 / 200 | — | rebecca-hawkins:2 4.58% |
+| <img src="relatorio-cartas/img/651.png" width="40" height="40" alt="651"> | 651 | Kunai with Chain | 🟡 Super Rara | — | 400 / 200 | — | maximillion-pegasus:3 11% |
+| <img src="relatorio-cartas/img/654.png" width="40" height="40" alt="654"> | 654 | Salamandra | 🟡 Super Rara | Elem. Fogo | 400 / 200 | — | alister:1 5.63% |
+| <img src="relatorio-cartas/img/668.png" width="40" height="40" alt="668"> | 668 | Shine Palace | 🟡 Super Rara | Elem. Luz | 400 / 200 | — | maximillion-pegasus:2 6.11% |
+| <img src="relatorio-cartas/img/318.png" width="40" height="40" alt="318"> | 318 | Elegant Egotist | 🟡 Super Rara | Tipo Fada | 350 / 150 | — | yugi-muto:2 6.55% |
+| <img src="relatorio-cartas/img/320.png" width="40" height="40" alt="320"> | 320 | Stop Defense | 🟡 Super Rara | — | 350 / 150 | — | yugi-muto:2 6.55% |
+| <img src="relatorio-cartas/img/329.png" width="40" height="40" alt="329"> | 329 | Dragon Capture Jar | 🟡 Super Rara | Tipo Dragão | 350 / 150 | — | serenity-wheeler:5 6.33%, serenity-wheeler:4 5.8% (+1) |
+| <img src="relatorio-cartas/img/350.png" width="40" height="40" alt="350"> | 350 | Dark-Piercing Light | 🟡 Super Rara | Elem. Luz | 350 / 150 | — | rafael:3 8.55% |
+| <img src="relatorio-cartas/img/652.png" width="40" height="40" alt="652"> | 652 | Magical Labyrinth | 🟡 Super Rara | — | 350 / 150 | — | yami-yugi:4 11% |
+| <img src="relatorio-cartas/img/655.png" width="40" height="40" alt="655"> | 655 | Cursebreaker | 🟡 Super Rara | — | 350 / 150 | — | espa-roba:4 11% |
+| <img src="relatorio-cartas/img/656.png" width="40" height="40" alt="656"> | 656 | Eternal Rest | 🟡 Super Rara | Tipo Zumbi | 350 / 150 | — | bonz:5 9.58%, bonz:4 8.06% (+1) |
+| <img src="relatorio-cartas/img/659.png" width="40" height="40" alt="659"> | 659 | Winged Trumpeter | 🟡 Super Rara | Tipo Besta Alada | 350 / 150 | — | yami-marik:3 11%, yami-marik:5 11% |
+| <img src="relatorio-cartas/img/785.png" width="40" height="40" alt="785"> | 785 | Multiply | 🟡 Super Rara | — | 350 / 150 | — | rebecca-hawkins:4 11%, rebecca-hawkins:5 11% |
+| <img src="relatorio-cartas/img/892.png" width="40" height="40" alt="892"> | 892 | Darkness Approaches | 🟡 Super Rara | Elem. Trevas | 350 / 150 | — | espa-roba:3 7.74% |
+| <img src="relatorio-cartas/img/898.png" width="40" height="40" alt="898"> | 898 | Beckon to Darkness | 🟡 Super Rara | Elem. Trevas | 350 / 150 | — | ishizu-ishtar:1 4.79% |
 
 ## 8. Campos
 
@@ -837,7 +832,7 @@ Equipam numa cópia de monstro (1 slot por carta), não entram no deck. Bônus �
 | <img src="relatorio-cartas/img/333.png" width="40" height="40" alt="333"> | 333 | Sogen | 🔵 Rara | Guerreiro, Besta-Guerreira | 200 / 200 | — |
 | <img src="relatorio-cartas/img/334.png" width="40" height="40" alt="334"> | 334 | Umi | 🔵 Rara | Peixe, Serpente Marinha, Trovão, Aqua | 200 / 200 | — |
 | <img src="relatorio-cartas/img/335.png" width="40" height="40" alt="335"> | 335 | Yami | 🔵 Rara | Demônio, Mago | 200 / 200 | — |
-| <img src="relatorio-cartas/img/901.png" width="40" height="40" alt="901"> | 901 | Toon World | 🟡 Super Rara | Toons | 1000 / 1000 | Ataque Direto |
+| <img src="relatorio-cartas/img/901.png" width="40" height="40" alt="901"> | 901 | Toon World | 🟣 Ultra Rara | Toons | 1000 / 1000 | Ataque Direto |
 | <img src="relatorio-cartas/img/935.png" width="40" height="40" alt="935"> | 935 | Vale dos Dragões | 🟡 Super Rara | Dragão | 300 / 300 | — |
 | <img src="relatorio-cartas/img/936.png" width="40" height="40" alt="936"> | 936 | Cidadela Arcana | 🟡 Super Rara | Mago | 300 / 300 | — |
 | <img src="relatorio-cartas/img/937.png" width="40" height="40" alt="937"> | 937 | Coliseu | 🟡 Super Rara | Guerreiro | 300 / 300 | — |
@@ -874,53 +869,53 @@ Medições do laboratório (`sim/meta_lab.mjs`): cada arquétipo de deck (coluna
 
 ```
 == base [early] estado do jogo | brutes: brute_30m_0s_0t, brute_24m_6s_0t, tribe_Dragon_0s, tribe_Dragon_6s
-brute_30m_0s_0t    méd  88% | vs brutes  94%  99% 100%
-slayer             méd  86% | vs brutes  56%  93%  99%  98%
-assassin_b         méd  72% | vs brutes  30%  86%  85% 100%
-brute_24m_6s_0t    méd  59% | vs brutes   6%  73%  90%
-control            méd  54% | vs brutes   3%  56% 100%  96%
-tribe_Dragon_0s    méd  51% | vs brutes   1%  28%  71%
-tribe_Dragon_6s    méd  44% | vs brutes   0%  10%  29%
-reanimar           méd  28% | vs brutes   0%   0%   0%   0%
-spell_lightning    méd  26% | vs brutes   0%   0%   0%   0%
-mill_early         méd  21% | vs brutes   0%   0%   0%   0%
-direct             méd  20% | vs brutes  21%  41%   5%   5%
-forçados 0 / 5280
+tribe_Dragon_0s    méd  99% | vs brutes 100% 100%  90%
+tribe_Dragon_6s    méd  89% | vs brutes 100% 100%  10%
+brute_30m_0s_0t    méd  73% | vs brutes  87%   0%   0%
+assassin_b         méd  68% | vs brutes   2%  87%   0%   5%
+brute_24m_6s_0t    méd  49% | vs brutes  13%   0%   0%
+reanimar           méd  39% | vs brutes   0%   2%   0%   0%
+slayer             méd  38% | vs brutes  27%  63%   0%   0%
+control            méd  36% | vs brutes   0%  33%   0%   7%
+spell_lightning    méd  27% | vs brutes   0%   0%   0%   0%
+direct             méd  20% | vs brutes  25%  38%   2%   7%
+mill_early         méd  13% | vs brutes   0%   0%   0%   0%
+forçados 0 / 3960
 ```
 
 ### Fase mid
 
 ```
 == base [mid] estado do jogo | brutes: brute_30m_0s_0t, brute_24m_6s_0t, tribe_Dragon_0s, tribe_Dragon_6s
-tribe_Dragon_0s    méd  89% | vs brutes 100% 100%  90%
-tribe_Dragon_6s    méd  69% | vs brutes  96%  99%  10%
-control            méd  69% | vs brutes  93%  96%  73%  96%
-direct             méd  54% | vs brutes  49%  60%  18%  28%
-brute_30m_0s_0t    méd  52% | vs brutes  65%   0%   4%
-assassin_b         méd  44% | vs brutes  22%  69%   0%  18%
-slayer             méd  44% | vs brutes  69%  93%   5%  66%
-mill_mid           méd  41% | vs brutes   4%  26%   0%   5%
-brute_24m_6s_0t    méd  38% | vs brutes  35%   0%   1%
-spell_lightning    méd  25% | vs brutes   9%  18%   0%   1%
-reanimar           méd  25% | vs brutes   0%   0%   0%   0%
-forçados 0 / 5280
+tribe_Dragon_0s    méd  91% | vs brutes  88%  98%  83%
+tribe_Dragon_6s    méd  76% | vs brutes  67%  92%  17%
+brute_30m_0s_0t    méd  73% | vs brutes 100%  12%  33%
+direct             méd  69% | vs brutes  80%  77%  40%  28%
+slayer             méd  52% | vs brutes  33%  83%  22%  60%
+brute_24m_6s_0t    méd  48% | vs brutes   0%   2%   8%
+mill_mid           méd  45% | vs brutes   2%  15%   0%   2%
+reanimar           méd  40% | vs brutes   0%   0%   0%   2%
+control            méd  25% | vs brutes   0%  53%   0%  22%
+assassin_b         méd  20% | vs brutes   0%   0%   0%   0%
+spell_lightning    méd  12% | vs brutes   0%   0%   0%   0%
+forçados 0 / 3960
 ```
 
 ### Fase late
 
 ```
 == base [late] estado do jogo | brutes: brute_30m_0s_0t, brute_24m_6s_0t, tribe_Dragon_0s, tribe_Dragon_6s
-brute_24m_6s_0t    méd  69% | vs brutes  53%  78%  60%
-control            méd  67% | vs brutes  92%  73%  70%  60%
-tribe_Dragon_6s    méd  64% | vs brutes  43%  40%  68%
-brute_30m_0s_0t    méd  61% | vs brutes  47%  78%  57%
-spell_lightning    méd  57% | vs brutes  70%  17%  82%  43%
-slayer             méd  53% | vs brutes  72%  62%  78%  90%
-tribe_Dragon_0s    méd  51% | vs brutes  22%  22%  32%
-direct             méd  44% | vs brutes  30%  38%  20%  15%
-mill_late          méd  35% | vs brutes   7%   3%   8%   2%
-assassin_b         méd  29% | vs brutes   3%   7%   2%   2%
-reanimar           méd  19% | vs brutes   0%   0%   0%   2%
+tribe_Dragon_6s    méd  74% | vs brutes  78%  37%  85%
+brute_24m_6s_0t    méd  69% | vs brutes  80%  73%  63%
+control            méd  68% | vs brutes  90%  77%  70%  47%
+tribe_Dragon_0s    méd  55% | vs brutes  43%  27%  15%
+brute_30m_0s_0t    méd  53% | vs brutes  20%  57%  22%
+direct             méd  52% | vs brutes  50%  53%  32%  12%
+spell_lightning    méd  52% | vs brutes  48%  13%  73%  43%
+slayer             méd  41% | vs brutes  68%  42%  50%  48%
+mill_late          méd  38% | vs brutes  12%  18%   7%   8%
+assassin_b         méd  34% | vs brutes   3%  25%   0%   0%
+reanimar           méd  15% | vs brutes   0%   0%   0%   0%
 forçados 0 / 3960
 ```
 
@@ -928,17 +923,17 @@ forçados 0 / 3960
 
 ```
 == base [end] estado do jogo | brutes: brute_30m_0s_0t, brute_24m_6s_0t, tribe_Dragon_0s, tribe_Dragon_6s
-brute_24m_6s_0t    méd  72% | vs brutes  48%  92%  88%
-brute_30m_0s_0t    méd  68% | vs brutes  52%  95%  85%
-slayer             méd  67% | vs brutes  77%  65% 100%  97%
-control            méd  66% | vs brutes  92%  63%  70%  60%
-tribe_Dragon_6s    méd  56% | vs brutes  15%  12%  68%
-spell_lightning    méd  55% | vs brutes  48%  27%  82%  43%
-tribe_Dragon_0s    méd  45% | vs brutes   5%   8%  32%
-mill_end           méd  44% | vs brutes  17%  12%  17%  20%
-direct             méd  42% | vs brutes  15%  38%  20%  15%
-assassin_b         méd  23% | vs brutes   2%   0%   2%   2%
-reanimar           méd  12% | vs brutes   0%   0%   0%   2%
+brute_24m_6s_0t    méd  73% | vs brutes  65% 100%  92%
+control            méd  70% | vs brutes  97%  78%  70%  53%
+slayer             méd  64% | vs brutes  90%  68%  90%  85%
+brute_30m_0s_0t    méd  63% | vs brutes  35%  93%  77%
+tribe_Dragon_6s    méd  60% | vs brutes  23%   8%  80%
+tribe_Dragon_0s    méd  47% | vs brutes   7%   0%  20%
+mill_end           méd  47% | vs brutes  13%  30%  15%  22%
+spell_lightning    méd  46% | vs brutes  42%   5%  58%  37%
+direct             méd  45% | vs brutes  30%  43%  20%  15%
+assassin_b         méd  24% | vs brutes   0%   2%   0%   0%
+reanimar           méd  11% | vs brutes   0%   0%   0%   0%
 forçados 0 / 3960
 ```
 
@@ -962,11 +957,11 @@ Resultados por rodada (original → rebalance) estão em [`docs/resultado-rebala
 Observações objetivas tiradas das tabelas acima, sem decisão de design:
 
 - **Keywords com poucas cartas (≤3):** 🚫 Anula Armadilhas (2).
-- **Monstros sem efeito com ATK ≥ 3000:** 10. Força bruta pura depende deles.
-- **Efeito em cartas Secretas:** 3 de 3 monstros Secret têm keyword.
-- **Cartas sem nenhuma fonte de drop** (fora Campos): 0.
-- **Monstros de efeito com ATK ≥ 3000:** 5.
-- **Magias por efeito:** Equip 11 · Varre campo 3 · Raigeki (varre inimigos) 1 · Cura 7 · Dano direto 6 · Enfraquece todos 7 · Armadilha: enfraquecer 12 · Dano em área 10 · Ritual 25 · Armadilha: atirador 4 · Controle Mental 2 · Descartar deck 4 · Reviver 1 · Dano em % do HP 1 · Buff de time 3 · Anular Magias 1.
+- **Monstros sem efeito com ATK ≥ 3000:** 13. Força bruta pura depende deles.
+- **Efeito em cartas Secretas:** 3 de 5 monstros Secret têm keyword.
+- **Cartas sem nenhuma fonte de drop** (fora Campos): 26.
+- **Monstros de efeito com ATK ≥ 3000:** 4.
+- **Magias por efeito:** Varre campo 3 · Raigeki (varre inimigos) 1 · Cura 7 · Dano direto 6 · Enfraquece todos 7 · Armadilha: enfraquecer 12 · Dano em área 10 · Ritual 27 · Armadilha: atirador 4 · Controle Mental 2 · Descartar deck 4 · Reviver 1 · Dano em % do HP 1 · Buff de time 3 · Anular Magias 1.
 
 _Espaço para suas anotações:_
 

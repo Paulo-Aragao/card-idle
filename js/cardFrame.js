@@ -23,6 +23,7 @@ export const FRAME_PALETTE = {
   effect: { base: "#d0662a", light: "#f6a05a", dark: "#86340f", label: "Monstro de Efeito" },
   spell: { base: "#1a9a82", light: "#5ad8b8", dark: "#0a5e4c", label: "Magia" },
   trap: { base: "#b23c88", light: "#ea7ac2", dark: "#6e1c56", label: "Armadilha" },
+  ritual: { base: "#2f6fd0", light: "#86b8ff", dark: "#173f86", label: "Monstro Ritual" },
 };
 
 // cantos de foil por raridade (SEC: um tom do prisma em cada canto)
@@ -38,6 +39,7 @@ const INNER = "#28201c";
 /** Tipo de moldura que a carta usa no jogo. */
 export function frameTypeOf(card) {
   if (!card.isMonster) return card.category === "Trap" ? "trap" : "spell";
+  if (card.ritualOnly) return "ritual"; // borda azul: só nasce de uma Magia de Ritual, dentro do duelo
   return card.effects?.length ? "effect" : "normal";
 }
 

@@ -87,3 +87,29 @@ Object.assign(VARIANTS, {
   K1: { label: "dreno x2, fúria x1.6, legado x1.5, poder sombrio x1.8", effects: { ...scale("lifesteal", (e) => ({ ...e, value: Math.min(100, e.value * 2) })), ...scale("fury", mul("value", 1.6)), ...scale("legacy", (e) => ({ ...e, atk: Math.min(90, Math.round(e.atk * 1.5)), hp: Math.min(90, Math.round(e.hp * 1.5)) })), ...scale("grave_power", mul("value", 1.8)) } },
   K2: { label: "dreno 100, fúria x2.2, legado x2, poder sombrio x2.5", effects: { ...scale("lifesteal", (e) => ({ ...e, value: 100 })), ...scale("fury", mul("value", 2.2)), ...scale("legacy", (e) => ({ ...e, atk: Math.min(100, e.atk * 2), hp: Math.min(100, e.hp * 2) })), ...scale("grave_power", mul("value", 2.5)) } },
 });
+
+// Mão persistente + golpe sem defesa (A/B contra a regra antiga) e Exodia
+Object.assign(VARIANTS, {
+  OLD: { label: "regra antiga (standby + deck vazio perde)", rules: { handLogic: false, directHitLoses: false } },
+  HAND: { label: "só mão persistente (sem golpe letal)", rules: { directHitLoses: false } },
+  EXN: { label: "Exodia natural: 5 peças na mão vencem", exodia: { naturalWin: true, contract: null } },
+  EXW: { label: "Exodia: contrato vence", exodia: { naturalWin: false, contract: "win" } },
+  EXS: { label: "Exodia: contrato invoca +4000", exodia: { naturalWin: false, contract: "summon", bonus: 4000 } },
+  EXS2: { label: "Exodia: contrato invoca +2000", exodia: { naturalWin: false, contract: "summon", bonus: 2000 } },
+  EX0: { label: "Exodia sem peças presas (normal)", exodia: { hold: false, naturalWin: false, contract: null } },
+});
+Object.assign(VARIANTS, {
+  EXS4: { label: "Exodia: contrato (4 peças) invoca +4000", exodia: { naturalWin: false, contract: "summon", bonus: 4000, parts: 4 } },
+  EXS3: { label: "Exodia: contrato (3 peças) invoca +4000", exodia: { naturalWin: false, contract: "summon", bonus: 4000, parts: 3 } },
+  EXW4: { label: "Exodia: contrato (4 peças) vence", exodia: { naturalWin: false, contract: "win", parts: 4 } },
+  EXW3: { label: "Exodia: contrato (3 peças) vence", exodia: { naturalWin: false, contract: "win", parts: 3 } },
+  EXN4: { label: "Exodia natural: 4 peças na mão vencem", exodia: { naturalWin: true, naturalParts: 4, contract: null } },
+});
+
+Object.assign(VARIANTS, {
+  RZ1: { label: "ritual Zumbi +1500", ritualBonus: { 699: 1500 } },
+  RZ2: { label: "ritual Zumbi +2500", ritualBonus: { 699: 2500 } },
+  RA5: { label: "todos os rituais +500", ritualBonusAll: 500 },
+  RA10: { label: "todos os rituais +1000", ritualBonusAll: 1000 },
+  RA0: { label: "rituais com nerf (sem bônus; base)", ritualBonusAll: 0 },
+});

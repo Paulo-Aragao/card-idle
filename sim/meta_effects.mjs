@@ -86,6 +86,7 @@ export function extraRoster(lab, tier = "end") {
   R.push(mk("weaken", "Enfraquecer", kw("weaken"), spells([S.raigeki])));
   R.push(mk("legacy", "Legado", kw("legacy"), spells([S.raigeki])));
   R.push(mk("grave", "Poder Sombrio", kw("grave_power"), spells([S.raigeki, S.reborn])));
+  R.push(...ritualRoster(lab, tier));
   return R;
 }
 
@@ -111,3 +112,24 @@ async function main() {
   console.log("forçados", res.forced, "/", res.total);
 }
 if (process.argv[1]?.endsWith("meta_effects.mjs")) main();
+
+/** Decks de Ritual e Exodia (Magias de Ritual jogáveis; ver docs/PROPOSTA-RITUAIS-E-MAO.md). */
+export function ritualRoster(lab, tier = "end") {
+  const R = [];
+  const ok = (ids) => ids.filter((id) => lab.card(id) && lab.allowed(lab.card(id), tier));
+  const ofType = (t, n = 99) => lab.byPower(lab.pool(tier, (c) => c.monsterType === t), 300).slice(0, n);
+  const mkR = (key, name, mons, non) => ({ ...lab.make(key, name, "Ritual", mons.concat(lab.byPower(lab.pool(tier), 0)), non, { field: "auto" }), group: "Ritual" });
+  // Dragões: Cinco Cabeças (5 Dragões), Ultimate (3 Blue-Eyes), Tri-Horned (4), Serpent Night (3), Yamadron (2)
+  R.push(mkR("rit_dragon", "Ritual Dragões", ofType("Dragon"), ok(["981", "675", "680", "691", "666", S.raigeki, S.reborn])));
+  // Guardiões: Sanga + Kazejin + Suijin x3 e o Ritual do Guardião do Portão
+  R.push(mkR("rit_gate", "Ritual Guardiões do Portão", ["371", "372", "373"].map((i) => lab.card(i)).filter(Boolean).concat(ofType("Warrior")), ok(["667", "670", "697", "679", S.raigeki, S.reborn])));
+  R.push(mkR("rit_warrior", "Ritual Guerreiros", ofType("Warrior"), ok(["670", "697", "679", "677", "676", "665", S.raigeki])));
+  R.push(mkR("rit_spell", "Ritual Magos", ofType("Spellcaster"), ok(["722", "698", "693", "783", S.raigeki, S.reborn])));
+  R.push(mkR("rit_zombie", "Ritual Zumbis (Reanimar)", ofType("Zombie"), ok(["699", S.raigeki, S.reborn])));
+  // Exodia: as 5 peças (1 de cada) + contrato + corpos fortes
+  const parts = ["017", "018", "019", "020", "021"].map((i) => lab.card(i)).filter(Boolean);
+  const ids = [...ok(["982", S.pot, S.reborn, S.raigeki]), ...parts.map((p) => p.id)];
+  lab.fill(ids, lab.byPower(lab.pool(tier), 0), 30);
+  R.push({ key: "exodia", name: "Exodia (5 peças + Contrato)", group: "Ritual", ids: ids.slice(0, 30), field: null, relics: [] });
+  return R;
+}

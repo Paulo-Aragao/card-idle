@@ -41,7 +41,7 @@ export class DeckLab {
   constructor(db) {
     this.db = db;
     this.list = db.list;
-    this.monsters = db.list.filter((c) => c.isMonster);
+    this.monsters = db.list.filter((c) => c.isMonster && !c.ritualOnly); // monstros Ritual só nascem de Magia de Ritual
     this.fields = db.list.filter((c) => c.isField);
   }
 

@@ -30,7 +30,7 @@ for (const [k, l] of Object.entries(drops)) for (const d of l) {
 }
 // toda carta que um rival usa precisa poder cair de algum duelista (nada "impossível de conseguir" em deck de NPC)
 for (const [k, t] of Object.entries(decks)) for (const id of new Set(t.deck)) if (!got.has(id)) fail(`${k}: ${db.byId.get(id)?.name || id} está no deck mas não cai de ninguém`);
-const miss = db.list.filter((c) => !got.has(c.id));
+const miss = db.list.filter((c) => !c.ritualOnly && !got.has(c.id)); // monstros Ritual só nascem de Magia de Ritual (não dropam)
 if (miss.length) fail(`${miss.length} cartas sem drop: ${miss.slice(0, 8).map((c) => c.name).join(", ")}`);
 console.log(bad ? `${bad} problema(s)` : `OK: ${LADDER.length} decks válidos, ${db.list.length} cartas com drop, infinito ${drops.inf.length}`);
 process.exit(bad ? 1 : 0);

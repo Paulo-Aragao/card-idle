@@ -1,7 +1,7 @@
 {
   "metadata": {
     "game": "Yu-Gi-Oh! The Sacred Cards",
-    "total_entries": 933,
+    "total_entries": 937,
     "total_game_cards": 897,
     "sliced_images_count": 900,
     "missing_image_ranges": [],
@@ -14418,6 +14418,44 @@
         "image_url": "https://images.ygoprodeck.com/images/cards/97590747.jpg",
         "image_url_small": "https://images.ygoprodeck.com/images/cards_small/97590747.jpg",
         "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/97590747.jpg"
+      }
+    },
+    {
+      "tsc_number": 380,
+      "tsc_id": "380",
+      "tsc_name": "Blue-Eyes Ultimate Dragon",
+      "tsc_password": "23995346",
+      "pixelart_image": "cards/380.png",
+      "has_pixelart": true,
+      "is_game_only": false,
+      "match_method": "password",
+      "sacred_cards": {
+        "deck_cost": 255,
+        "card_type": "Monster",
+        "monster_type": "Ritual",
+        "type": "Dragon",
+        "alignment": "Divine",
+        "level": 12,
+        "atk": 4500,
+        "def": 3800
+      },
+      "ygoprodeck": {
+        "id": 23995346,
+        "name": "Blue-Eyes Ultimate Dragon",
+        "type": "Fusion Monster",
+        "humanReadableCardType": "Fusion Monster",
+        "frameType": "fusion",
+        "desc": "\"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\"",
+        "atk": 4500,
+        "def": 3800,
+        "level": 12,
+        "race": "Dragon",
+        "attribute": "LIGHT",
+        "archetype": "Blue-Eyes",
+        "ygoprodeck_url": "https://ygoprodeck.com/card/blue-eyes-ultimate-dragon-2067",
+        "image_url": "https://images.ygoprodeck.com/images/cards/23995346.jpg",
+        "image_url_small": "https://images.ygoprodeck.com/images/cards_small/23995346.jpg",
+        "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/23995346.jpg"
       }
     },
     {
@@ -33296,6 +33334,44 @@
       }
     },
     {
+      "tsc_number": 889,
+      "tsc_id": "889",
+      "tsc_name": "F.G.D.",
+      "tsc_password": "99267150",
+      "pixelart_image": "cards/889.png",
+      "has_pixelart": true,
+      "is_game_only": false,
+      "match_method": "password",
+      "sacred_cards": {
+        "deck_cost": 169,
+        "card_type": "Monster",
+        "monster_type": "Ritual",
+        "type": "Dragon",
+        "alignment": "Divine",
+        "level": 12,
+        "atk": 5000,
+        "def": 5000
+      },
+      "ygoprodeck": {
+        "id": 99267150,
+        "name": "Five-Headed Dragon",
+        "type": "Fusion Monster",
+        "humanReadableCardType": "Fusion Effect Monster",
+        "frameType": "fusion",
+        "desc": "5 Dragon monsters\r\nMust be Fusion Summoned. Cannot be destroyed by battle with a DARK, EARTH, WATER, FIRE, or WIND monster.",
+        "atk": 5000,
+        "def": 5000,
+        "level": 12,
+        "race": "Dragon",
+        "attribute": "DARK",
+        "archetype": null,
+        "ygoprodeck_url": "https://ygoprodeck.com/card/five-headed-dragon-8242",
+        "image_url": "https://images.ygoprodeck.com/images/cards/99267150.jpg",
+        "image_url_small": "https://images.ygoprodeck.com/images/cards_small/99267150.jpg",
+        "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/99267150.jpg"
+      }
+    },
+    {
       "tsc_number": 891,
       "tsc_id": "891",
       "tsc_name": "Messenger of Peace",
@@ -34875,6 +34951,72 @@
         "type": "Trap Card",
         "humanReadableCardType": "Normal Trap",
         "frameType": "trap",
+        "desc": "",
+        "atk": null,
+        "def": null,
+        "level": null,
+        "race": "Normal",
+        "attribute": null
+      }
+    },
+    {
+      "tsc_number": 981,
+      "tsc_id": "981",
+      "tsc_name": "Ritual do Dragão de Cinco Cabeças",
+      "tsc_password": null,
+      "pixelart_image": "cards/981.png",
+      "has_pixelart": true,
+      "is_game_only": true,
+      "match_method": "custom",
+      "sacred_cards": {
+        "deck_cost": 0,
+        "card_type": "Magic",
+        "monster_type": null,
+        "type": null,
+        "alignment": null,
+        "level": null,
+        "atk": null,
+        "def": null
+      },
+      "ygoprodeck": {
+        "id": null,
+        "name": "Ritual do Dragão de Cinco Cabeças",
+        "type": "Spell Card",
+        "humanReadableCardType": "Normal Spell",
+        "frameType": "spell",
+        "desc": "",
+        "atk": null,
+        "def": null,
+        "level": null,
+        "race": "Normal",
+        "attribute": null
+      }
+    },
+    {
+      "tsc_number": 982,
+      "tsc_id": "982",
+      "tsc_name": "Contrato do Proibido",
+      "tsc_password": null,
+      "pixelart_image": "cards/982.png",
+      "has_pixelart": true,
+      "is_game_only": true,
+      "match_method": "custom",
+      "sacred_cards": {
+        "deck_cost": 0,
+        "card_type": "Magic",
+        "monster_type": null,
+        "type": null,
+        "alignment": null,
+        "level": null,
+        "atk": null,
+        "def": null
+      },
+      "ygoprodeck": {
+        "id": null,
+        "name": "Contrato do Proibido",
+        "type": "Spell Card",
+        "humanReadableCardType": "Normal Spell",
+        "frameType": "spell",
         "desc": "",
         "atk": null,
         "def": null,

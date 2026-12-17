@@ -1,4 +1,6 @@
-# Proposta — Rituais jogáveis + mão persistente (para revisão, NADA implementado)
+# Rituais jogáveis + mão persistente — IMPLEMENTADO (decisões do criador no fim)
+
+> **Status:** implementado e medido. Este arquivo guarda a proposta original; o que foi decidido e os resultados estão em [BALANCE.md](BALANCE.md) §2–3 e no GDD 3.1/3.2/4.1. Diferenças em relação à proposta: perder = **golpe sem defesa** (deck vazio não perde sozinho, ideia do criador, estilo Digimon); **Armadilhas saem da mão**; todo equipamento é de inventário; saves antigos são ignorados (SQL de reset em `supabase/reset_saves.sql`); Exodia **invoca** (Contrato do Proibido, +4000) porque vitória direta dava 89–98%; a Magia nova do Dragão de Cinco Cabeças é a #981 e o Contrato do Proibido a #982; as raridades dos Rituais seguem a do monstro invocado.
 
 Ideia do criador: as Magias de Ritual deixam de ser "+400/+400" e passam a **invocar versões Ritual de monstros**, cartas azuis que **só existem durante o duelo**. Junto, o jogo passa a entender que o jogador tem uma **mão**: compra até ter monstros jogáveis e guarda Magias que ainda não podem resolver. Este documento organiza a ideia, propõe regras fechadas o bastante para implementar e lista as decisões que dependem de você.
 

@@ -1,0 +1,32 @@
+{
+"rules": {"exodia":{"hold":true,"naturalWin":false,"contract":"summon","bonus":4000}},
+"defs": {
+  "665": {"monster":"362","need":{"type":"Warrior","n":2}},
+  "666": {"monster":"357","need":{"type":"Dragon","n":2}},
+  "667": {"monster":"374","need":{"ids":["371","372","373"]}},
+  "670": {"monster":"364","need":{"type":"Warrior","n":4}},
+  "671": {"monster":"360","need":{"type":"Fiend","n":4}},
+  "673": {"monster":"356","need":{"type":"Beast","n":3}},
+  "674": {"monster":"365","need":{"type":"Fiend","n":2}},
+  "675": {"monster":"380","need":{"ids":["001","001","001"]}},
+  "676": {"monster":"701","need":{"type":"Warrior","n":2}},
+  "677": {"monster":"702","need":{"type":"Warrior","n":2}},
+  "678": {"monster":"703","need":{"types":["Beast-Warrior","Beast"],"n":3}},
+  "679": {"monster":"704","need":{"type":"Warrior","n":3}},
+  "680": {"monster":"705","need":{"type":"Dragon","n":4}},
+  "691": {"monster":"706","need":{"type":"Dragon","n":3}},
+  "692": {"monster":"710","need":{"type":"Aqua","n":3}},
+  "693": {"monster":"720","need":{"type":"Spellcaster","n":2}},
+  "694": {"monster":"709","need":{"type":"Fiend","n":3}},
+  "695": {"monster":"715","need":{"type":"Fiend","n":2}},
+  "696": {"monster":"717","need":{"type":"Insect","n":3}},
+  "697": {"monster":"716","need":{"type":"Warrior","n":3}},
+  "698": {"monster":"708","need":{"type":"Spellcaster","n":4}},
+  "699": {"monster":"719","need":{"type":"Zombie","n":2}},
+  "700": {"monster":"718","need":{"type":"Fish","n":3}},
+  "722": {"monster":"721","need":{"type":"Spellcaster","n":4}},
+  "783": {"monster":"731","need":{"type":"Spellcaster","n":2}},
+  "981": {"monster":"889","need":{"type":"Dragon","n":5}},
+  "982": {"monster":"021","exodia":true}
+}
+}

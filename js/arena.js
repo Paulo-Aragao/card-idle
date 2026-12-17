@@ -68,6 +68,9 @@ export class ArenaView {
       player: { deck: this.$("player-deck"), gy: this.$("player-gy"), deckCount: this.$("player-deck-count"), gyCount: this.$("player-gy-count") },
       enemy: { deck: this.$("enemy-deck"), gy: this.$("enemy-gy"), deckCount: this.$("enemy-deck-count"), gyCount: this.$("enemy-gy-count") },
     };
+    this.hands = { player: this.$("player-hand"), enemy: this.$("enemy-hand") };
+    this.handShown = { player: "", enemy: "" };
+    this.handOrigin = null; // lado cuja Magia sai da mão (a carta voa de lá)
     this.gems = [0, 1, 2].map((i) => this.$(`lane-gem-${i}`));
     this.synergyTags = { player: this.$("player-synergy"), enemy: this.$("enemy-synergy") };
     this.fieldSlots = { player: this.$("player-field"), enemy: this.$("enemy-field") };
@@ -325,6 +328,7 @@ export class ArenaView {
       this.syncField(side, s.field);
       p.deckCount.textContent = s.deck.length;
       p.gyCount.textContent = s.graveyard;
+      this.syncHand(side, state);
       p.deck.classList.toggle("empty", s.deck.length === 0);
       p.deck.classList.toggle("low", s.deck.length > 0 && s.deck.length <= 8);
       const tag = this.synergyTags[side];
@@ -428,6 +432,13 @@ export class ArenaView {
         return this.onSpell(ev, state);
       case "spell_hold":
         return this.onSpellHold(ev);
+      case "spell_draw":
+        this.handOrigin = ev.fromHand ? ev.side : null;
+        return this.flashHandCard(ev.side, ev.card?.id);
+      case "hand_discard":
+        return this.onHandDiscard(ev);
+      case "exodia_win":
+        return this.onExodiaWin(ev);
       case "combat_calc":
         return this.onCalc(ev, state);
       case "strike":
@@ -749,8 +760,48 @@ export class ArenaView {
   /** Magia comprada sem as 3 zonas ocupadas: fica em standby na mão (carta voa para a pilha do deck e some). */
   onSpellHold(ev) {
     const pile = this.piles[ev.side].deck;
-    this.pop(pile, `🃏 standby ×${ev.held}`, "info", 0, { rise: 26 });
+    this.pop(pile, ev.part ? `🧩 peça ×${ev.held}` : `🃏 mão ×${ev.held}`, "info", 0, { rise: 26 });
+    this.flyCard(pile, this.hands[ev.side], { back: true, duration: 170 });
     sound.playHold?.();
+  }
+
+  /** Faixa da mão: cartas guardadas (Magias, Rituais, Armadilhas, peças de Exodia). Seu lado de frente; o do rival de costas. */
+  syncHand(side, state) {
+    const ids = state[side].hand;
+    const key = ids.join(",");
+    if (this.handShown[side] === key) return;
+    const prev = this.handShown[side] ? this.handShown[side].split(",") : [];
+    this.handShown[side] = key;
+    const row = this.hands[side];
+    row.classList.toggle("empty", !ids.length);
+    row.innerHTML = ids
+      .map((id, i) => {
+        const c = this.engine?.cardDb?.byId.get(id);
+        const fresh = i >= prev.length ? " new" : "";
+        const kind = !c ? "spell" : c.isMonster ? "part" : c.category === "Trap" ? "trap" : c.spellProfile?.kind === "ritual" ? "ritual" : "spell";
+        if (side === "enemy") return `<span class="hand-card back${fresh}" data-id="${id}" title="Carta na mão do oponente"></span>`;
+        return `<span class="hand-card kind-${kind}${fresh}" data-id="${id}" title="${c ? `${c.name}: ${c.spellProfile?.summary || c.desc || ""}` : ""}"><img src="${c?.artImage || c?.image || ""}" alt="" /></span>`;
+      })
+      .join("");
+  }
+
+  flashHandCard(side, id) {
+    const el = id ? this.hands[side].querySelector(`.hand-card[data-id="${id}"]`) : null;
+    if (el) el.classList.add("used");
+  }
+
+  onHandDiscard(ev) {
+    this.pop(this.hands[ev.side], "🗑️ mão cheia", "info", 0, { rise: 22 });
+    sound.playHold?.();
+  }
+
+  onExodiaWin(ev) {
+    const c = this.at(this.mat);
+    this.vfx.flashScreen("#ffd24a", 0.7, 0.4);
+    this.vfx.runeCircle(c.x, c.y, { palette: ELEMENT_PALETTE.Gold, radius: 120, life: 1.2 });
+    this.pop(this.mat, "🗿 EXODIA!", "crit", 3, { rise: 40 });
+    sound.playSpell();
+    shake(this.mat, 8);
   }
 
   onSpell(ev, state) {
@@ -767,7 +818,9 @@ export class ArenaView {
     if (ev.summoned) this.deferred.add(ev.summoned.uid);
     if (ev.stolen) this.moving.add(ev.stolen.uid);
 
-    this.flyCard(pile, mid, { img: ev.card.image, duration: 170 });
+    const origin = this.handOrigin === ev.side ? this.hands[ev.side] : pile;
+    this.handOrigin = null;
+    this.flyCard(origin, mid, { img: ev.card.image, duration: 170 });
     setTimeout(() => this.showCutin(ev), t(130));
     if (isTrap) sound.playTrap();
     else sound.playSpell();
@@ -832,6 +885,20 @@ export class ArenaView {
         break;
       case "reborn":
       case "ritual": {
+        if (ev.ritual) {
+          // 🔮 Ritual jogável: cartas banidas somem do Cemitério, a runa azul sobe e o monstro Ritual surge
+          const gy = this.piles[ev.side].gy;
+          this.pop(gy, `🌀 ${ev.ritual.banished.length} banidas`, "info", 1, { rise: 30 });
+          this.vfx.flashScreen("#6aa8ff", 0.4, 0.3);
+          targetEls.forEach((el) => {
+            const c = this.at(el);
+            this.vfx.runeCircle(c.x, c.y, { palette: ELEMENT_PALETTE.Spell, radius: 70, life: 1 });
+            this.vfx.pillar(c.x, c.y + (c.h || 60) / 2, { palette: ELEMENT_PALETTE.Spell, width: 60 });
+          });
+          shake(this.mat, 6);
+          sound.playRitualSummon?.();
+          break;
+        }
         const pal = vfxKind === "reborn" ? ELEMENT_PALETTE.Gold : ELEMENT_PALETTE.Neutral;
         targetEls.forEach((el) => {
           const c = this.at(el);
@@ -1437,8 +1504,21 @@ export class ArenaView {
 
   onDirect(ev) {
     const unit = this.units.get(ev.uid);
-    const target = this.piles[ev.attackerSide === "player" ? "enemy" : "player"].deck;
+    const defender = ev.attackerSide === "player" ? "enemy" : "player";
+    const target = ev.lethal ? this.zones[defender][ev.lane] : this.piles[defender].deck;
     if (!unit) return;
+    if (ev.lethal) {
+      // ⚔️ golpe sem defesa: zona vazia levou o ataque (fim do duelo)
+      const tc = this.at(target);
+      this.vfx.projectile(this.at(unit.el), tc, { palette: this.palette(ev.element), duration: t(220) / 1000, size: 5, arc: 20, onHit: () => {
+        this.vfx.burst(tc.x, tc.y, { palette: this.palette(ev.element), count: 60, speed: 320 });
+        this.vfx.flashScreen("#ff4a4a", 0.45, 0.35);
+        this.pop(target, "⚔️ GOLPE DIRETO", "crit", 3, { rise: 36 });
+        sound.playDirect();
+        shake(this.mat, 9);
+      } });
+      return;
+    }
     const g = gsap();
     const ac = this.at(unit.el);
     const tc = this.at(target);
