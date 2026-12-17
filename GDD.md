@@ -128,7 +128,7 @@ Definido declarativamente em [js/effectsData.js](file:///E:/Projetos/Web/ygo-lik
 | ☠️ | **Toque Mortífero** | `deathtouch` | Ao causar dano de combate a um monstro, destrói-o imediatamente (salvo por `Sobrevida`). |
 | 🛡️ | **Sobrevida** | `sturdy` | **Uma única vez por duelo**: ao levar golpe letal com `HP > 1`, resiste com **1 HP**. Depois de usada (ou com `1 HP`), morre normalmente. |
 | ⚡ | **Primeiro Golpe** | `first_strike` | Golpeia antes de receber dano, mesmo sem vantagem elemental; se abater o alvo, não leva contra-ataque. Se o rival também tem prioridade (elemento ou keyword), o golpe é simultâneo. |
-| 🚑 | **Resgate `X`** | `rescue` | `X` = Tipo (ex.: uma Fada que ressuscita um Zumbi). Ao morrer, ressuscita do Cemitério o **monstro mais forte do Tipo X sem Resgate**; ele volta no próximo turno com **1 HP**. **`Resgate Qualquer` (`monsterType: "Any"`, `hp: 100`)**: o mais forte de **qualquer Tipo, do Cemitério próprio ou inimigo**, voltando com `hp`% do HP (as 8 Fadas do arquétipo Reanimar). Sem `X`, usa o próprio Tipo. |
+| 🚑 | **Resgate `X`** | `rescue` | `X` = Tipo (ex.: uma Fada que ressuscita um Zumbi). Ao morrer, ressuscita do Cemitério o **monstro mais forte do Tipo X sem Resgate**; ele volta no próximo turno com **1 HP**. **Regra v2: todo Resgate é de um Tipo específico** (keyword de deck tribal: ~64 cartas, 3 por tribo; `hp` = % do HP ao voltar, 50; Fada 60). `Any` segue aceito pelo motor, mas nenhuma carta o usa. Sem `X`, usa o próprio Tipo. |
 | 📣 | **Recrutar (`Tipo`)** | `recruit` | Ao morrer, busca o **monstro mais forte do Tipo específico** no deck e o coloca na mesma zona **na hora**: o recrutado entra ainda neste turno e já golpeia, sem revide, quem abateu o recrutador |
 | 👻 | **Ataque Direto** | `direct_strike` | Ataca o deck rival diretamente (`-1 carta`, ou `value` cartas: Toons = 2), **não causa dano ao monstro oposto**, mas **leva o ataque dele normalmente** *(se deck rival = 0, combate normalmente)*. |
 | 🪞 | **Reflexo `X%`** | `reflect` | Devolve `X%` do dano de combate recebido ao atacante. |
@@ -293,3 +293,18 @@ Substitui a campanha linear de 13 fases. Fonte única declarativa: `js/duelistsD
 **Social/PVP (depois):** vitrine de 6 cartas (com opção de esconder), brilho do foil na arena, contador por tipo, medalhas nas Conquistas, cartão "achei um foil" sem preço.
 
 **Ordem sugerida:** M1 save v9 + Mercado por variante + fragmentos/Forja → M2 foil solo (2 tipos) → M3 foil vendável + Prisma/Eclipse → M4 PVP. Simular antes de cada marco (chance de foil, oferta do Mercado, DP total).
+
+---
+
+## 12. Balanceamento (cartas, efeitos e Magias)
+
+Resumo das decisões e do estado atual: **[docs/BALANCE.md](docs/BALANCE.md)**. Como medir e recalibrar (checklist, `meta_lab`, variantes, escada, relatórios): **[docs/GUIA-TESTES-SIMULACOES.md](docs/GUIA-TESTES-SIMULACOES.md)**. Catálogo com imagens de todas as cartas e as tabelas dos testes: [docs/RELATORIO-CARTAS.md](docs/RELATORIO-CARTAS.md). Histórico por rodada: [docs/resultado-rebalance-efeitos.md](docs/resultado-rebalance-efeitos.md).
+
+**Decisões fechadas do rebalance de efeitos** (referência de comparação: commit `48c0aac`, o original):
+- **Objetivo:** a força bruta (os maiores ATK) não pode ser sempre a melhor; decks de efeito precisam ser viáveis no **late/end** (prioridade do criador; no early/mid a força bruta ser boa é aceitável).
+- **Primeiro Golpe + Toque Mortífero nunca na mesma carta**: o combo vem de Equipamento **com afinidade** (#301 Guerreiro → Primeiro Golpe; #302 Trevas → Toque Mortífero).
+- **Magias de poder clássicas intactas**; 9 Magias/Armadilhas novas (#972–#980). **Standby:** Magia comprada com zona vazia espera na mão até as 3 zonas ocuparem (ou deck vazio); **isentas** Controle Mental e Monster Reborn. Rituais seguem em standby (hoje 25 cartas idênticas: +400/+400 — a conversar).
+- **Deuses Egípcios:** 1 cópia por deck e imunes a Magia (`spellproof`). **Removidos:** Blue-Eyes Ultimate Dragon, F.G.D., Dragon Master Knight. **Guardiões do Portão:** Sanga, Kazejin e Suijin têm Sobrevida; o Gate Guardian não (3 cópias).
+- **Resgate por Tipo** (tribal), **Poder Sombrio** e **Caçador** genéricos por Tipo/Elemento, **Reflexo** como counter da força bruta, mais Fúria/Dreno/Legado e Enfraquecer em SR/UR. Mundo Toon: +1000/+1000 e Ataque Direto 1. Jinzo só anula Armadilhas.
+- **Lições:** o deck bruto é "os mais fortes", então qualquer buff em UR/SEC infla a força bruta; decks de uma keyword só falham por falta de corpo (não por valor); mexer em keyword exige conferir se os arquétipos do roster ainda montam deck válido.
+

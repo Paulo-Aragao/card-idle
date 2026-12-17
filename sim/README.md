@@ -7,6 +7,8 @@ node sim/run-all.mjs           # bateria completa (~15–20 min) → sim/out/RES
 node sim/run-all.mjs --quick   # amostras pequenas (~1 min), só para ver se nada quebrou
 ```
 
+> Guia passo a passo (checklist, `meta_lab`, variantes, retune da escada, relatórios): [docs/GUIA-TESTES-SIMULACOES.md](../docs/GUIA-TESTES-SIMULACOES.md). Estado do balanceamento: [docs/BALANCE.md](../docs/BALANCE.md).
+
 Scripts avulsos (todos aceitam `--games=N`):
 
 | Script | O que mede |
@@ -23,6 +25,8 @@ Scripts avulsos (todos aceitam `--games=N`):
 | `variants.mjs --games=N [--only=…]` | A/B de regras: torneio (Endgame e Meio) com cada conjunto de regras e diversidade do meta. |
 | `experiments.mjs --games=N` | Experimentos de uma variável (nº de magias, tier list de magias, valor da tribo, Campo, relíquias) contra um gauntlet. |
 | `capacity.mjs --games=N --budgets=…` | Experimento histórico de Capacidade de Deck (regra já removida do jogo); mantido para referência. |
+| `meta_lab.mjs --v=… --tier=… [--extra] [--only=…]` | Laboratório do rebalance de efeitos: arquétipos × força bruta por fase, com variantes em memória (`meta_variants.mjs`). |
+| `report_cards.mjs`, `proposta_efeitos_v2.mjs` | Geram `docs/RELATORIO-CARTAS.md` e `docs/PROPOSTA-EFEITOS-V2.md`. |
 | `run-all.mjs [--quick]` | Roda toda a bateria acima e junta os resultados em `sim/out/RESULTADOS.md`. |
 | `keywords_check.mjs` | Cenários de borda das keywords `rescue`, `first_strike`, `sturdy` (uma vez) e `piercing`. |
 | `duelists_check.mjs` | Valida `data/duelists.json`: decks de 30 (máx. cópias), campos válidos, toda carta com drop, drops coerentes. |
