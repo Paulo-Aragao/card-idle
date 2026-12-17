@@ -69,3 +69,21 @@ Object.assign(VARIANTS, {
   T11: { label: "Toon direct 1 + 1000/1000", toonField: [{ type: "direct_strike", value: 1 }], toonStats: { atk: 1000, hp: 1000 } },
 });
 VARIANTS.T12 = { label: "Toon direct 1 + 1500/1500", toonField: [{ type: "direct_strike", value: 1 }], toonStats: { atk: 1500, hp: 1500 } };
+
+// v2: isolar o que inflou a força bruta (Guardiões do Portão com Sobrevida; Enfraquecer nas UR)
+const nul = (l) => Object.fromEntries(l.map((i) => [i, null]));
+Object.assign(VARIANTS, {
+  NOGG: { label: "v2 sem Sobrevida nos Guardiões (371/373/374)", effects: nul(["371", "373", "374"]) },
+  NOUR: { label: "v2 sem Enfraquecer nas UR", effects: nul(["812", "085", "360", "888"]) },
+  NOBOTH: { label: "v2 sem Sobrevida GG e sem Enfraquecer UR", effects: nul(["371", "373", "374", "812", "085", "360", "888"]) },
+});
+
+// v2 calibração dos valores novos: reescala sobre o JSON da proposta (mesmos ids)
+import { readFileSync } from "node:fs";
+const P2 = JSON.parse(readFileSync(new URL("./proposta_efeitos_v2.json", import.meta.url), "utf8"));
+const scale = (kw, f) => Object.fromEntries(Object.entries(P2).filter(([, l]) => l.some((e) => e.type === kw)).map(([id, l]) => [id, l.map((e) => (e.type === kw ? f(e) : e))]));
+const mul = (k, x) => (e) => ({ ...e, [k]: Math.round(e[k] * x) });
+Object.assign(VARIANTS, {
+  K1: { label: "dreno x2, fúria x1.6, legado x1.5, poder sombrio x1.8", effects: { ...scale("lifesteal", (e) => ({ ...e, value: Math.min(100, e.value * 2) })), ...scale("fury", mul("value", 1.6)), ...scale("legacy", (e) => ({ ...e, atk: Math.min(90, Math.round(e.atk * 1.5)), hp: Math.min(90, Math.round(e.hp * 1.5)) })), ...scale("grave_power", mul("value", 1.8)) } },
+  K2: { label: "dreno 100, fúria x2.2, legado x2, poder sombrio x2.5", effects: { ...scale("lifesteal", (e) => ({ ...e, value: 100 })), ...scale("fury", mul("value", 2.2)), ...scale("legacy", (e) => ({ ...e, atk: Math.min(100, e.atk * 2), hp: Math.min(100, e.hp * 2) })), ...scale("grave_power", mul("value", 2.5)) } },
+});

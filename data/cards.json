@@ -1,7 +1,7 @@
 {
   "metadata": {
     "game": "Yu-Gi-Oh! The Sacred Cards",
-    "total_entries": 934,
+    "total_entries": 933,
     "total_game_cards": 897,
     "sliced_images_count": 900,
     "missing_image_ranges": [],
@@ -33293,44 +33293,6 @@
         "image_url": "https://images.ygoprodeck.com/images/cards/92377303.jpg",
         "image_url_small": "https://images.ygoprodeck.com/images/cards_small/92377303.jpg",
         "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/92377303.jpg"
-      }
-    },
-    {
-      "tsc_number": 890,
-      "tsc_id": "890",
-      "tsc_name": "Master of Dragon Soldier",
-      "tsc_password": "62873545",
-      "pixelart_image": "cards/890.png",
-      "has_pixelart": true,
-      "is_game_only": false,
-      "match_method": "password",
-      "sacred_cards": {
-        "deck_cost": 169,
-        "card_type": "Monster",
-        "monster_type": "Effect",
-        "type": "Dragon",
-        "alignment": "Divine",
-        "level": 12,
-        "atk": 5000,
-        "def": 5000
-      },
-      "ygoprodeck": {
-        "id": 62873545,
-        "name": "Dragon Master Knight",
-        "type": "Fusion Monster",
-        "humanReadableCardType": "Fusion Effect Monster",
-        "frameType": "fusion",
-        "desc": "\"Black Luster Soldier\" + \"Blue-Eyes Ultimate Dragon\"\r\nMust be Fusion Summoned. This card gains 500 ATK for each Dragon monster you control, except this card.",
-        "atk": 5000,
-        "def": 5000,
-        "level": 12,
-        "race": "Dragon",
-        "attribute": "LIGHT",
-        "archetype": "Blue-Eyes",
-        "ygoprodeck_url": "https://ygoprodeck.com/card/dragon-master-knight-5308",
-        "image_url": "https://images.ygoprodeck.com/images/cards/62873545.jpg",
-        "image_url_small": "https://images.ygoprodeck.com/images/cards_small/62873545.jpg",
-        "image_url_cropped": "https://images.ygoprodeck.com/images/cards_cropped/62873545.jpg"
       }
     },
     {

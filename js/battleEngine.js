@@ -304,7 +304,9 @@ export class BattleEngine {
         if (eff.type === "grave_power") {
           const cnt = eff.filterType
             ? own.graveyardMonsters.filter((c) => c.monsterType === eff.filterType).length
-            : own.graveyardMonsters.length;
+            : eff.filterElement
+              ? own.graveyardMonsters.filter((c) => c.element === eff.filterElement).length
+              : own.graveyardMonsters.length;
           dynamicAtk += cnt * (eff.value || 100);
         } else if (eff.type === "slayer") {
           const hit = (c) => (eff.targetType ? c.monsterType === eff.targetType : eff.targetElement ? c.element === eff.targetElement : false);

@@ -70,7 +70,7 @@ const KW_PARAMS = {
   rescue: [["monsterType", "Tipo", "enum", ["Any", ...TYPE_OPTS]], ["hp", "% HP ao voltar", "int"]],
   direct_strike: [["value", "Cartas (N)", "int"]],
   aura: [["targetType", "Tipo alvo", "enum", TYPE_OPTS], ["targetElement", "Elemento alvo", "enum", ELEMENTS], ["atk", "+ATK", "int"], ["hp", "+HP", "int"]],
-  grave_power: [["value", "+ATK por monstro", "int"], ["filterType", "Filtro de Tipo", "enum", TYPE_OPTS]],
+  grave_power: [["value", "+ATK por monstro", "int"], ["filterType", "Filtro de Tipo", "enum", TYPE_OPTS], ["filterElement", "Filtro de Elemento", "enum", ELEMENTS]],
   slayer: [["targetType", "Tipo alvo", "enum", TYPE_OPTS], ["targetElement", "Elemento alvo", "enum", ELEMENTS], ["value", "+ATK por inimigo", "int"]],
   weaken: [["value", "% do ATK", "int"], ["trigger", "Gatilho", "enum", ["strike", "death"]]],
   legacy: [["atk", "% ATK", "int"], ["hp", "% HP", "int"]],

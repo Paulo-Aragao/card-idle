@@ -82,3 +82,17 @@ Mesmo roster nos dois lados (decks de keyword montados pelo pool da fase; combo 
 - **Não derrubou o Controle:** 63% no End com e sem afinidade. O que o mantém é o combo em 3 corpos (1 monstro × 3 cópias com a espada) somado ao pool de Toque Mortífero natural, não a liberdade de pôr o equipamento em qualquer monstro. Com só os 3 Guerreiros de Toque Mortífero originais (antes dos 5 novos) o Controle caía para 9–14% do Mid ao End; com 8 fica em 61–66%: a curva é íngreme.
 - **O Duelista (Primeiro Golpe + equip. Toque Mortífero) piorou** (13–23% no Late/End): o pool de Primeiro Golpe de Trevas é pequeno e o filler de Primeiro Golpe é fraco. Se quiser que ele exista, falta um corpo de Trevas com Primeiro Golpe de peso (hoje só o #415).
 - Alavancas restantes para baixar o Controle: reduzir os Guerreiros com Toque Mortífero (cada um conta), subir a raridade/queda da Legendary Sword, ou limitar o Toque Mortífero natural a menos cartas.
+
+## Rodada 6 — proposta v2 de monstros (aplicada)
+
+Aplicada `docs/PROPOSTA-EFEITOS-V2.md` (128 monstros ganham efeito, 9 trocam; #890 removido; Jinzo #7 passa a Anula Armadilhas). Motor: `grave_power` aceita `filterElement`. Roster do `meta_lab` ganhou `--extra` (tribais com/sem Resgate e um deck por keyword nova) e `--only=<chaves>`.
+
+**Achado principal:** a Sobrevida nos Guardiões do Portão (3× Gate Guardian 3750/3400 no deck bruto) inflou a força bruta de ~65% para 79–88% (late/end). Isolado por variantes (`NOGG`, `NOUR`): o Enfraquecer nas UR não pesou; os Guardiões sim. Correção: Gate Guardian (#374) limitado a 1 cópia por deck (`data/rules.json` → `limited`), o que devolveu o bruto a 61–72%.
+
+Médias após o ajuste (60–80 duelos): late — bruto 24+6 69%, Controle 67%, Dragão+6 64%, bruto 30 61%, Spell lightning 57%, Caçador 53%, Ataque Direto 44%, Duelista 29%, Reanimar 19%; end — bruto 24+6 72%, bruto 30 68%, Caçador 67%, Controle 66%, Dragão+6 56%.
+
+**Resgate tribal (com − sem Resgate, mesmo Tipo, late/end):** Guerreiro 75→85 / 71→83, Zumbi 27→47 / 24→42, Fera 41→53 / 39→52, Máquina 68→72 / 61→62, Mago ≈ (já ~90), Fada 22→28 / 19→26. Funciona como reforço de deck tribal (+0 a +20), sem quebrar.
+
+**Decks de uma keyword só (late/end):** Reflexo 48/48 (vence o 2º bruto por 64%: counter parcial), Fúria 22–33/25–37, Enfraquecer 27–29, Legado 21–28, Poder Sombrio 8–12, Dreno 1–9. Escalar os valores (variantes `K1`/`K2`: dreno 100, fúria ×2,2, legado ×2, poder sombrio ×2,5) **não mudou** o resultado: o gargalo é o corpo (1600–2800 de ATK contra 3500+ dos brutos), não o valor da keyword. Alavanca real: colocar a keyword em corpos SR/UR mais fortes, ou combinar com Magias/Equipamentos.
+
+Escada (`ladder --quick`): 18 inversões, 60/170 na faixa 60–80%, 0 erros, maxSteps 274.

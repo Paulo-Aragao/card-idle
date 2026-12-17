@@ -8,7 +8,7 @@ import { DATA } from "../js/dataStore.js";
 import { loadDb } from "./lib/load.mjs";
 import { DeckLab, validateDeck } from "./lib/decks.mjs";
 import { equipRoster, roundRobin } from "./tournament.mjs";
-import { roster } from "./meta_effects.mjs";
+import { roster, extraRoster } from "./meta_effects.mjs";
 import { VARIANTS } from "./meta_variants.mjs";
 import { pct, args } from "./lib/util.mjs";
 
@@ -35,7 +35,9 @@ for (const [id, patch] of Object.entries(v.spells || {})) {
 }
 const lab = new DeckLab(db);
 const tier = a.tier || "end";
-const r = equipRoster(lab, roster(lab, tier), tier);
+const r = equipRoster(lab, a.extra ? roster(lab, tier).concat(extraRoster(lab, tier)) : roster(lab, tier), tier);
+const only = a.only ? String(a.only).split(",") : null;
+if (only) for (let i = r.length - 1; i >= 0; i--) if (!only.includes(r[i].key)) r.splice(i, 1);
 const bad = r.map(validateDeck).filter(Boolean);
 if (bad.length) throw new Error(bad.join(", "));
 const res = roundRobin(db, r, games);

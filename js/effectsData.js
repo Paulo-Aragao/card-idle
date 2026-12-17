@@ -21,6 +21,7 @@
  *   { type: "aura", targetType: "Dragon", atk: 300, hp: 200 }  // 🌟 Aura X (tipo)
  *   { type: "negate_traps" }                        // 🚫 Anula Armadilhas inimigas enquanto vivo
  *   { type: "spellproof" }                          // ✨ Imune a efeitos negativos de Magias/Armadilhas inimigas
+ *   { type: "grave_power", value: 200, filterElement: "Fire" }      // ⚰️ idem por Elemento
  *   { type: "grave_power", value: 200, filterType: "Spellcaster" } // ⚰️ +ATK por monstro (ou Tipo) no seu Cemitério
  *   { type: "slayer", targetType: "Dragon", value: 600 }     // 🎯 Caçador X (tipo): +ATK por inimigo desse Tipo (campo + GY)
  *   { type: "slayer", targetElement: "Fire", value: 400 }    // 🎯 Caçador X (elemento)
@@ -213,7 +214,9 @@ export const KEYWORD_META = {
     formatDesc: (eff) =>
       eff.filterType
         ? `Ganha +${eff.value} ATK por cada ${TYPE_LABELS_PT[eff.filterType] || eff.filterType} no seu Cemitério.`
-        : `Ganha +${eff.value} ATK por cada monstro no seu Cemitério.`,
+        : eff.filterElement
+          ? `Ganha +${eff.value} ATK por cada monstro do elemento ${EL_LABELS_PT[eff.filterElement] || eff.filterElement} no seu Cemitério.`
+          : `Ganha +${eff.value} ATK por cada monstro no seu Cemitério.`,
   },
   slayer: {
     id: "slayer",

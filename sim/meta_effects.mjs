@@ -14,6 +14,8 @@ import { pct, table, save, args, timer } from "./lib/util.mjs";
 const ids = (s) => s.split(/\s+/).filter(Boolean);
 const TOONS = ids("381 728 729 767 872");
 const LOWDIRECT = ids("024 009 104 135 050 102 719");
+// Reflexo/Enfraquecer da v1 (a v2 espalhou as keywords; o arquétipo Controle segue com as originais)
+const OLD_RW = new Set(ids("088 748 756 769 848 869 005 112 148 203 233 744"));
 const hasEff = (c, ...types) => c.effects.some((e) => types.includes(e.type));
 
 // quantos monstros DISTINTOS (3 cópias cada) recebem o equipamento que dá a keyword do combo; 1 = 3 monstros com o combo no deck
@@ -36,9 +38,9 @@ export function roster(lab, tier = "end") {
     take([S.raigeki, S.darkHole, S.brainControl, S.changeOfHeart, S.reborn, S.pot, S.heavyStorm, S.acidRain, S.featherDuster, S.tremendousFire, "972", "973", "974", "975", "976", S.ookazi, S.hinotama, S.crushCard, S.swordsLight], 16),
     { field: null }));
   // Reanimar: Fadas com Resgate + Zumbis de apoio + Monster Reborn/rituais
-  add(mk("reanimar", "Reanimar (Fada→Zumbi)", "Rebalance",
-    m(ids("540 208 592 264 795 170 582 874 096 030 098 132 719 099 800 368")).concat(lab.byPower(lab.pool(tier, (c) => c.monsterType === "Zombie"), 0)),
-    take([S.reborn, "699", "694", S.ritual, S.pot, S.raigeki], 6), { field: null }));
+  add(mk("reanimar", "Reanimar (Resgate Fada + Zumbi)", "Rebalance",
+    m(ids("582 795 874 540 359 556 146")).concat(lab.byPower(lab.pool(tier, (c) => ["Fairy", "Zombie"].includes(c.monsterType) && !c.effects.some((e) => e.type === "rescue")), 0)),
+    take([S.reborn, "699", "694", S.ritual, S.pot, S.raigeki], 6), { field: null, copies: 2 }));
   // Toons: campo Mundo Toon (#901) + Toons + comuns de ATK baixo com Ataque Direto + mill
   add(mk("direct", "Ataque Direto (Toons + Mundo Toon)", "Rebalance",
     m([...TOONS, ...LOWDIRECT]).concat(lab.byPower(lab.pool(tier, (c) => hasEff(c, "direct_strike")), 0)),
@@ -47,7 +49,7 @@ export function roster(lab, tier = "end") {
   const topKw = (kw, n) => lab.byPower(lab.pool(tier, (c) => hasEff(c, kw)), 0).slice(0, n).map((c) => c.id);
   const dt = lab.byPower(lab.pool(tier, (c) => hasEff(c, "deathtouch") && gearAffinity("301", c)), 0).slice(0, NGEAR).map((c) => c.id); // 301 só vale em Guerreiro
   const assassin = mk("control", "Controle (Toque Mortífero + equip. Primeiro Golpe)", "Rebalance",
-    lab.byPower(lab.pool(tier, (c) => hasEff(c, "deathtouch", "reflect", "weaken")), 0),
+    lab.byPower(lab.pool(tier, (c) => hasEff(c, "deathtouch") || OLD_RW.has(c.id)), 0),
     take([S.raigeki, S.brainControl, S.changeOfHeart, "978", "977", "980"], 6), { field: null });
   assassin.aiGear = Object.fromEntries(dt.map((id, k) => [id, ["301"].filter((g) => lab.card(g) && lab.allowed(lab.card(g), tier))]));
   add(assassin);
@@ -59,10 +61,32 @@ export function roster(lab, tier = "end") {
   add(assassinB);
   // Caçador de Dragão
   add(mk("slayer", "Caçador de Dragão (slayer)", "Rebalance",
-    m(ids("811 890 143 253 029 100 704 389")).concat(lab.byPower(lab.pool(tier, (c) => hasEff(c, "slayer")), 0)),
+    m(ids("811 143 253 029 100 704 389")).concat(lab.byPower(lab.pool(tier, (c) => c.effects.some((e) => e.type === "slayer" && e.targetType === "Dragon")), 0)),
     take([S.raigeki, S.brainControl], 2), { field: null }));
   const seen = new Set();
   return R.filter((d) => (seen.has(d.key) ? false : seen.add(d.key)));
+}
+
+/** Decks extras da proposta v2: um por keyword nova (Resgate tribal, Reflexo, Fúria, Dreno, Enfraquecer, Legado, Poder Sombrio) + tribais de comparação. */
+export function extraRoster(lab, tier = "end") {
+  const R = [];
+  const mk = (key, name, mons, non = [], opt = { field: null }) => ({ ...lab.make(key, name, "Extra", mons.concat(lab.byPower(lab.pool(tier), 0)), non, opt), group: "Extra" });
+  const spells = (l) => l.filter((id) => lab.card(id) && lab.allowed(lab.card(id), tier));
+  const kw = (...k) => lab.byPower(lab.pool(tier, (c) => hasEff(c, ...k)), 0);
+  for (const t of ["Zombie", "Fairy", "Warrior", "Spellcaster", "Beast", "Machine"]) {
+    const ofType = lab.pool(tier, (c) => c.monsterType === t);
+    const resc = lab.byPower(ofType.filter((c) => hasEff(c, "rescue")), 0);
+    const rest = lab.byPower(ofType.filter((c) => !hasEff(c, "rescue")), 0);
+    R.push(lab.make(`trib_${t}`, `Tribal ${t} (sem Resgate)`, "Extra", rest, spells([S.raigeki, S.pot]), { field: "auto" }));
+    R.push(lab.make(`resc_${t}`, `Tribal ${t} + Resgate`, "Extra", resc.concat(rest), spells([S.raigeki, S.pot]), { field: "auto" }));
+  }
+  R.push(mk("reflect", "Reflexo (counter bruto)", kw("reflect"), spells([S.raigeki])));
+  R.push(mk("fury", "Fúria", kw("fury"), spells([S.raigeki])));
+  R.push(mk("lifesteal", "Dreno", kw("lifesteal"), spells([S.raigeki])));
+  R.push(mk("weaken", "Enfraquecer", kw("weaken"), spells([S.raigeki])));
+  R.push(mk("legacy", "Legado", kw("legacy"), spells([S.raigeki])));
+  R.push(mk("grave", "Poder Sombrio", kw("grave_power"), spells([S.raigeki, S.reborn])));
+  return R;
 }
 
 async function main() {

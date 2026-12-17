@@ -73,6 +73,7 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
 {
   const { e, ev, put } = mk();
   const r = put("player", 0, ID.rescue);
+  r.allEffects = [{ type: "rescue", monsterType: "Any", hp: 100 }]; // o motor ainda aceita Any (nenhuma carta usa)
   const side = e.state.player;
   side.graveyardMonsters.push(card("030"), card("097")); // Zumbis fracos no meu Cemitério
   e.state.enemy.graveyardMonsters.push(card("041")); // Guerreiro mais forte no Cemitério inimigo
@@ -212,6 +213,17 @@ const ID = { weakenStrike: "148", weakenDeath: "203", legacy: "859", channel: "0
   const god = put("enemy", 0, "832");
   ok(e.hasEffect(god, "spellproof"), "Obelisco é imune a Magias (Controle Mental)");
   for (const gone of ["380", "866", "889"]) ok(!db.byId.has(gone), `carta removida do jogo: ${gone}`);
+}
+// Poder Sombrio por Elemento e Resgate sempre de Tipo (v2)
+{
+  const { e, put } = mk();
+  const g = put("player", 0, "168"); // Darkfire Dragon: Poder Sombrio de Fogo
+  const a0 = e.getStats(g).atk;
+  e.state.player.graveyardMonsters.push(card("041"), card("168"), card("157")); // Luz, Fogo, Fogo
+  const fire = e.state.player.graveyardMonsters.filter((c) => c.element === "Fire").length;
+  const v = card("168").effects.find((x) => x.type === "grave_power").value;
+  ok(e.getStats(g).atk === a0 + fire * v, `grave_power por elemento: ${a0}→${e.getStats(g).atk} (${fire} de Fogo × ${v})`);
+  for (const c of db.list.filter((x) => x.isMonster)) for (const ef of c.effects) if (ef.type === "rescue") ok(ef.monsterType && ef.monsterType !== "Any", `Resgate ${c.id} tem Tipo específico`);
 }
 // Dados: nenhuma keyword antiga sobrando e cartas atribuídas existem
 const KNOWN = new Set(["piercing","deathtouch","sturdy","reflect","fury","lifesteal","recruit","first_strike","rescue","direct_strike","aura","negate_traps","spellproof","grave_power","slayer","weaken","legacy","channel"]);
