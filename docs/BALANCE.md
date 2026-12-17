@@ -21,6 +21,7 @@ Evitar que a **força bruta** (os monstros de maior ATK) seja sempre a melhor es
 | Resgate | Sempre de um **Tipo** (nunca `Any`): keyword de deck tribal. ~64 cartas, `hp` 50 (Fada 60). |
 | Poder Sombrio / Caçador | Genéricos por **Tipo ou Elemento** (`grave_power.filterType|filterElement`, `slayer.targetType|targetElement`). |
 | Enfraquecer | Presente em SR/UR (SR 15%, UR 20% golpe ou 25–30% morte). |
+| Raridade dos Equipamentos/Campo | **SEC:** Megamorph #657, Axe of Despair #304, 7 Completed #900. **UR:** Horn of the Unicorn #314, Metalmorph #658, Legendary Sword #301, Sword of Dark Destruction #302, Mundo Toon #901. **Super Rara:** todas as outras Equip (`rarityOverride` em `data/taxonomy.json`). Efeito: no tier `mid` os equipamentos de combo (#301/#302) deixam de existir (Controle/Duelista ~21% no mid); late/end não mudam. |
 | Jinzo | Só Anula Armadilhas (também o Jinzo #7); nenhum Ataque Direto. |
 
 ## 3. Estado atual (win% médio no `meta_lab`, 60–80 duelos por confronto)
@@ -45,4 +46,4 @@ Escada de desafios (`ladder --quick`): 0 erros, ~26 inversões, 58/170 desafios 
 - Toda mudança em UR/SEC (os corpos fortes) mexe direto na força bruta, porque o deck bruto é "os mais fortes".
 
 ## 5. Em aberto (ver GDD §12)
-Conversar sobre **Magias** (hoje os 25 Rituais são uma única carta repetida: +400/+400); Duelista e Reanimar fracos; corpos fortes para Fúria/Dreno/Legado/Poder Sombrio.
+Conversar sobre **Magias** — proposta de Rituais jogáveis + mão persistente em [PROPOSTA-RITUAIS-E-MAO.md](PROPOSTA-RITUAIS-E-MAO.md) (hoje os 25 Rituais são uma única carta repetida: +400/+400); Duelista e Reanimar fracos; corpos fortes para Fúria/Dreno/Legado/Poder Sombrio.
