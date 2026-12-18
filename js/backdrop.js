@@ -105,7 +105,7 @@ export class FoeBackdrop {
   }
 
   onPointer(e) {
-    if (juice.reduced || e.pointerType === "touch") return;
+    if (juice.reduced || juice.lite || e.pointerType === "touch") return;
     if (this.raf) return;
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;

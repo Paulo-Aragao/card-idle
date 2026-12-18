@@ -7,9 +7,37 @@
 export const juice = {
   speed: 1,
   reduced: false,
+  lite: false, // gráficos leves (celular/aparelho fraco): menos partículas, sem brilho contínuo
+  offstage: false, // arena fora da tela (celular rolado para o console): nada de coreografia
 };
 
 const gsap = () => window.gsap || null;
+
+/**
+ * Reinicia a animação CSS de uma classe sem forçar layout (`void el.offsetWidth`) quando possível:
+ * a classe sai sozinha no `animationend`; se ainda estiver rodando, só volta o relógio da animação.
+ * Use em animações que vivem no PRÓPRIO elemento (não em filhos).
+ */
+export function replayClass(el, cls) {
+  if (!el) return;
+  if (!el._replay) {
+    el._replay = new Set();
+    el.addEventListener("animationend", (e) => {
+      if (e.target === el) for (const c of el._replay) el.classList.remove(c);
+    });
+  }
+  el._replay.add(cls);
+  if (el.classList.contains(cls)) {
+    const running = el.getAnimations ? el.getAnimations().filter((a) => a.animationName) : [];
+    if (running.length) {
+      for (const a of running) a.currentTime = 0;
+      return;
+    }
+    el.classList.remove(cls);
+    void el.offsetWidth;
+  }
+  el.classList.add(cls);
+}
 
 /** ms escalado pela velocidade do duelo. */
 export function t(ms) {

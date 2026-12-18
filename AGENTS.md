@@ -152,6 +152,12 @@ Este documento orienta agentes de IA e desenvolvedores sobre a arquitetura, rest
 - Scripts em Node (`sim/`, `dev-tools/`) importam os mesmos módulos e funcionam sem mock (o `dataStore` lê do disco); só o `cards.json` é mockado em `sim/lib/load.mjs`.
 - `node sim/tune_ladder.mjs --residual` **imprime** o novo `challengeTune`: cole em `data/ladder.json`.
 
+### 3.7 Desempenho (celular)
+- **Gráficos leves (`body.gfx-lite`, `juice.lite`):** Configurações → Gráficos (`save.settings.gfx = auto|high|lite`); o Automático liga no celular (toque + tela ≤ 820 px) ou com ≤ 2 núcleos/≤ 2 GB (`main.autoLite`). No leve: brilhos de raridade parados nas listas (giro UR/SEC só em arena/Inspetor/Teatro/prévia), sem `backdrop-filter`, fundo do rival sem respiração/parallax, VFX com metade das partículas, sem poeira ambiente e canvas até DPR 2. Animação nova infinita em lista (deck, Fichário, Troféus, Mercado) **precisa** de regra no bloco `gfx-lite` do fim de `styles.css`; prefira animar `transform`/`opacity`, nunca `box-shadow`/`@property` em muitas cartas.
+- **Arena fora da tela (`juice.offstage`):** `main.watchArena` (IntersectionObserver, ≥ 15% visível) suspende o VFX e a coreografia como na aba oculta; o duelo segue e `refreshArena()` refaz o tabuleiro ao voltar. Toda entrada de UI do motor passa por `main.onClockStep`/`onEngineEvent` (`arenaQuiet()`), nunca chame `arena.sync` direto.
+- **Recuperação em lote silenciosa:** `BattleClock.catchingUp` é true num lote de ≥ 3 batidas; a arena não anima essas batidas (evita a espiral de lag) e redesenha o estado final.
+- **Imagens das cartas sob demanda:** `card.image`/`card.artImage` são getters com cache (`lazyProp` em `cardFrame.js`); o boot não gera PNG. Em `arena.sync` escreva no DOM só o que mudou (`setText`, caches `lastPct`/`_html`) e reinicie animações com `replayClass` (`fx.js`) em vez de `void el.offsetWidth`.
+
 ---
 
 ## 4. Fluxo de Branches e Commits

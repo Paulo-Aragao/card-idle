@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS = {
   sfxMuted: false,
   musicMuted: false,
   motion: "auto", // auto | full | reduced
+  gfx: "auto", // auto | high | lite (gráficos leves para celular/aparelho fraco)
   skipPacks: false,
 };
 
@@ -366,6 +367,7 @@ function sanitizeSave(parsed, validCardIds, starterDeckIds, monsterIds = null, r
       sfxMuted: Boolean(settingsIn.sfxMuted),
       musicMuted: Boolean(settingsIn.musicMuted),
       motion: ["auto", "full", "reduced"].includes(settingsIn.motion) ? settingsIn.motion : "auto",
+      gfx: ["auto", "high", "lite"].includes(settingsIn.gfx) ? settingsIn.gfx : "auto",
       skipPacks: Boolean(settingsIn.skipPacks),
     },
     lastSeen: Number.isFinite(Number(parsed.lastSeen)) && Number(parsed.lastSeen) > 0 ? Number(parsed.lastSeen) : Date.now(),

@@ -2541,9 +2541,8 @@ body.motion-reduced .drop-chip.foil { animation: none; border-color: #c8a8ff; }
     border-radius: 16px 16px 0 0;
     border: 1px solid var(--line-2);
     border-bottom: 0;
+    /* sem backdrop-filter: com fundo 96% opaco o blur não aparecia e custava refazer o desfoque a cada rolagem */
     background: rgba(20, 16, 42, 0.96);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
     overflow: hidden;
   }
   .tab { border-radius: 0; border-right: 1px solid var(--line); font-weight: 600; }
@@ -2818,3 +2817,30 @@ select:focus, input:focus, textarea:focus { border-color: var(--lcd) !important;
 @keyframes hand-pop { from { transform: translateY(8px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes hand-use { to { transform: translateY(-10px) scale(1.25); opacity: 0; } }
 body.motion-reduced .hand-card.new, body.motion-reduced .hand-card.used { animation: none; }
+
+/* =====================================================================
+   Gráficos leves (body.gfx-lite: Configurações → Gráficos; "Automático" liga no celular/aparelho fraco)
+   Brilho que anima box-shadow, @property (--ang/--shine) ou backdrop-filter repinta a cada frame em
+   cada carta. No leve: as listas (deck, Fichário, Troféus, Mercado) ficam com o brilho parado na cor da
+   raridade; o giro UR/SEC continua só onde há poucas cartas (arena, Inspetor, Teatro, prévia).
+   ===================================================================== */
+body.gfx-lite .rf::before { animation: none; }
+body.gfx-lite .rf.rar-rare::before { box-shadow: 0 0 8px rgba(47, 140, 255, 0.45); }
+body.gfx-lite .rf.rar-super::before { box-shadow: 0 0 12px 1px rgba(255, 186, 60, 0.6); }
+body.gfx-lite .rf.rar-legend::before { box-shadow: 0 0 14px 2px rgba(130, 110, 240, 0.65); }
+body.gfx-lite .rf.rar-secret::before { box-shadow: 0 0 16px 3px rgba(255, 110, 170, 0.7), 0 0 30px rgba(110, 200, 255, 0.4); }
+body.gfx-lite .rf.rar-super:not(:is(.unit-frame, .inspect-frame, .flip-art, .pv-art)) { animation: none; --shine: 50%; }
+body.gfx-lite .rf:is(.rar-legend, .rar-secret):not(:is(.unit-frame, .inspect-frame, .flip-art, .pv-art)) { animation: none; --ang: 35deg; }
+body.gfx-lite .tile.rar-legend { animation: none; box-shadow: 0 0 8px rgba(130, 110, 240, 0.55); }
+body.gfx-lite .tile.rar-secret { animation: none; border-color: #be6eff; box-shadow: 0 0 10px rgba(190, 110, 255, 0.6); }
+body.gfx-lite .lv-chip.open { animation: none; box-shadow: 0 0 4px var(--gold-hi); }
+body.gfx-lite :is(.car-new, .relic-slot.filled .relic-slot-icon, .cloud-dot.syncing) { animation: none; }
+body.gfx-lite .ach-card.ready { animation: none; }
+body.gfx-lite .drop-chip.foil { animation: none; border-color: #c8a8ff; }
+/* fundo do rival: sem respiração infinita (escala de uma camada grande com máscara + filtro) */
+body.gfx-lite .bd-layer { animation: none; }
+/* desfoque do que está atrás: troca por fundo mais opaco */
+body.gfx-lite .modal { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(6, 4, 16, 0.82); }
+body.gfx-lite .toast { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.gfx-lite .foe-stage.foe-lost .st-tone { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.gfx-lite.is-paused .mat::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 6, 20, 0.7); }

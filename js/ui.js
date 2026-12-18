@@ -57,6 +57,7 @@ export class GameUI {
     this.$("set-sfx").addEventListener("change", (e) => this.app.setSetting("sfxMuted", !e.target.checked));
     this.$("set-music").addEventListener("change", (e) => this.app.setSetting("musicMuted", !e.target.checked));
     this.$("set-motion").addEventListener("change", (e) => this.app.setSetting("motion", e.target.value));
+    this.$("set-gfx").addEventListener("change", (e) => this.app.setSetting("gfx", e.target.value));
     this.$("btn-export").addEventListener("click", () => {
       this.$("save-code").value = exportSaveToBase64(this.app.save);
       this.$("save-code").select();
@@ -921,6 +922,7 @@ export class GameUI {
     this.$("set-sfx").checked = !s.sfxMuted;
     this.$("set-music").checked = !s.musicMuted;
     this.$("set-motion").value = s.motion;
+    this.$("set-gfx").value = s.gfx || "auto";
     this.$("save-code").value = "";
     this.setSaveError("");
     this.openModal(this.$("settings-modal"));

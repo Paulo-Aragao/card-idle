@@ -55,6 +55,8 @@ export class ArenaVFX {
     this.height = 0;
     this.dpr = 1;
     this.running = false;
+    this.suspended = false; // container fora da tela: não desenha nem acumula nada
+    this.lite = false; // gráficos leves: metade das partículas, sem poeira ambiente, canvas até DPR 2
     this.spriteCache = new Map(); // src -> {w,h,data}
 
     this.resize();
@@ -63,7 +65,7 @@ export class ArenaVFX {
     } else {
       window.addEventListener("resize", () => this.resize());
     }
-    if (this.ambient) this.seedMotes();
+    if (this.ambient && !this.lite) this.seedMotes();
     this.loop = this.loop.bind(this);
     this.ensureRunning();
   }
@@ -72,7 +74,8 @@ export class ArenaVFX {
 
   resize() {
     const r = this.container.getBoundingClientRect();
-    this.dpr = window.devicePixelRatio || 1;
+    // DPR 3 no celular = 9× os pixels do DPR 1 para limpar a cada frame; no leve, até 2 basta
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.lite ? 2 : 4);
     this.width = r.width;
     this.height = r.height;
     this.canvas.width = Math.max(1, Math.round(r.width * this.dpr));
@@ -82,15 +85,36 @@ export class ArenaVFX {
     this.ctx.imageSmoothingEnabled = false;
   }
 
+  /** Gráficos leves: sem poeira ambiente (o loop pode dormir), menos partículas e canvas mais barato. */
+  setLite(lite) {
+    if (this.lite === lite) return;
+    this.lite = lite;
+    if (lite) this.motes = null;
+    else if (this.ambient) this.seedMotes();
+    this.resize();
+    this.ensureRunning();
+  }
+
+  /** Container fora da tela (IntersectionObserver): descarta o que havia e para o loop. */
+  setSuspended(off) {
+    if (this.suspended === off) return;
+    this.suspended = off;
+    if (off) {
+      this.particles.length = 0;
+      this.effects.length = 0;
+      this.flash = null;
+    } else this.ensureRunning();
+  }
+
   ensureRunning() {
-    if (this.running) return;
+    if (this.running || this.suspended) return;
     this.running = true;
     this.last = performance.now();
     requestAnimationFrame(this.loop);
   }
 
   density(n) {
-    return Math.max(1, Math.round(this.reducedMotion() ? n * 0.3 : n));
+    return Math.max(1, Math.round(n * (this.reducedMotion() ? 0.3 : this.lite ? 0.5 : 1)));
   }
 
   /** Centro de um elemento em coordenadas do container. */
@@ -102,14 +126,14 @@ export class ArenaVFX {
   }
 
   spawn(p) {
-    if (typeof document !== "undefined" && document.hidden) return; // aba oculta: nada se acumula
+    if (this.suspended || (typeof document !== "undefined" && document.hidden)) return; // aba oculta: nada se acumula
     if (this.particles.length >= MAX_PARTICLES) this.particles.shift();
     this.particles.push(p);
     this.ensureRunning();
   }
 
   addEffect(fx) {
-    if (typeof document !== "undefined" && document.hidden) return;
+    if (this.suspended || (typeof document !== "undefined" && document.hidden)) return;
     if (this.effects.length >= MAX_EFFECTS) this.effects.shift();
     this.effects.push(fx);
     this.ensureRunning();
@@ -161,6 +185,7 @@ export class ArenaVFX {
   }
 
   flashScreen(color = "#ffffff", alpha = 0.5, duration = 0.18) {
+    if (this.suspended) return;
     if (this.reducedMotion()) alpha *= 0.35;
     this.flash = { color, alpha, life: duration, age: 0 };
     this.ensureRunning();
@@ -336,6 +361,12 @@ export class ArenaVFX {
   // ---------- loop ----------
 
   loop(now) {
+    if (this.suspended) {
+      this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.running = false;
+      return;
+    }
     const gap = (now - this.last) / 1000;
     const dt = Math.min(0.05, gap);
     this.last = now;

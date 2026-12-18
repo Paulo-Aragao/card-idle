@@ -15,7 +15,12 @@ import { ELEMENT_PALETTE } from "./vfx.js";
 import { sound } from "./sound.js";
 import { setPortrait, setMood } from "./portraits.js";
 import { FoeBackdrop } from "./backdrop.js";
-import { juice, t, shake, settle, popText, tierOf, escapeHtml } from "./fx.js";
+import { juice, t, shake, settle, popText, tierOf, escapeHtml, replayClass } from "./fx.js";
+
+/** Escreve texto só se mudou (trocar o nó de texto invalida o layout mesmo com o mesmo valor). */
+function setText(el, text) {
+  if (el && el.textContent !== text) el.textContent = text;
+}
 
 const gsap = () => window.gsap || null;
 const PHASE_LABEL = { draw: "Compra", combat: "Combate", end: "Fim" };
@@ -113,10 +118,7 @@ export class ArenaView {
   }
 
   pulsePile(el) {
-    if (!el) return;
-    el.classList.remove("pulse");
-    void el.offsetWidth;
-    el.classList.add("pulse");
+    replayClass(el, "pulse");
   }
 
   // ==================== unidades ====================
@@ -259,14 +261,19 @@ export class ArenaView {
         if (unit.lastHp !== null) this.tick(unit.hpEl);
         unit.lastHp = st.hp;
       }
-      unit.fill.style.width = `${pct}%`;
-      unit.fill.classList.toggle("mid", pct <= 60 && pct > 30);
-      unit.fill.classList.toggle("low", pct <= 30);
-      // trilha branca só recua depois (transition com atraso no CSS); nunca fica menor que o HP
-      unit.trail.style.width = `${pct}%`;
-      unit.el.classList.toggle("wounded", pct <= 35);
-      const sturdyBadge = unit.kwRow.querySelector('[data-kw="sturdy"]');
-      if (sturdyBadge) sturdyBadge.classList.toggle("broken", Boolean(mon.sturdyUsed) || st.hp <= 1);
+      const sturdyBroken = Boolean(mon.sturdyUsed) || st.hp <= 1;
+      if (unit.lastPct !== pct || unit.lastSturdy !== sturdyBroken) {
+        unit.lastPct = pct;
+        unit.lastSturdy = sturdyBroken;
+        unit.fill.style.width = `${pct}%`;
+        unit.fill.classList.toggle("mid", pct <= 60 && pct > 30);
+        unit.fill.classList.toggle("low", pct <= 30);
+        // trilha branca só recua depois (transition com atraso no CSS); nunca fica menor que o HP
+        unit.trail.style.width = `${pct}%`;
+        unit.el.classList.toggle("wounded", pct <= 35);
+        const sturdyBadge = unit.kwRow.querySelector('[data-kw="sturdy"]');
+        if (sturdyBadge) sturdyBadge.classList.toggle("broken", sturdyBroken);
+      }
     }
     unit.el.classList.toggle("synergy", (mon.synBonus || 0) > 0);
     const gearCards = (mon.gear || []).map((id) => this.engine.cardDb.byId.get(id)).filter(Boolean);
@@ -281,9 +288,7 @@ export class ArenaView {
   }
 
   tick(el) {
-    el.classList.remove("tick");
-    void el.offsetWidth;
-    el.classList.add("tick");
+    replayClass(el, "tick"); // sem forçar layout a cada mudança de ATK/HP
   }
 
   // ==================== sincronização geral ====================
@@ -326,15 +331,15 @@ export class ArenaView {
       const p = this.piles[side];
       const s = state[side];
       this.syncField(side, s.field);
-      p.deckCount.textContent = s.deck.length;
-      p.gyCount.textContent = s.graveyard;
+      setText(p.deckCount, String(s.deck.length));
+      setText(p.gyCount, String(s.graveyard));
       this.syncHand(side, state);
       p.deck.classList.toggle("empty", s.deck.length === 0);
       p.deck.classList.toggle("low", s.deck.length > 0 && s.deck.length <= 8);
       const tag = this.synergyTags[side];
       if (s.synergyTypePt) {
         const bonus = s.zones.find((m) => m && m.synBonus)?.synBonus || 200;
-        tag.textContent = `Sinergia ${s.synergyTypePt} ×${s.synergyCount || 2} +${bonus}`;
+        setText(tag, `Sinergia ${s.synergyTypePt} ×${s.synergyCount || 2} +${bonus}`);
         tag.title = "2 do mesmo Tipo em campo: +200 ATK/HP; 3: +400";
         tag.classList.remove("hidden");
       } else tag.classList.add("hidden");
@@ -362,8 +367,12 @@ export class ArenaView {
             chip = document.createElement("div");
             zone.appendChild(chip);
           }
-          chip.className = `zone-chip ${cls}`;
-          chip.innerHTML = html;
+          const className = `zone-chip ${cls}`;
+          if (chip.className !== className) chip.className = className;
+          if (chip._html !== html) {
+            chip._html = html; // reescrever o mesmo HTML a cada batida recarregava a imagem e o layout
+            chip.innerHTML = html;
+          }
         }
       });
     }
@@ -375,23 +384,27 @@ export class ArenaView {
       const gem = this.gems[lane];
       const pAdv = p && e && this.hasAdv(p, e);
       const eAdv = p && e && this.hasAdv(e, p);
-      gem.className = `lane-gem${pAdv ? " adv-player" : eAdv ? " adv-enemy" : ""}${state.activeLane === lane ? " is-active" : ""}`;
-      gem.textContent = pAdv ? "▲ 1º" : eAdv ? "▼ 1º" : "VS";
+      const gemClass = `lane-gem${pAdv ? " adv-player" : eAdv ? " adv-enemy" : ""}${state.activeLane === lane ? " is-active" : ""}`;
+      if (gem.className !== gemClass) gem.className = gemClass;
+      setText(gem, pAdv ? "▲ 1º" : eAdv ? "▼ 1º" : "VS");
       for (const side of ["player", "enemy"]) this.zones[side][lane].classList.toggle("is-active", state.activeLane === lane);
       if (p) this.units.get(p.uid)?.el.classList.toggle("adv", Boolean(pAdv));
       if (e) this.units.get(e.uid)?.el.classList.toggle("adv", Boolean(eAdv));
     }
 
-    this.$("turn-label").textContent = `Turno ${state.turn}`;
+    setText(this.$("turn-label"), `Turno ${state.turn}`);
     const chip = this.$("phase-chip");
-    chip.textContent = PHASE_LABEL[state.phase] || "";
+    setText(chip, PHASE_LABEL[state.phase] || "");
     chip.classList.toggle("combat", state.phase === "combat");
 
     const score = (s) => s.deck.length + s.zones.filter(Boolean).length * 2.5;
     const ps = score(state.player);
     const es = score(state.enemy);
     const pct = Math.max(4, Math.min(96, Math.round((ps / Math.max(1, ps + es)) * 100)));
-    this.$("momentum-fill").style.width = `${pct}%`;
+    if (this.lastMomentum !== pct) {
+      this.lastMomentum = pct;
+      this.$("momentum-fill").style.width = `${pct}%`;
+    }
   }
 
   hasAdv(a, b) {

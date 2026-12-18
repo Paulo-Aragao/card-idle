@@ -157,6 +157,12 @@ export async function buildCardImages(cards, atlasSrc = "art/atlas.png") {
   artCanvas.height = ART;
   const actx = artCanvas.getContext("2d");
   actx.imageSmoothingEnabled = false;
+  const artImage = (card) => {
+    const idx = Number(card.id) - 1;
+    actx.clearRect(0, 0, ART, ART);
+    actx.drawImage(atlas, (idx % ATLAS_COLS) * ART, Math.floor(idx / ATLAS_COLS) * ART, ART, ART, 0, 0, ART, ART);
+    return artCanvas.toDataURL("image/png");
+  };
 
   // molduras base em cache (uma por tipo)
   const templates = {};
@@ -167,22 +173,34 @@ export async function buildCardImages(cards, atlasSrc = "art/atlas.png") {
   }
   R = { ctx, atlas, templates };
 
+  // `image` e `artImage` são gerados na 1ª leitura (getter com cache): o boot não codifica ~1.900 PNGs
+  // de uma vez (segundos de thread travada no celular); só as cartas que aparecem pagam, uma vez.
   for (const card of cards) {
-    const idx = Number(card.id) - 1;
-    const sx = (idx % ATLAS_COLS) * ART;
-    const sy = Math.floor(idx / ATLAS_COLS) * ART;
     const type = frameTypeOf(card);
     card.frame = type;
     card.frameInfo = FRAME_PALETTE[type];
     card.rawImage = card.image;
     card._imgs = {};
-    card.image = cardImage(card);
-
-    actx.clearRect(0, 0, ART, ART);
-    actx.drawImage(atlas, sx, sy, ART, ART, 0, 0, ART, ART);
-    card.artImage = artCanvas.toDataURL("image/png");
+    lazyProp(card, "image", () => cardImage(card));
+    lazyProp(card, "artImage", () => artImage(card));
   }
   return true;
+}
+
+/** Propriedade calculada na 1ª leitura e depois fixa (gravável: quem atribuir sobrescreve). */
+function lazyProp(obj, key, make) {
+  Object.defineProperty(obj, key, {
+    configurable: true,
+    enumerable: true,
+    get() {
+      const value = make();
+      Object.defineProperty(obj, key, { value, writable: true, configurable: true, enumerable: true });
+      return value;
+    },
+    set(value) {
+      Object.defineProperty(obj, key, { value, writable: true, configurable: true, enumerable: true });
+    },
+  });
 }
 
 /** Ícone pixel art de raridade (18×9) adaptado de ui/raritys. */

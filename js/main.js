@@ -68,7 +68,7 @@ class SacredCardsIdleApp {
 
     this.engine = new BattleEngine(this.cardDb, { onEvent: (ev, state) => this.onEngineEvent(ev, state) });
     this.clock = new BattleClock(this.engine, {
-      onStep: () => this.arena.sync(this.engine.state),
+      onStep: () => this.onClockStep(),
       onMatchEnd: () => this.startMatch(),
     });
     this.arena = new ArenaView({
@@ -99,12 +99,9 @@ class SacredCardsIdleApp {
     this.cloud.start();
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return persistSave(this.save);
-      if (this.staleArena) {
-        this.staleArena = false;
-        this.arena.clearBoard();
-        this.arena.sync(this.engine.state);
-      }
+      this.refreshArena();
     });
+    this.watchArena();
 
     // gancho de depuração/teste: só existe com ?debug na URL
     if (new URLSearchParams(location.search).has("debug")) window.sacredDebug = this;
@@ -214,11 +211,66 @@ class SacredCardsIdleApp {
 
   // ==================== DUELO ====================
 
+  // ==================== ARENA: só desenha quando alguém está vendo ====================
+
+  /** Aba oculta, arena fora da tela ou batidas em lote: o duelo segue, mas a arena não coreografa. */
+  arenaQuiet() {
+    return document.hidden || juice.offstage || Boolean(this.clock?.catchingUp);
+  }
+
+  /** Cada batida do relógio: sincroniza a arena, ou marca para reconstruir quando voltar a aparecer. */
+  onClockStep() {
+    if (this.arenaQuiet()) {
+      this.staleArena = true;
+      return;
+    }
+    if (this.staleArena) {
+      this.staleArena = false;
+      this.arena.clearBoard();
+    }
+    this.arena.sync(this.engine.state);
+  }
+
+  /** A arena voltou a aparecer: refaz o tabuleiro do estado atual (sem tocar a fila de animações perdidas). */
+  refreshArena() {
+    if (!this.staleArena || this.arenaQuiet()) return;
+    this.staleArena = false;
+    this.arena.clearBoard();
+    this.arena.sync(this.engine.state);
+  }
+
+  /** No celular a arena fica no topo e o console embaixo: rolada para fora da tela, ela para de animar. */
+  watchArena() {
+    const mat = document.getElementById("mat");
+    if (!mat || typeof IntersectionObserver === "undefined") return;
+    // uma fresta (≤ 15%, em geral atrás da barra fixa do topo) conta como fora da tela
+    new IntersectionObserver(
+      (entries) => {
+        const e = entries[entries.length - 1];
+        const visible = e.isIntersecting && e.intersectionRatio >= 0.15;
+        if (visible === !juice.offstage) return;
+        juice.offstage = !visible;
+        this.vfx.setSuspended(!visible);
+        if (visible) this.refreshArena();
+      },
+      { threshold: [0, 0.15, 0.3] },
+    ).observe(mat);
+  }
+
+  /** Gráficos leves no automático: celular (toque + tela pequena) ou aparelho com pouca CPU/memória. */
+  autoLite() {
+    const coarse = Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+    const small = Math.min(window.screen?.width || 9999, window.screen?.height || 9999) <= 820;
+    const cores = navigator.hardwareConcurrency || 8;
+    const mem = navigator.deviceMemory || 8;
+    return (coarse && small) || cores <= 2 || mem <= 2;
+  }
+
   startMatch() {
     this.clock.clear();
     this.ui.clearLog();
     const delay = this.engine.startMatch(this.save.challenge, this.deckIds(), this.playerField(), this.equippedRelics(), this.playerMods());
-    this.arena.sync(this.engine.state);
+    this.onClockStep();
     this.ui.renderPowerStrip();
     if (!this.paused) this.clock.start(delay);
   }
@@ -385,7 +437,8 @@ class SacredCardsIdleApp {
     if (ev.type === "match_end" && !ev.won) this.applyLossPenalty(ev);
     if (ev.type === "match_end" && ev.won) this.grantDrops(ev); // antes da arena ler: o banner mostra as cartas
     // match_start passa sempre: é ele que põe nome/retrato/fundo do rival (senão, aberto em 2º plano, o cabeçalho ficava no padrão)
-    if (document.hidden && ev.type !== "match_start") this.staleArena = true;
+    // idem com a arena fora da tela (celular rolado para o console) e nas batidas de recuperação em lote
+    if (this.arenaQuiet() && ev.type !== "match_start") this.staleArena = true;
     else this.arena.handle(ev, state);
     this.ui.log(ev);
     if (ev.type === "match_end") this.onMatchResult(ev);
@@ -736,6 +789,9 @@ class SacredCardsIdleApp {
     juice.reduced = st.motion === "reduced" || (st.motion === "auto" && systemReduced);
     document.body.classList.toggle("motion-reduced", st.motion === "reduced");
     document.body.classList.toggle("motion-full", st.motion === "full");
+    juice.lite = st.gfx === "lite" || (st.gfx !== "high" && this.autoLite());
+    document.body.classList.toggle("gfx-lite", juice.lite);
+    this.vfx?.setLite(juice.lite);
     this.ui?.renderControls();
   }
 

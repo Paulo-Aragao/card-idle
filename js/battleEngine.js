@@ -1832,6 +1832,7 @@ export class BattleClock {
     this.hold = 0; // ms extras pedidos pela UI (ex.: hit-stop ou cut-in longo)
     this.dueAt = 0; // quando a batida agendada deveria ocorrer (Date.now)
     this.debt = 0; // ms reais de atraso a compensar rodando batidas em lote
+    this.catchingUp = false; // true durante um lote longo de recuperação (a UI não coreografa)
     this.ticker = new TickTimer(() => this.tick());
   }
 
@@ -1889,12 +1890,16 @@ export class BattleClock {
       return;
     }
     let delay = this.engine.step();
-    // compensação em lote: o motor é puro e leve, então só o último estado vai para a UI
+    // compensação em lote: o motor é puro e leve, então só o último estado vai para a UI.
+    // Lote longo (≥ 3 batidas) = `catchingUp`: a UI não coreografa cada batida (no celular, animar tudo
+    // junto gerava mais atraso e mais lote: espiral de lag); ela redesenha o estado final no onStep.
     let n = 0;
+    this.catchingUp = this.debt >= this.scaled(delay) * 3;
     while (this.debt >= this.scaled(delay) && !this.engine.isOver() && n++ < 5000) {
       this.debt -= this.scaled(delay);
       delay = this.engine.step();
     }
+    this.catchingUp = false;
     this.onStep?.();
     this.schedule(delay);
   }
