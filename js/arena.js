@@ -615,10 +615,12 @@ export class ArenaView {
     this.$("reward-tag").textContent = `+${d.reward} DP`;
 
     // fundo = arte do rival; a apresentação (faixa diagonal + arte atravessando o campo) roda no palco da arena
-    this.holdClock?.(1000);
-    sound.playWhoosh();
     const token = ++this.introToken;
     const ready = this.backdrop.setFoe(d);
+    // ninguém vendo (aba oculta/arena rolada para fora): só troca o fundo, sem intro nem som
+    if (document.hidden || juice.offstage) return;
+    this.holdClock?.(1000);
+    sound.playWhoosh();
     Promise.race([ready, new Promise((r) => setTimeout(r, 600))]).then(() => {
       if (token !== this.introToken || this.foe !== d) return;
       this.backdrop.intro(d);

@@ -100,6 +100,7 @@ class SacredCardsIdleApp {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return persistSave(this.save);
       this.refreshArena();
+      this.flushAway();
     });
     this.watchArena();
 
@@ -199,7 +200,8 @@ class SacredCardsIdleApp {
     const fresh = pendingReveals(s);
     for (const slug of fresh) s.revealed[slug] = Date.now();
     if (!isOpen(s, s.challenge)) s.challenge = nextChallenge(s) || challengeKey(BASE_DUELISTS[0].slug, 1);
-    if (!silent) for (const [i, slug] of fresh.entries()) setTimeout(() => this.ui.secretRevealed(slug), t(2600 + i * 2200));
+    if (!silent && this.feedbackQuiet()) this.noteAway({ secrets: fresh.map((slug) => getDuelistInfo(challengeKey(slug, 1)).name) });
+    else if (!silent) for (const [i, slug] of fresh.entries()) setTimeout(() => this.ui.secretRevealed(slug), t(2600 + i * 2200));
     return fresh;
   }
 
@@ -218,8 +220,47 @@ class SacredCardsIdleApp {
     return document.hidden || juice.offstage || Boolean(this.clock?.catchingUp);
   }
 
+  /** Aba oculta ou recuperação em lote: sem toasts, sons e voos de moeda (o navegador seguraria todos e tocaria juntos ao voltar). */
+  feedbackQuiet() {
+    return document.hidden || Boolean(this.clock?.catchingUp);
+  }
+
+  /** Feedback atrasado (toast, som): descartado quando ninguém está vendo. */
+  later(fn, ms) {
+    if (!this.feedbackQuiet()) setTimeout(fn, ms);
+  }
+
+  /** Guarda o que aconteceu fora da tela para um único resumo ao voltar. */
+  noteAway(patch) {
+    const a = (this.away ||= { w: 0, l: 0, dp: 0, drops: 0, rare: [], unlocks: 0, relics: [], secrets: [] });
+    for (const [k, v] of Object.entries(patch)) a[k] = Array.isArray(a[k]) ? a[k].concat(v) : a[k] + v;
+    this.awayDirty = true;
+  }
+
+  /** De volta: redesenha HUD/campanha uma vez (sem animação) e mostra um resumo só. */
+  flushAway() {
+    if (!this.awayDirty || this.feedbackQuiet()) return;
+    this.awayDirty = false;
+    this.ui.renderHud(false);
+    this.ui.renderCampaign();
+    this.boosters.updateDot();
+    if (this.ui.activeTab === "shop") this.boosters.render();
+    const a = this.away;
+    this.away = null;
+    if (!a || !(a.w + a.l)) return;
+    const parts = [`${a.w}V/${a.l}D`, `${a.dp >= 0 ? "+" : "−"}${formatNum(Math.abs(a.dp))} DP`];
+    if (a.drops) parts.push(`${a.drops} carta(s)`);
+    if (a.unlocks) parts.push(`${a.unlocks} desafio(s) liberado(s)`);
+    let text = `Enquanto você estava fora: ${parts.join(" · ")}`;
+    if (a.rare.length) text += `. Drop raro: ${a.rare.slice(0, 3).join(", ")}${a.rare.length > 3 ? "…" : ""}`;
+    if (a.relics.length) text += `. Relíquia: ${a.relics.join(", ")}`;
+    if (a.secrets.length) text += `. Secreto revelado: ${a.secrets.join(", ")}`;
+    this.ui.toast(text, "good");
+  }
+
   /** Cada batida do relógio: sincroniza a arena, ou marca para reconstruir quando voltar a aparecer. */
   onClockStep() {
+    if (this.awayDirty) this.flushAway(); // fim de um lote de recuperação com a aba visível
     if (this.arenaQuiet()) {
       this.staleArena = true;
       return;
@@ -453,8 +494,10 @@ class SacredCardsIdleApp {
     for (const c of ev.drops) bag.cards[c.id] = (bag.cards[c.id] || 0) + 1;
     this.ui.renderBag?.();
     const best = ev.drops.reduce((a, b) => (b.rarityInfo.order > a.rarityInfo.order ? b : a));
+    const rare = ev.drops.filter((x) => x.rarityInfo.order >= RARITY.legend.order);
+    if (this.feedbackQuiet()) return this.noteAway({ drops: ev.drops.length, rare: rare.map((c) => c.name) });
     setTimeout(() => sound.playDrop?.(best.rarity), t(1700));
-    for (const c of ev.drops.filter((x) => x.rarityInfo.order >= RARITY.legend.order)) setTimeout(() => this.ui.toast(`Drop raro: ${c.name}!`, "good"), t(2400));
+    for (const c of rare) setTimeout(() => this.ui.toast(`Drop raro: ${c.name}!`, "good"), t(2400));
   }
 
   /** Derrota custa DP (20% do prêmio da fase, mín. 10, nunca abaixo de 0). Sobrescreve o valor do motor antes da arena ler. */
@@ -476,6 +519,7 @@ class SacredCardsIdleApp {
   onMatchResult(ev) {
     const s = this.save;
     const slotsBefore = this.relicSlots();
+    const dpBefore = s.dp;
     s.dp = Math.max(0, s.dp + ev.earnedDp);
     const key = ev.wave; // chave do desafio
     const info = getDuelistInfo(key);
@@ -483,7 +527,7 @@ class SacredCardsIdleApp {
     if (!this.lossRun || this.lossRun.key !== key) this.lossRun = { key, n: 0 };
     this.lossRun.n = ev.won ? 0 : this.lossRun.n + 1;
     if (!ev.won && this.lossRun.n === 3) {
-      setTimeout(() => this.ui.toast(`Você perdeu 3 vezes seguidas para ${info.name} (${info.label}) — considere trocar de oponente`, "bad"), t(2400));
+      this.later(() => this.ui.toast(`Você perdeu 3 vezes seguidas para ${info.name} (${info.label}) — considere trocar de oponente`, "bad"), t(2400));
     }
     s.stats.kills += ev.stats?.player?.kills || 0;
     if (ev.won) {
@@ -499,15 +543,21 @@ class SacredCardsIdleApp {
         // desafios que abriram agora (próximo nível, duelistas da faixa de dificuldade, Infinito)
         const opened = frontier(s).filter((k) => !openBefore.has(k) && k !== key);
         const lv = parseKey(key)?.level;
-        if (reward.bonusDp) setTimeout(() => this.ui.toast(`1ª vitória no ${info.label}: +${formatNum(reward.bonusDp)} DP de bônus!`, "good"), t(2000));
-        opened.slice(0, 3).forEach((k, i) => setTimeout(() => this.ui.challengeUnlocked(k), t(1600 + i * 1500)));
-        if (lv === MAX_LEVEL && !parseKey(key)?.infinite) sound.playLevelUnlock?.();
+        if (reward.bonusDp) this.later(() => this.ui.toast(`1ª vitória no ${info.label}: +${formatNum(reward.bonusDp)} DP de bônus!`, "good"), t(2000));
+        if (this.feedbackQuiet()) this.noteAway({ unlocks: opened.length });
+        else {
+          opened.slice(0, 3).forEach((k, i) => setTimeout(() => this.ui.challengeUnlocked(k), t(1600 + i * 1500)));
+          if (lv === MAX_LEVEL && !parseKey(key)?.infinite) sound.playLevelUnlock?.();
+        }
       }
       // sem auto-avançar (decisão do criador): o jogador escolhe o próximo rival na aba Duelo
       const slotsNow = this.relicSlots();
-      for (const m of reward.msgs) setTimeout(() => this.ui.relicUnlocked(RELICS[m.relic]), t(2200));
-      if (slotsNow > slotsBefore && !reward.msgs.length) setTimeout(() => this.ui.toast(`Novo slot de Relíquia liberado (${slotsNow}/3)!`, "good"), t(2200));
-      if (reward.frags) setTimeout(() => this.ui.toast(`+${reward.frags} Fragmento(s) do Milênio`, "good"), t(1800));
+      if (this.feedbackQuiet() && reward.msgs.length) {
+        this.noteAway({ relics: reward.msgs.map((m) => RELICS[m.relic].name) });
+        document.getElementById("relic-dot")?.classList.remove("hidden");
+      } else for (const m of reward.msgs) setTimeout(() => this.ui.relicUnlocked(RELICS[m.relic]), t(2200));
+      if (slotsNow > slotsBefore && !reward.msgs.length) this.later(() => this.ui.toast(`Novo slot de Relíquia liberado (${slotsNow}/3)!`, "good"), t(2200));
+      if (reward.frags) this.later(() => this.ui.toast(`+${reward.frags} Fragmento(s) do Milênio`, "good"), t(1800));
       this.relics?.render();
     } else {
       s.totalLosses++;
@@ -517,9 +567,12 @@ class SacredCardsIdleApp {
     this.normalizeProgress(false);
     this.persist();
     this.achievements.refresh();
-    // moedas saem da arena quando o banner aparece
+    // fora da tela: nada de moedas/sons; HUD e campanha redesenham uma vez ao voltar (flushAway)
+    if (this.feedbackQuiet()) return this.noteAway({ w: ev.won ? 1 : 0, l: ev.won ? 0 : 1, dp: s.dp - dpBefore });
+    // moedas saem da arena quando o banner aparece (arena rolada para fora: só o contador)
     setTimeout(() => {
-      if (ev.earnedDp > 0) this.ui.coinsToHud(document.getElementById("match-banner"), ev.earnedDp);
+      if (ev.earnedDp > 0 && juice.offstage) this.ui.renderHud();
+      else if (ev.earnedDp > 0) this.ui.coinsToHud(document.getElementById("match-banner"), ev.earnedDp);
       else {
         this.ui.dpLoss(-ev.earnedDp);
         this.ui.renderHud();
@@ -582,14 +635,14 @@ class SacredCardsIdleApp {
     });
     this.syncInventory();
     out.filter((r) => r.foil).forEach((r, i) => {
-      setTimeout(() => {
+      this.later(() => {
         this.ui.toast(`✨ FOIL! ${r.card.name} veio brilhando`, "good");
         sound.playFoil?.();
       }, 1400 + i * 1200);
     });
     // efeitos sorteados: avisa depois da revelação do booster
-    rolls.forEach((r, i) => setTimeout(() => this.ui.toast(r.text, r.kept ? "good" : undefined), 2600 + i * 1400));
-    if (rolls.some((r) => r.kept)) setTimeout(() => sound.playFieldRoll?.(), 2600);
+    rolls.forEach((r, i) => this.later(() => this.ui.toast(r.text, r.kept ? "good" : undefined), 2600 + i * 1400));
+    if (rolls.some((r) => r.kept)) this.later(() => sound.playFieldRoll?.(), 2600);
     return out;
   }
 
