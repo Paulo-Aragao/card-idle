@@ -509,9 +509,10 @@ export async function loadCardDatabase() {
  * Gera um deck inicial balanceado de 30 cartas fracas (máx. 3 cópias)
  * com variedade elemental + 4 magias + 2 armadilhas.
  */
-export function buildStarterDeck(cardList) {
+export function buildStarterDeck(cardList, cfg = DATA.rules.starter) {
+  // faixa de ATK/poder em data/rules.json → starter (calibrada por sim/starter_check.mjs)
   const weakMonsters = cardList
-    .filter((c) => c.isMonster && c.atk >= 500 && c.atk <= 950 && c.hp >= 500 && c.hp <= 1100 && c.power >= 1050 && c.power <= 1450)
+    .filter((c) => c.isMonster && !c.offDeck && c.atk >= cfg.atkMin && c.atk <= cfg.atkMax && c.power >= cfg.powerMin && c.power <= cfg.powerMax)
     .sort((a, b) => a.power - b.power);
 
   const elementsOrder = ["Fire", "Wind", "Earth", "Thunder", "Water", "Light", "Dark"];
@@ -532,7 +533,7 @@ export function buildStarterDeck(cardList) {
   // 5 monstros iniciais com Keywords para testar imediatamente:
   // Kuriboh (Sobrevida), Man-Eater Bug (Toque Mortífero), White Magical Hat (Perfurante 1),
   // Mystic Lamp (Ataque Direto), Sangan (Recrutar Demônio)
-  const starterKeywordIds = ["058", "501", "114", "387", "048"];
+  const starterKeywordIds = cfg.keywordIds;
   for (const kid of starterKeywordIds) {
     const kc = cardList.find((c) => c.id === kid);
     if (kc) addCopies(kc, 1);
@@ -558,14 +559,14 @@ export function buildStarterDeck(cardList) {
   }
 
   // 4 Magias icônicas iniciais (Bola de Fogo + 2 Curas + Monster Reborn!); a Legendary Sword vem como Equipamento
-  const starterSpellIds = ["344", "339", "342", "895"];
+  const starterSpellIds = cfg.spellIds;
   for (const sid of starterSpellIds) {
     const sp = cardList.find((c) => c.id === sid);
     if (sp) addCopies(sp, 1);
   }
 
   // 2 Armadilhas clássicas iniciais (Acid Trap Hole + Widespread Ruin)
-  const starterTrapIds = ["685", "686"];
+  const starterTrapIds = cfg.trapIds;
   for (const tid of starterTrapIds) {
     const tr = cardList.find((c) => c.id === tid);
     if (tr) addCopies(tr, 1);

@@ -179,7 +179,7 @@ Antes de concluir qualquer alteração em JS/HTML/CSS, execute:
 3. **Simulação Headless do Motor:** Rodar partidas simuladas em Node.js (importando `js/cardData.js` e `js/battleEngine.js`) garantindo que:
    - Decks inicial e de ondas têm exatamente `30` cartas (máx. 3 cópias).
    - Partidas terminam sem loop infinito (`< 3000` ticks).
-   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/keywords_new_check.mjs`, `sim/instances_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs`.
+   - Escada de desafios: `node sim/ladder.mjs --quick` (todos os desafios com deck válido, sem erros) e `sim/keywords_check.mjs`, `sim/keywords_new_check.mjs`, `sim/instances_check.mjs`, `sim/achievements_check.mjs`, `sim/offline_check.mjs` e `sim/starter_check.mjs` (deck inicial ≥ 55% contra o 1º desafio; faixa em `data/rules.json` → `starter`).
    - Keywords críticas (`sturdy`, `deathtouch`, `piercing`, `direct_strike`, `recruit`, `negate_traps`) passam nos cenários de borda.
 
 ## Campos (Magias de Campo) — trabalho em aberto

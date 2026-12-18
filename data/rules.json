@@ -37,5 +37,14 @@
  "foil": {
   "dropRate": 0.0005,
   "type": "holo"
+ },
+ "starter": {
+  "atkMin": 800,
+  "atkMax": 1300,
+  "powerMin": 1700,
+  "powerMax": 2300,
+  "keywordIds": ["058", "501", "114", "387", "048"],
+  "spellIds": ["344", "339", "342", "895"],
+  "trapIds": ["685", "686"]
  }
 }
